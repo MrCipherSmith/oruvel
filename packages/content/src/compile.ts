@@ -135,7 +135,7 @@ export function compileContent(raw: RawContent): ContentDb {
   // The rules of a town that pays its way: all of them, or none.
   const town = raw.town === undefined ? null : compileTown(raw.town, { buildings, services, housing, economy, labour });
   const townRisk = raw.townRisk === undefined ? null : compileTownRisk(raw.townRisk, { buildings, services, housing, economy, labour }, town, calendar, walkers.serviceRadius);
-  const plainRoads = compileRoads(raw.roads, raw.roadRules);
+  const plainRoads = compileRoads(raw.roads, raw.roadRules, terrain);
   const roads = raw.town === undefined ? plainRoads : paveRoads(plainRoads, raw.town, housing);
   const mood = raw.town === undefined ? plainMood : compileTownMood(raw.town);
   const strands = raw.strands === undefined ? null : compileStrands(raw.strands, services);

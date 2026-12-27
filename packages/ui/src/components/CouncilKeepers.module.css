@@ -221,6 +221,21 @@
   }
 }
 
+/* The dearer feast, set off under the small one. */
+.great {
+  display: flex;
+  flex-direction: column;
+  grid-column: 2 / -1;
+  gap: 0.1875rem;
+  padding-block-start: 0.375rem;
+}
+
+.greatName {
+  margin: 0;
+  font-size: var(--rc-text-s);
+  font-weight: 600;
+}
+
 /* What the day will do as it stands: the one sentence to take away from the page. */
 .outcome {
   display: flex;

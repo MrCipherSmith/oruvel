@@ -132,6 +132,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+.next {
+  font-size: var(--rc-text-s);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.ware > .next,
 .ware > .left {
   grid-column: 2 / -1;
 }

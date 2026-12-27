@@ -48,6 +48,21 @@ export interface KeeperFeastedSample {
   readonly warn: boolean;
   /** What the last feast of the town still does to the mood; null when that is over. */
   readonly mood: ReasonLine | null;
+  /** The great feast; null where there is none, and while a feast is under way or has been held. */
+  readonly great: GreatFeastSample | null;
+}
+
+/** A second feast to choose, at one price for every town (D_dovar_and_great_feasts). */
+export interface GreatFeastSample {
+  readonly rings: number;
+  readonly food: number;
+  readonly goods: readonly { readonly nameKey: TextKey; readonly units: number }[];
+  readonly mood: number;
+  readonly moodDays: number;
+  readonly prepDays: number;
+  readonly can: boolean;
+  /** Why it cannot be ordered, that it comes too late for the day, or that it would take what is promised; null when nothing is to be said. */
+  readonly state: ReasonLine | null;
 }
 
 /** What so many cords bring. */

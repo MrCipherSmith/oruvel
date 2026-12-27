@@ -78,7 +78,7 @@ import { idOfSlot } from "../../entities/stores";
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import { dayOfTick, hasRoadAccess, kindOf, roomFor } from "../city/rules";
 import { BOOK_MADE, BOOK_SOLD, enter } from "../goods/book";
-import { turnFeastYear } from "../keepers/keeper-state";
+import { turnFeastYear, withoutShrinesOf } from "../keepers/keeper-state";
 import { standsComplete } from "../works/site";
 
 // ------------------------------------------------------------------------------- ledger
@@ -380,7 +380,7 @@ export function readMissionStart(content: ContentDb, mission: MissionDef): Missi
     maxFamilies: maxFamilies as number,
     founders: real ? (founders as number) : 0,
     missionLimits: limited ? 1 : 0,
-    allowedBuildings: flagsOf(spec.allowedBuildings, content.buildings.length, "allowedBuildings"),
+    allowedBuildings: withoutShrinesOf(content, mission, flagsOf(spec.allowedBuildings, content.buildings.length, "allowedBuildings")),
     allowedRoads: flagsOf(spec.allowedRoads, content.roads.length, "allowedRoads"),
     goals,
   };

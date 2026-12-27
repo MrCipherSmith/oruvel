@@ -3,7 +3,7 @@
 // A BOON is a line of data/keepers.json: what it does (a closed list, BOON_KINDS), how much, and from how many cords on.
 // The bond changes on the Keeper's day and on no other, so what a town has today follows from its cords alone and nothing is
 // stored for it. The rule that uses the number asks for it where it is used, as it does for a gift of the guests
-// (systems/mission/guest-state.ts): the cut of a plot (farm.ts), the work of a producer (production.ts), the
+// (systems/mission/guest-state.ts): the cut of a plot (farm.ts), the work of a producer (production.ts), what partner towns pay (trade/routes.ts), the
 // Reading (flood.ts), a house that falls sick (health.ts). Without Keepers every answer is 0.
 //
 // SILENCE. A Keeper with no cord left is silent, and the town's mood is lower by `silentMood`: once, however many are.
@@ -32,11 +32,11 @@ export function boonNow(ctx: SimContext, what: BoonKind, good = -1): number {
 }
 
 /**
- * Worker-days a producer of `good` gains today beside what its hands do: the share `boonNow` names, counted in whole days of
+ * Worker-days a producer of `good` gains today beside what its hands do: the shares `boonNow` names, for this good and, in a `workshop`, for all of them, counted in whole days of
  * work by the number of the day, so that over a hundred days it is exact and no remainder has to be kept.
  */
-export function moreWork(ctx: SimContext, good: number, hands: number): number {
-  const percent = boonNow(ctx, "output", good);
+export function moreWork(ctx: SimContext, good: number, hands: number, workshop = false): number {
+  const percent = boonNow(ctx, "output", good) + (workshop ? boonNow(ctx, "workshops") : 0);
   if (percent === 0) return 0;
   const day = dayOfTick(ctx.content, ctx.state.tick);
   return mulDiv(hands * percent, day + 1, 100) - mulDiv(hands * percent, day, 100);

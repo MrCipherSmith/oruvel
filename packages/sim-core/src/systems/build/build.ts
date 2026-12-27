@@ -37,7 +37,7 @@
 // THE MISSION (FR-MISS-02). A mission may list the roads and buildings the player may
 // place; a kind that is not on its list is refused with a reason of its own before anything
 // else about the place is looked at. All money goes through the ledger (systems/mission).
-import type { BuildingKindDef, ContentDb, PavingDef } from "@rc/content";
+import type { BridgeDef, BuildingKindDef, ContentDb, PavingDef } from "@rc/content";
 import type {
   DemolishAreaCommand, PlaceBuildingCommand, PlaceRectCommand, PlaceRoadCommand, RejectReason, TurnBuildingCommand,
 } from "../../api/commands";
@@ -207,6 +207,73 @@ function checkPaving(state: SimState, content: ContentDb, paving: PavingDef, x: 
   return fail("reject.road.pavingNeedsHouses", x, y);
 }
 
+/**
+ * A bridge (`RoadKindDef.bridge`, FR-ROAD-05; decision D_footbridge) is drawn like any road, along a straight path, and is laid on the
+ * water of it alone. Each stretch of water must be crossed whole, from bank to bank, and be `maxSpan` tiles long at most. A BANK is ground that
+ * takes a road, with no building on it; whether a road lies there yet is not asked, because it may be laid afterwards. The ground tiles of the path are only where
+ * the hand drew: they cost nothing and stay as they are. A single tile of water shows no direction, so the way in which it has two banks counts.
+ */
+function checkBridge(state: SimState, content: ContentDb, derived: Derived, roadKind: number, bridge: BridgeDef, path: readonly number[]): RoadCheck {
+  const grid = state.grid;
+  const { width, height } = grid;
+  const { terrain, road, occupant } = grid.layers;
+  const count = path.length >> 1;
+  const seen = derived.stack;
+  const isWater = (t: number): boolean => bridge.over.includes(terrain[t] as number);
+  const isBank = (x: number, y: number): boolean => {
+    if (x < 0 || y < 0 || x >= width || y >= height) return false;
+    const t = y * width + x;
+    return content.terrain[terrain[t] as number]?.roadable === true && occupant[t] === NO_ENTITY;
+  };
+  const x0 = path[0] as number;
+  const y0 = path[1] as number;
+  let dx = count > 1 ? (path[2] as number) - x0 : 0;
+  let dy = count > 1 ? (path[3] as number) - y0 : 0;
+  for (let i = 0; i < count; i++) {
+    const x = path[i * 2] as number;
+    const y = path[i * 2 + 1] as number;
+    if (x < 0 || y < 0 || x >= width || y >= height) return roadFail("reject.place.outOfBounds", x, y);
+    if (x !== x0 + dx * i || y !== y0 + dy * i || dx * dx + dy * dy > 1) return roadFail("reject.bridge.notStraight", x, y);
+  }
+  if (count === 1) {
+    dx = isBank(x0 - 1, y0) && isBank(x0 + 1, y0) ? 1 : 0;
+    dy = 1 - dx;
+  }
+  const maxStep = content.roads[roadKind]?.maxStep ?? 0;
+  let changes = 0;
+  let crossed = false;
+  for (let i = 0; i < count; i++) {
+    const x = x0 + dx * i;
+    const y = y0 + dy * i;
+    if (!isWater(y * width + x)) continue;
+    let span = 1;
+    while (i + span < count && isWater((y + dy * span) * width + x + dx * span)) span++;
+    if (span > bridge.maxSpan) return roadFail("reject.bridge.tooWide", x + dx * bridge.maxSpan, y + dy * bridge.maxSpan);
+    const [ax, ay, bx, by] = [x - dx, y - dy, x + dx * span, y + dy * span];
+    if (!isBank(ax, ay)) return roadFail("reject.bridge.noBanks", x, y);
+    if (!isBank(bx, by)) return roadFail("reject.bridge.noBanks", bx - dx, by - dy);
+    const climb = (grid.layers.height[by * width + bx] as number) - (grid.layers.height[ay * width + ax] as number);
+    if (climb > maxStep || -climb > maxStep) return roadFail("reject.road.tooSteep", x, y);
+    crossed = true;
+    for (let k = 0; k < span; k++) {
+      const t = (y + dy * k) * width + x + dx * k;
+      if (road[t] === 0) seen[changes++] = t;
+    }
+    i += span - 1;
+  }
+  if (!crossed) return roadFail("reject.bridge.noWater", x0, y0);
+  if (changes === 0) return roadFail("reject.road.nothingToDo", x0, y0);
+  const cost = changes * (content.roads[roadKind]?.cost ?? 0);
+  if (!canAfford(state, content, cost, ROAD_PURCHASE)) return roadFail("reject.funds.short", x0, y0);
+  roadCheck.failure = null;
+  roadCheck.cost = cost;
+  roadCheck.changes = changes;
+  return roadCheck;
+}
+
+/** True for a value of the road layer that is a bridge: it lies level with its banks, whatever the ground under the water is. */
+export const isBridge = (content: ContentDb, value: number): boolean => value !== 0 && (content.roads[value - 1]?.bridge ?? null) !== null;
+
 /** Shared by the command and by the view's `canPlaceRoad`. A tile named twice in the path counts once. */
 export function checkPlaceRoad(state: SimState, content: ContentDb, derived: Derived, roadId: string, path: readonly number[]): RoadCheck {
   const grid = state.grid;
@@ -216,6 +283,9 @@ export function checkPlaceRoad(state: SimState, content: ContentDb, derived: Der
   const value = roadKind + 1;
   const count = path.length >> 1;
   if (count < 1 || count > grid.width * grid.height || (path.length & 1) !== 0) return roadFail("reject.command.malformed", -1, -1);
+
+  const bridge = content.roads[roadKind]?.bridge ?? null;
+  if (bridge !== null) return checkBridge(state, content, derived, roadKind, bridge, path);
 
   const { terrain, road, occupant } = grid.layers;
   const paving = content.roads[roadKind]?.paving ?? null;
@@ -270,7 +340,7 @@ export function checkPlaceRoad(state: SimState, content: ContentDb, derived: Der
       const here = height[t] as number;
       for (let side = 0; side < 4; side++) {
         const n = neighbourTile(grid, x, y, side);
-        if (n < 0 || (road[n] === 0 && mark[n] === 0)) continue;
+        if (n < 0 || (road[n] === 0 && mark[n] === 0) || isBridge(content, road[n] as number)) continue;
         const step = (height[n] as number) - here;
         if (step > maxStep || -step > maxStep) { broken = fail("reject.road.tooSteep", x, y); break; }
       }

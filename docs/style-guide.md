@@ -913,6 +913,7 @@ the idle or bare look and the second the look at work.
 | `garden_bed` | one | 1x1 | 200 (300) | pink and green in a square edge |
 | `palm_row` | one | 1x1 | 270 (300) | two palms half a tile apart: tiles side by side make one even row |
 | `road_paved` | eight pieces, as `road_dirt` | 1x1 | 28 to 84 (160) | pale slabs between pinkish kerbs |
+| `road_footbridge` | `straight`, `open` | 1x1 | 150, 110 (160) | planks on piles, side rails on `straight`; every span of one bridge lies at one level, a ramp on each bank |
 | `rubble_4x3`, `rubble_4x4` | one | 4x3, 4x4 | 423, 497 (1500) | the rubble family |
 | `clay`, `reeds`, `baskets`, `pottery` (goods) | one | 1x1 | 51, 112, 113, 99 (120) | the material itself |
 | `push_cart` | `clay`, `reeds`, `baskets` new | prop | 126, 152, 188 (200) | the load; pots travel as `jars` |

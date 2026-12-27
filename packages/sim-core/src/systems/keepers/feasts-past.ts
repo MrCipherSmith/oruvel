@@ -4,20 +4,24 @@ import type { SimContext } from "../../kernel/state";
 import { dayOfTick } from "../city/rules";
 import type { KeeperRow } from "./keeper-state";
 
-/** Days the mood of the last feast still lasts, today counted; 0 when it is over. */
-export function feastMoodDays(ctx: SimContext): number {
+/** What feasts add to the mood today, and for how many days yet, today counted: of a small and a great one the greater while it lasts. Zeros when both are over. */
+export function feastMoodNow(ctx: SimContext): { mood: number; days: number } {
   const def = ctx.content.keepers;
   const rows = ctx.state.keepers;
-  if (def === null || rows.length === 0) return 0;
-  let last = 0;
-  for (let i = 0; i < rows.length; i++) if ((rows[i] as KeeperRow).heldDay > last) last = (rows[i] as KeeperRow).heldDay;
-  if (last === 0) return 0;
-  const left = last + def.feast.moodDays - (dayOfTick(ctx.content, ctx.state.tick) + 1);
-  return left > 0 ? left : 0;
+  if (def === null || rows.length === 0) return { mood: 0, days: 0 };
+  const { feast } = def;
+  let [last, lastGreat] = [0, 0];
+  for (let i = 0; i < rows.length; i++) {
+    const { heldDay, greatDay } = rows[i] as KeeperRow;
+    if (heldDay > last) last = heldDay;
+    if (greatDay > lastGreat) lastGreat = greatDay;
+  }
+  const today = dayOfTick(ctx.content, ctx.state.tick) + 1;
+  if (feast.great !== null && lastGreat > 0 && lastGreat + feast.great.moodDays > today) return { mood: feast.great.mood, days: lastGreat + feast.great.moodDays - today };
+  return last > 0 && last + feast.moodDays > today ? { mood: feast.mood, days: last + feast.moodDays - today } : { mood: 0, days: 0 };
 }
 
-/** What feasts add to the mood today. */
-export const feastMood = (ctx: SimContext): number => (feastMoodDays(ctx) > 0 ? (ctx.content.keepers?.feast.mood ?? 0) : 0);
+export const feastMood = (ctx: SimContext): number => feastMoodNow(ctx).mood;
 
 /** Feasts held within the last `days` days, by the two last ones of every Keeper. */
 export function feastsSince(ctx: SimContext, days: number): number {

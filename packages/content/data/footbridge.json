@@ -1,0 +1,5 @@
+{
+  "_note": "The footbridge (PRD FR-ROAD-05; decision D_footbridge), laid over the roads of a mission's set by @rc/content/footbridge; mission 4 is the first with it. Tunables. A tile costs 40 rings (PRD road.bridge): the four tiles of the widest run cost 160, as much as a small workshop and as fifty tiles of path, so a second bank is a decision and not a habit. maxSpan is the longest run of water tiles, 4: at Dalmuth the river is that narrow in two places, one just below the town and one at the southern edge of the fields, and wider everywhere else. over names the terrain it crosses: the river at low water. The floodplain beside it takes paths, which drown in the flood; the bridge itself stands. maxStep is how far the two banks may differ in ground height, 1 as for a path. A bridge gives no speed.",
+  "road": { "id": "road_footbridge", "nameKey": "road.road_footbridge.name" },
+  "rules": { "id": "road_footbridge", "cost": 40, "maxStep": 1, "bridge": { "maxSpan": 4, "over": ["river"] } }
+}

@@ -87,7 +87,7 @@ function produce(ctx: SimContext, phase: number, period: number): void {
     const recipe = recipeOf(ctx, i, producer);
     const needed = cycleWork(kind, recipe);
     const hands = workersNeededBy(ctx, i) === 0 ? 1 : staffOf(ctx, i);
-    const work = (b.work[i] as number) + hands + moreWork(ctx, recipe.output.good, hands);
+    const work = (b.work[i] as number) + hands + moreWork(ctx, recipe.output.good, hands, recipe.inputs.length > 0);
     if (work < needed) {
       b.work[i] = work;
       continue;

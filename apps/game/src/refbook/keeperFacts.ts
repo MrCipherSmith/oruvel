@@ -10,7 +10,9 @@
 
 import { loadTownSheet, type BoonDef, type BuildingKindDef, type ContentDb, type KeeperDef, type TextKey } from "@rc/content";
 import { PLOT_IDLE, PLOT_SOWN, RUIN_RUBBLE, type KeeperAnswer, type SimView, type YesAnswer } from "@rc/sim-core";
-import type { KeeperOutcome, ReasonLine, ShowMeTarget } from "@rc/ui";
+import type { GreatFeastSample, KeeperOutcome, ReasonLine, ShowMeTarget } from "@rc/ui";
+
+import { placeKey } from "../loop/townValley";
 
 /** A Keeper of this town: what the data says of it, and how it stands. */
 export interface KeeperHere {
@@ -205,7 +207,7 @@ export const answersTail = ({ tended, offered, feasted }: YesAnswer): string => 
 export function feastState(view: SimView, content: ContentDb, { def, answer: { feast, next, keeper } }: KeeperHere): { readonly line: ReasonLine; readonly warn: boolean; readonly can: boolean } | null {
   const { keepers } = content;
   if (next === null || keepers === null) return null;
-  const { prepDays } = keepers.feast;
+  const prepDays = (feast.isGreat ? keepers.feast.great?.prepDays : undefined) ?? keepers.feast.prepDays;
   const today = next.day - next.daysLeft;
   const can = feast.refused === null;
   const line = (tail: string, params?: ReasonLine["params"], showMe?: ShowMeTarget): ReasonLine =>
@@ -216,7 +218,7 @@ export function feastState(view: SimView, content: ContentDb, { def, answer: { f
     case "preparing": {
       const left = feast.day - today;
       if (left <= 0) return told(line("preparing.soon"));
-      return told(line(!feast.held && feast.lastDay >= 0 && feast.day - prepDays > feast.lastDay ? "preparing.late" : "preparing", { days: DAYS(left) }));
+      return told(line(!feast.held && feast.lastDay >= 0 && feast.day - prepDays > ((feast.isGreat ? feast.great?.lastDay : undefined) ?? feast.lastDay) ? "preparing.late" : "preparing", { days: DAYS(left) }));
     }
     case "walking":
       return told(line("walking", undefined, { select: { kind: "walker", id: feast.walker } }));
@@ -249,6 +251,43 @@ export function feastState(view: SimView, content: ContentDb, { def, answer: { f
     default:
       return null;
   }
+}
+
+/**
+ * The great feast beside the small one, and the one thing to be said of it. Null where there is none, and while the small one is not offered either:
+ * a feast is under way or was held, or there is no way for a procession. The line of the small one says so.
+ */
+export function greatState(view: SimView, content: ContentDb, { answer: { feast, next } }: KeeperHere): GreatFeastSample | null {
+  const { great } = feast;
+  if (great === null || next === null || feast.stage !== "none" || feast.held) return null;
+  const line = (tail: string, params?: ReasonLine["params"], showMe?: ShowMeTarget): ReasonLine =>
+    ({ key: `council.keepers.${tail}`, ...(params === undefined ? {} : { params }), ...(showMe === undefined ? {} : { showMe }) });
+  const said = (): ReasonLine | null | undefined => {
+    switch (great.refused) {
+      case null:
+        if (great.breaksWord) return line("great.word", undefined, { page: "requests" });
+        return great.lastDay < next.day - next.daysLeft ? line("feast.late") : null;
+      case "reject.funds.short":
+        return line("great.funds");
+      case "reject.feast.food":
+        return line("great.food", { food: great.food, stored: feast.stored }, { page: "stores" });
+      case "reject.feast.goods": {
+        const short = great.goods.find((one) => one.stored < one.units);
+        if (short === undefined) return undefined;
+        const numbers = { good: { key: content.goods[short.good]?.nameKey ?? "" }, stored: short.stored, units: short.units };
+        const seller = view.mission.trade()?.routes.find((route) => route.sells.some((row) => row.good === short.good));
+        return seller === undefined ? line("great.goods", numbers, { page: "stores" }) : line("great.goods.from", { ...numbers, place: { key: placeKey(seller.partner) } }, { page: "trade" });
+      }
+      default:
+        return undefined;
+    }
+  };
+  const state = said();
+  if (state === undefined) return null;
+  return {
+    rings: great.rings, food: great.food, goods: great.goods.map(({ good, units }) => ({ nameKey: content.goods[good]?.nameKey ?? "", units })),
+    mood: great.mood, moodDays: great.moodDays, prepDays: great.prepDays, can: great.refused === null, state,
+  };
 }
 
 /** What the day would do as the town stands; null while the Keeper asks nothing. */

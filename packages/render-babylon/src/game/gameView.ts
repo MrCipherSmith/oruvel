@@ -37,6 +37,7 @@ import { thinInstanceSetBufferCalls } from "../spike/thinInstancer.js";
 import { BoatLayer } from "./boatLayer.js";
 import { BuildingLayer } from "./buildingLayer.js";
 import { CAMERA_TILT_DEG, GameCamera, ZOOM_STEPS_PIXELS_PER_UNIT, type PointerRay } from "./camera.js";
+import { createDecks } from "./decks.js";
 import { DemolishOverlay, type DemolishThing } from "./demolishOverlay.js";
 import { SaplingLayer } from "./saplingLayer.js";
 import { CordLayer } from "./cordLayer.js";
@@ -456,6 +457,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
   }
   const field: GroundField = { width: grid.width, height: grid.height, heightStep: HEIGHT_STEP_UNITS, steps };
 
+  const decks = createDecks(field, content);
   const groundState = new GroundState(scene, engine, grid.width, grid.height, steps);
   const terrain = createTerrain(scene, field, terrainKinds, groundState, look, {
     kindColors: content.terrain.map((kind) => look.terrain[kind.id] ?? look.fallbackTerrain),
@@ -474,14 +476,14 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
   });
   buildings.standsClosed = troubles.standsClosed;
   const layerSheet = new LayerSheet(scene, field, loadOverview(), (id) => buildings.heightOf(id));
-  const walkLines = new WalkLines(scene, field, loadOverview(), () => sim.grid.layers);
+  const walkLines = new WalkLines(scene, decks.field, loadOverview(), () => sim.grid.layers);
   const placeMark = new PlaceMark(scene, field, signsTuning);
-  const roads = new RoadLayer(scene, paletteMaterial, kit, content, field, () => sim.grid.layers.road);
+  const roads = new RoadLayer(scene, paletteMaterial, kit, content, decks.field, () => sim.grid.layers.road);
   const props = options.decor ? new PropLayer(scene, paletteMaterial, kit, field, sim, options.decor, look.propStandIn) : null;
   const saplings = new SaplingLayer(scene, paletteMaterial, field, sim, content);
   const cord = new CordLayer(scene, paletteMaterial, field, sim, content);
   const boats = new BoatLayer(scene, paletteMaterial, kit, field, sim, content);
-  const people = new PeopleLayer(scene, walkerMaterial, kit, field, sim, content, options.streetLife ?? loadStreetLife(), options.figures);
+  const people = new PeopleLayer(scene, walkerMaterial, kit, decks.field, sim, content, options.streetLife ?? loadStreetLife(), options.figures);
   people.posts = workSigns.posts;
   people.streetShown = options.townspeople ?? true;
   // entry marker: the waymark and ring of the tile where families walk in.
@@ -489,14 +491,14 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
   const ghost = new Ghost(scene, field, groundState, look);
   const area = new AreaPreview(groundState, field);
   // The preview does not name a road kind: until kinds have ramps of their own, one kind's serve all.
-  const rampGhost = new RampGhost(scene, field, look, (whole, levels) => rampGeometry(kit, FALLBACK_ROAD, whole, levels, HEIGHT_STEP_UNITS));
+  const rampGhost = new RampGhost(scene, decks.field, look, (whole, levels) => rampGeometry(kit, FALLBACK_ROAD, whole, levels, HEIGHT_STEP_UNITS));
   const plannedRoad = new Uint8Array(tiles);
-  const demolish = new DemolishOverlay(scene, field, look, buildings, roads);
+  const demolish = new DemolishOverlay(scene, decks.field, look, buildings, roads);
   const showArea = (pieces: readonly AreaPiece[], clearing: readonly DemolishThing[] = []): void => {
     area.show(pieces, clearing);
     demolish.show(clearing);
     const roadTiles = roadTilesOf(pieces);
-    const ramps = roadTiles.length === 0 ? [] : plannedRamps(sim.grid.layers.road, field, roadTiles, plannedRoad);
+    const ramps = roadTiles.length === 0 ? [] : plannedRamps(sim.grid.layers.road, decks.planned(sim.grid.layers.terrain, roadTiles), roadTiles, plannedRoad);
     stats.previewRamps = rampGhost.show(ramps, (ramp) => roadTiles[ramp.tile]?.allowed ?? false);
   };
 
@@ -673,6 +675,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     previousLevelFp = sim.flood.levelFp;
     currentLevelFp = previousLevelFp;
     syncGroundLayers(true, true);
+    decks.refresh(sim.grid.layers.road);
     roads.resync();
     buildings.resync();
     props?.resync();
@@ -694,6 +697,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     switch (event.kind) {
       case "roadsChanged": {
         // A neighbour's piece changes with the tile, hence one tile more on every side.
+        decks.refresh(sim.grid.layers.road);
         roads.refreshRect(int("x0") - 1, int("y0") - 1, int("x1") + 1, int("y1") + 1);
         buildings.refreshRect(int("x0"), int("y0"), int("x1"), int("y1"));
         props?.refreshRect(int("x0"), int("y0"), int("x1"), int("y1"));

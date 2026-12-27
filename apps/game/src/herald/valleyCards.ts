@@ -5,6 +5,8 @@
 //   route.light           a visit moved nothing. Quiet, once until some visit trades again;
 //   route.missed.<why>    a visit was lost: no building, no hands, no way. A card, once for each cause until a visit trades;
 //   route.closing         one kind of route will rest for some months;
+//   route.price           a partner will pay or ask another price from some month on. A card when it is foretold, a line in the bell on the day;
+//   route.food            the rules to sell would leave the town short of food before the harvest. Stands under "now" until they do not;
 //   request.foretold      a season ahead of the turn of the mission;
 //   request.asked         a request waits for an answer; request.last: its last days run, with units still to send. Both stand
 //                         under "now" until they are over;
@@ -42,7 +44,12 @@ export function createValleyCards(view: SimView, content: ContentDb, lastDays: n
   const month = (index: number | undefined): TextParam => ({ key: content.calendar.months[index ?? -1]?.nameKey ?? "book.val.none" });
   const sum = (lines: readonly { readonly rings: number }[]): number => lines.reduce((all, line) => all + line.rings, 0);
 
-  const standing = (): { topic: string; count: number; textKey: TextKey; textParams: Record<string, TextParam>; adviceKey: TextKey; adviceParams: Record<string, TextParam> }[] => {
+  interface Row { topic: string; count: number; textKey: TextKey; textParams: Record<string, TextParam>; adviceKey: TextKey; adviceParams: Record<string, TextParam> }
+  const foodForSale = (): Row[] => {
+    const units = view.mission.trade()?.foodShort ?? 0;
+    return units === 0 ? [] : [{ topic: "route.food", count: 1, textKey: "herald.route.food", textParams: { units }, adviceKey: "herald.route.food.advice", adviceParams: {} }];
+  };
+  const requests = (): Row[] => {
     const row = view.mission.request();
     if (row === null) return [];
     const who = { place: place(row.from), good: good(row.good) };
@@ -53,6 +60,8 @@ export function createValleyCards(view: SimView, content: ContentDb, lastDays: n
       adviceKey: row.ready > 0 ? "herald.request.last.ready" : "herald.request.last.empty", adviceParams: { ready: row.ready },
     }];
   };
+
+  const standing = (): Row[] => [...requests(), ...foodForSale()];
 
   return {
     events(event) {
@@ -77,6 +86,13 @@ export function createValleyCards(view: SimView, content: ContentDb, lastDays: n
         }
         case "routesClosing":
           return [{ topic: "route.closing", severity: "notice", textKey: `herald.route.closing.${event.route}`, textParams: { first: month(event.months[0]), last: month(event.months[event.months.length - 1]) }, adviceKey: "herald.route.closing.advice" }];
+        case "priceForetold":
+          return [{
+            topic: "route.price", severity: "notice", textKey: `herald.route.price.${event.side}.${event.price > event.from ? "up" : "down"}`,
+            textParams: { place: place(event.partner), good: good(event.good), month: month(event.month), from: rings(event.from), rings: rings(event.price) }, adviceKey: `herald.route.price.why.${event.why}`,
+          }];
+        case "priceChanged":
+          return [{ topic: "route.price", severity: "info", quiet: true, textKey: "herald.route.price.now", textParams: { place: place(event.partner), good: good(event.good), rings: rings(event.price) } }];
         case "requestForetold":
           return [{ topic: "request.foretold", severity: "notice", textKey: "herald.request.foretold", textParams: { place: place(event.from) }, adviceKey: "herald.request.foretold.advice", adviceParams: { good: good(event.good) } }];
         case "requestAnswered":
@@ -94,7 +110,7 @@ export function createValleyCards(view: SimView, content: ContentDb, lastDays: n
     look() {
       const now = standing();
       const topics = new Set(now.map((row) => row.topic));
-      for (const topic of [...told]) if (topic.startsWith("request.") && !topics.has(topic)) told.delete(topic);
+      for (const topic of [...told]) if ((topic.startsWith("request.") || topic === "route.food") && !topics.has(topic)) told.delete(topic);
       return now.filter((row) => once(row.topic)).map(({ count, ...row }) => ({ ...row, severity: "notice", standing: count }));
     },
     standing,

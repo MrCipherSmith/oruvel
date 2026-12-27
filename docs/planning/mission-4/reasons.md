@@ -2,6 +2,8 @@
 
 > **Written before the rules were built**, while the mission was a draft on stand-ins (2026-12-26). What was built, what changed and the measurement on the
 > real rules are in `docs/planning/decisions.md`: `D_valley_share_and_requests`, `D_trade_routes`, `D_seen_routes`, `D_trade_pages`, `D_valley_map` and `D_mission_4`.
+> The numbers of the footbridge, of Dovar and the great feast and of the changes of price stand with their reasons in the notes of their data files
+> (`data/footbridge.json`, `data/keepers-dovar.json`, `data/services-dovar.json`, the mission's `trade`): `D_footbridge`, `D_dovar`, `D_prices_that_change`.
 > The goal is 1,000 residents, not the 1,200 named here.
 
 "PRD" and "8.10" are `docs/planning/prd.md`; "mechanics" is `docs/planning/campaign-mechanics.md`; "m2" is the shipped mission 2;

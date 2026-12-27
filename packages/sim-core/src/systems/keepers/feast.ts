@@ -7,6 +7,9 @@
 // One feast at a time, whoever it is for. Everything that could forbid it is looked at before anything is taken, by one function that the page
 // asks as well (`checkHoldFeast`).
 //
+// THE GREAT FEAST (from the mission that has one in its data): one price for every town, with goods beside the food, a longer preparation and a greater
+// mood. In everything else it is a feast like the other: it answers the same question, once.
+//
 // THE WAY. After `prepDays` days the procession, one walker of the rules, sets out at the shrine that is nearest by road to a feast place of the
 // Keeper: a road tile by the water, or the door of a building of a kind. By the water is near the river or near ground under flood: in the
 // months of the flood the bank is where the water ends. The place is looked for when it sets out, because roads and water have changed since. It stands
@@ -16,13 +19,16 @@
 // place is left or the shrine is gone by then, it is held where the way ends, or in the town on the day it would have set out.
 // `feasted` then answers the Keeper's next day, whether there is a shrine or not.
 //
-// THE MOOD is higher by `mood` for `moodDays` days from the last feast on. A second one begins the days anew and adds nothing on top.
+// THE MOOD is higher by `mood` for `moodDays` days from the last feast on. A second one begins the days anew and adds nothing on top. Of a small and a
+// great one the greater mood counts while it lasts.
 //
 // THE RINGS are kept in the Keeper's row and not in the ledger: its lines are hashed in every town, those without Keepers too. The view puts them
 // beside the others (`feastRings` in feasts-past.ts, with all that is read of feasts gone by).
 //
+// SOME KEEPERS COME LATER (`keepersComing`): on their day they have a bond like the others, and their shrine may be built.
+//
 // A town that is lost, or that the steward leaves, holds no feast any more. Nothing here is drawn by lot.
-import type { FeastDef, KeeperDef } from "@rc/content";
+import type { FeastDef, GreatFeastDef, KeeperDef } from "@rc/content";
 import type { HoldFeastCommand } from "../../api/commands";
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import { NO_ENTITY, idOfSlot, resolveId } from "../../entities/stores";
@@ -38,7 +44,7 @@ import { BOOK_USED } from "../goods/book";
 import { MISSION_LOST, MISSION_MOVED_ON, residentsOf, unitsInStores } from "../mission/mission";
 import { takeFromStores } from "../mission/visitors";
 import { WALKER_FEAST, WALKER_FEAST_BACK, WALKER_STAND, sendOnRoute } from "../walkers/tasks";
-import { FEAST_HOMEWARD, FEAST_NONE, FEAST_PREPARING, FEAST_STANDING, FEAST_WALKING } from "./keeper-state";
+import { FEAST_HOMEWARD, FEAST_NONE, FEAST_PREPARING, FEAST_STANDING, FEAST_WALKING, isShrineOf, newRow } from "./keeper-state";
 import type { KeeperRow } from "./keeper-state";
 import { arrivedAs, keeperOfShrine } from "./offering";
 import { keeperOf } from "./tended";
@@ -47,16 +53,28 @@ const rulesOf = (ctx: SimContext): FeastDef => (ctx.content.keepers as NonNullab
 
 // ----------------------------------------------------------------------------- the price
 
-export interface FeastPrice { readonly rings: number; readonly food: number }
+export interface FeastPrice {
+  readonly rings: number;
+  readonly food: number;
+  /** What has to be there beside the food. */
+  readonly goods: GreatFeastDef["goods"];
+}
 
 /** What a feast costs a town of so many residents. */
 export function priceFor(def: FeastDef, residents: number): FeastPrice {
   const started = ((residents + 99) / 100) | 0;
   const hundreds = started < def.leastHundreds ? def.leastHundreds : started;
-  return { rings: hundreds * def.ringsPerHundred, food: hundreds * def.foodPerHundred };
+  return { rings: hundreds * def.ringsPerHundred, food: hundreds * def.foodPerHundred, goods: [] };
 }
 
-export const feastPrice = (ctx: SimContext): FeastPrice => priceFor(rulesOf(ctx), residentsOf(ctx.state));
+/** `great`: of the great feast; asked only where there is one. */
+export function feastPrice(ctx: SimContext, great = false): FeastPrice {
+  const def = rulesOf(ctx);
+  return great && def.great !== null ? def.great : priceFor(def, residentsOf(ctx.state));
+}
+
+/** Days between the order and the day a feast sets out. */
+const prepDaysOf = (def: FeastDef, great: boolean): number => (great && def.great !== null ? def.great.prepDays : def.prepDays);
 
 /** Takes so many units of food out of the stores, the most plentiful kind first. The caller has made sure that they are there. */
 function takeFood(ctx: SimContext, units: number): void {
@@ -178,10 +196,10 @@ export function feastWay(ctx: SimContext, row: KeeperRow): FeastWay | null {
  * The last day on which a feast can be ordered so that it is held before the first tick of `day`, by the way as it is now. An answer to the way
  * is given in the tick after it was asked for, and one more is left over.
  */
-export function lastDayFor(ctx: SimContext, way: FeastWay, day: number): number {
+export function lastDayFor(ctx: SimContext, way: FeastWay, day: number, great = false): number {
   const { calendar, walkers } = ctx.content;
   const walked = way.steps * walkers.ticksPerTile + 2;
-  return day - rulesOf(ctx).prepDays - (((walked + calendar.ticksPerDay - 1) / calendar.ticksPerDay) | 0);
+  return day - prepDaysOf(rulesOf(ctx), great) - (((walked + calendar.ticksPerDay - 1) / calendar.ticksPerDay) | 0);
 }
 
 // ------------------------------------------------------------------------------ the order
@@ -193,35 +211,44 @@ export function feastRunning(rows: readonly KeeperRow[]): KeeperRow | null {
 }
 
 /** Why "holdFeast" for a Keeper would be refused, or null. The view asks the same. */
-export function checkHoldFeast(ctx: SimContext, keeper: string): Failure | null {
+export function checkHoldFeast(ctx: SimContext, keeper: string, great = false): Failure | null {
   const { state } = ctx;
   const row = arrivedAs(ctx, keeper);
   if (row === null || state.missionStatus === MISSION_MOVED_ON) return fail("reject.keepers.notHere", -1, -1);
+  if (great && rulesOf(ctx).great === null) return fail("reject.feast.noGreat", -1, -1);
   if (feastRunning(state.keepers) !== null) return fail("reject.feast.running", -1, -1);
   const { doors, standing } = shrineDoors(ctx, row);
   if (standing === 0) return fail("reject.feast.noShrine", -1, -1);
   const { isPlace, any } = placesOf(ctx, keeperOf(ctx, row));
   if (!any) return fail("reject.feast.noPlace", -1, -1);
   if (nearest(ctx, doors, isPlace) === null) return fail("reject.feast.noRoute", -1, -1);
-  const price = feastPrice(ctx);
+  const price = feastPrice(ctx, great);
   if (state.funds < price.rings) return fail("reject.funds.short", -1, -1);
-  return unitsInStores(ctx, -1) < price.food ? fail("reject.feast.food", -1, -1) : null;
+  if (unitsInStores(ctx, -1) < price.food) return fail("reject.feast.food", -1, -1);
+  for (let i = 0; i < price.goods.length; i++) {
+    const { good, units } = price.goods[i] as FeastPrice["goods"][number];
+    if (unitsInStores(ctx, good) < units) return fail("reject.feast.goods", -1, -1);
+  }
+  return null;
 }
 
 /** "holdFeast": see THE ORDER. */
 export function holdFeast(ctx: SimContext, cmd: HoldFeastCommand): Failure | null {
-  const refused = checkHoldFeast(ctx, cmd.keeper);
+  const great = cmd.great === true;
+  const refused = checkHoldFeast(ctx, cmd.keeper, great);
   if (refused !== null) return refused;
   const { state, content } = ctx;
   const row = arrivedAs(ctx, cmd.keeper) as KeeperRow;
-  const { rings, food } = feastPrice(ctx);
+  const { rings, food, goods } = feastPrice(ctx, great);
   state.funds -= rings;
   row.feastRings += rings;
   takeFood(ctx, food);
-  const day = dayOfTick(content, state.tick) + rulesOf(ctx).prepDays;
+  for (let i = 0; i < goods.length; i++) takeFromStores(ctx, (goods[i] as (typeof goods)[number]).good, (goods[i] as (typeof goods)[number]).units, BOOK_USED);
+  const day = dayOfTick(content, state.tick) + prepDaysOf(rulesOf(ctx), great);
+  row.feastGreat = great ? 1 : 0;
   row.feastStage = FEAST_PREPARING;
   row.feastDay = day + 1;
-  ctx.events.push({ kind: "feastSet", keeper: row.keeper, rings, food, day });
+  ctx.events.push({ kind: "feastSet", keeper: row.keeper, great, rings, food, day });
   return null;
 }
 
@@ -232,6 +259,7 @@ function over(row: KeeperRow): void {
   row.feastDay = 0;
   row.feastWalker = 0;
   row.feastPlace = 0;
+  row.feastGreat = 0;
 }
 
 /** From now on the feast counts (WHAT COUNTS). */
@@ -239,7 +267,8 @@ function held(ctx: SimContext, row: KeeperRow, reached: boolean, tile: number): 
   row.feasted = 1;
   row.heldBefore = row.heldDay;
   row.heldDay = dayOfTick(ctx.content, ctx.state.tick) + 1;
-  ctx.events.push({ kind: "feastHeld", keeper: row.keeper, reached, tile });
+  if (row.feastGreat === 1) row.greatDay = row.heldDay;
+  ctx.events.push({ kind: "feastHeld", keeper: row.keeper, great: row.feastGreat === 1, reached, tile });
 }
 
 /** The procession turns for the nearest shrine; with none in reach it goes its separate ways. */
@@ -297,9 +326,26 @@ function setOut(ctx: SimContext, row: KeeperRow): void {
   ctx.events.push({ kind: "feastSetOut", keeper: row.keeper, id: row.feastWalker - 1 });
 }
 
+/** Whose day it is comes to the town: see SOME KEEPERS COME LATER. */
+function arrive(ctx: SimContext): void {
+  const { state, content } = ctx;
+  const today = dayOfTick(content, state.tick);
+  if (state.missionStatus === MISSION_LOST || state.missionStatus === MISSION_MOVED_ON) return;
+  for (let i = 0; i < state.keepersComing.length; i++) {
+    const { keeper, day } = state.keepersComing[i] as (typeof state.keepersComing)[number];
+    if (today < day) continue;
+    state.keepersComing.splice(i, 1);
+    i -= 1;
+    state.keepers.push(newRow(keeper, content.keepers?.bondStart ?? 0));
+    for (let k = 0; k < content.buildings.length; k++) if (isShrineOf(content, k, keeper)) state.allowedBuildings[k] = 1;
+    ctx.events.push({ kind: "keeperArrived", keeper });
+  }
+}
+
 /** "keepers.day": see the header. */
 function feastDay(ctx: SimContext): void {
   const { state, content } = ctx;
+  arrive(ctx);
   const row = feastRunning(state.keepers);
   if (row === null) return;
   const walker = row.feastWalker === 0 ? -1 : resolveId(state.walkers, row.feastWalker - 1);

@@ -2,6 +2,7 @@
 
 > **Written before the rules were built**, while the mission was a draft on stand-ins (2026-12-26). What was built, what changed and the measurement on the
 > real rules are in `docs/planning/decisions.md`: `D_valley_share_and_requests`, `D_trade_routes`, `D_seen_routes`, `D_trade_pages`, `D_valley_map` and `D_mission_4`.
+> The footbridge, Dovar and the great feasts came after them: `D_footbridge` and `D_dovar`; what they changed against sections 4 and 7 is named there.
 > The goal is 1,000 residents, not the 1,200 named here.
 
 Written from `prd.md` (rows named below) and from what today's core did under the draft. Numbers marked **PRD** stand

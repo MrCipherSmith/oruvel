@@ -18,7 +18,8 @@ const NAMES = [
 ];
 const ROW_NAMES = ["units", "months", "rings", "residents", "turnYear", "asked", "turnRouteDays"];
 const ROUTE_NAMES = ["cost", "load", "stayDays", "open", "openedDay", "here", "lastDay", "traded", "visits", "lastTradeDay", "dueDay", "callerPlusOne", "arrived", "waiting"];
-const TRADE_GOOD_NAMES = ["price", "quota", "used", "usedLast"];
+const CHANGE_NAMES = ["year", "month", "price", "noticeMonths", "told", "done"];
+const TRADE_GOOD_NAMES = ["price", "quota", "used", "usedLast", "rings", "ringsLast"];
 
 export const v20ToV21: SaveMigration = {
   from: FROM,
@@ -31,7 +32,7 @@ export const v20ToV21: SaveMigration = {
       systems: {
         ...systems,
         valley: { names: [...NAMES], numbers: new Int32Array(NAMES.length), rowNames: [...ROW_NAMES], rows: [] },
-        trade: { names: [...ROUTE_NAMES], goodNames: [...TRADE_GOOD_NAMES], routes: [], closures: [], policies: [] },
+        trade: { names: [...ROUTE_NAMES], goodNames: [...TRADE_GOOD_NAMES], routes: [], closures: [], changeNames: [...CHANGE_NAMES], changes: [], policies: [] },
       },
     };
   },

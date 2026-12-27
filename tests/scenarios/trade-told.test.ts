@@ -13,8 +13,8 @@ import { rawMission2Content } from "../../packages/content/src/mission2";
 import { loadSim } from "../../packages/sim-core/src/index";
 import type { Command, SimEvent } from "../../packages/sim-core/src/index";
 import { placeBuilding } from "./dsl";
-import { AT, mission2, purseTown, quiet2, slotOf2 } from "./purse-town";
-import { MONTHS, TICKS_PER_DAY, TICKS_PER_YEAR, goodIndex, townOf } from "./town";
+import { AT, mission2, purseTown, quiet2, slotOf2, fillGranary } from "./purse-town";
+import { MONTHS, TICKS_PER_DAY, TICKS_PER_MONTH, TICKS_PER_YEAR, goodIndex, townOf } from "./town";
 import type { Town } from "./town";
 
 const words = (["ru", "en"] as const).map((language): Readonly<Record<string, string>> => ({ ...textCatalogues[language], ...routeTexts[language] }));
@@ -29,7 +29,7 @@ const month = (name: string): number => MONTHS.indexOf(name);
 const [BARLEY, DATES] = [goodIndex("barley"), goodIndex("dates")];
 const TERMS = {
   valleySharePercent: 40,
-  trade: { routes: [{ partner: "karsh_heights", kind: "land", cost: 300, months: [month("mudfoot"), month("sickle")], load: 60, stayDays: 4, sells: [{ good: DATES, price: 9, quota: 100 }], buys: [{ good: BARLEY, price: 3, quota: 60 }] }], closures: [] },
+  trade: { routes: [{ partner: "karsh_heights", kind: "land", cost: 300, months: [month("mudfoot"), month("sickle")], load: 60, stayDays: 4, sells: [{ good: DATES, price: 9, quota: 100 }], buys: [{ good: BARLEY, price: 3, quota: 60 }] }], closures: [], priceChanges: [] },
   requests: { fromYear: 1, askDays: 240, answerDays: 24, noticeMonth: month("dust"), rows: [{ from: "tehal", good: BARLEY, units: 100, months: 6, rings: 200, residents: 1, turnYear: 0, turnRouteDays: 0 }] },
 };
 type Doc = ReturnType<Town["sim"]["serialize"]>;
@@ -106,6 +106,28 @@ describe("the page of trade", () => {
     expect(page(changed(town, (doc) => { doc.city.funds = 1; })).faults.map((line) => line.key)).toEqual(["council.trade.fault.low"]);
   });
 
+  it("warns when the rules to sell would leave the town short of food before the harvest", () => {
+    const settled = found();
+    fillGranary(settled);
+    settled.run(settled.view.tick + 2 * TICKS_PER_MONTH);
+    expect(settled.view.city().population).toBeGreaterThan(0);
+    const town = withBarley(settled, 61);
+    town.order(OPEN, rule("barley", "export", 200));
+    expect(page(town).faults.map((line) => line.key)).toEqual([]);
+    town.order(rule("barley", "export", 0));
+    const short = page(town).faults.find((line) => line.key === "council.trade.fault.food")?.params?.["units"] as number;
+    expect(short).toBeGreaterThan(0);
+    expect(town.view.mission.trade()?.foodShort).toBe(short);
+    // They take sixty a year: what lies above that stays, whatever the rule says.
+    expect(withBarley(town, 62).view.mission.trade()?.foodShort).toBe(short - 1);
+    expect(withBarley(town, 62 + short).view.mission.trade()?.foodShort).toBe(0);
+    const cards = cardsOf(town);
+    expect(cards.look().map((one) => one.topic)).toContain("route.food");
+    expect(cards.look()).toEqual([]);
+    town.order(rule("barley", "none", 0));
+    expect(cards.standing().map((one) => one.topic)).not.toContain("route.food");
+  });
+
   it("a rule for a good nobody trades yet says that the route is closed", () => {
     const town = found();
     town.order(rule("barley", "export", 0));
@@ -174,6 +196,8 @@ describe("the Herald", () => {
     [{ kind: "routeOpened", partner: "upper_nabet", route: "river", cost: 300, funds: 0 }, "route.opened", false],
     [{ kind: "routesClosing", route: "river", year: 3, months: [2, 3] }, "route.closing", false],
     [{ kind: "routesClosing", route: "land", year: 3, months: [2] }, "route.closing", false],
+    ...(["up", "down"] as const).flatMap((way) => (["buys", "sells"] as const).map((side) => [{ kind: "priceForetold", partner: "karsh_heights", side, good: BARLEY, why: "canopies", from: 4, price: way === "up" ? 5 : 3, year: 3, month: 2 }, "route.price", false] as const)),
+    [{ kind: "priceChanged", partner: "karsh_heights", side: "buys", good: BARLEY, why: "canopies", from: 4, price: 5 }, "route.price", true],
     [{ kind: "requestForetold", ...named }, "request.foretold", false],
     [{ kind: "requestAnswered", ...named, taken: false, late: true }, "request.late", false],
     [{ kind: "requestKept", ...named, amount: 200, kept: 1, funds: 0 }, "request.kept", false],

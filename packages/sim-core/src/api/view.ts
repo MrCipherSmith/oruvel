@@ -15,7 +15,7 @@ import { routeFailReason } from "../routing/route";
 import type { RouteFailReason } from "../routing/route";
 import { listAt, listLength, wideRowSum } from "../entities/tables";
 import {
-  checkDemolish, checkPlaceBuilding, checkPlaceLots, checkPlacePlot, checkTurn, hasFront, placeableCells, placedH, placedW, checkPlaceRoad, checkUndo, neighbourTile, placementCost, purseFloor, refundOf, ROAD_PURCHASE,
+  checkDemolish, checkPlaceBuilding, checkPlaceLots, checkPlacePlot, checkTurn, hasFront, placeableCells, placedH, placedW, checkPlaceRoad, checkUndo, isBridge, neighbourTile, placementCost, purseFloor, refundOf, ROAD_PURCHASE,
 } from "../systems/build/build";
 import { emptyCensus, moodOf, takeCensus } from "../systems/city/census";
 import {
@@ -365,7 +365,9 @@ export interface MissionView {
   /** Null while "setOffering" for the Keeper with this id would be accepted, else the reason code. */
   canSetOffering(keeper: string): RejectReason | null;
   /** Null while "holdFeast" for the Keeper with this id would be accepted, else the reason code. */
-  canHoldFeast(keeper: string): RejectReason | null;
+  canHoldFeast(keeper: string, great?: boolean): RejectReason | null;
+  /** Keepers who will come, and the day (counted from tick 0) on whose first tick each does. */
+  keepersComing(): readonly { readonly keeper: number; readonly day: number }[];
   /** The valley's share of the tax, or null in a mission without one. */
   share(): ShareAnswer | null;
   /** The request that is open, put or taken on, or null. */
@@ -1104,7 +1106,8 @@ export function createView(ctx: SimContext): SimView {
     saplings: () => saplingAnswers(ctx),
     keepers: () => keeperAnswers(ctx),
     canSetOffering: (keeper) => checkSetOffering(ctx, keeper)?.reason ?? null,
-    canHoldFeast: (keeper) => checkHoldFeast(ctx, keeper)?.reason ?? null,
+    keepersComing: () => state.keepersComing.map((row) => ({ ...row })),
+    canHoldFeast: (keeper, great) => checkHoldFeast(ctx, keeper, great)?.reason ?? null,
     share: () => shareAnswer(ctx),
     request: () => requestAnswer(ctx),
     word: () => wordAnswer(ctx),
@@ -1253,11 +1256,13 @@ export function createView(ctx: SimContext): SimView {
       const grid = state.grid;
       const { road, height } = grid.layers;
       const steps = [0, 0, 0, 0];
-      if (x >= 0 && y >= 0 && x < grid.width && y < grid.height && road[y * grid.width + x] !== 0) {
+      // A bridge lies level with its banks: no ramp leads to it.
+      const onGround = (tile: number): boolean => road[tile] !== 0 && !isBridge(content, road[tile] as number);
+      if (x >= 0 && y >= 0 && x < grid.width && y < grid.height && onGround(y * grid.width + x)) {
         const here = height[y * grid.width + x] as number;
         for (let side = 0; side < 4; side++) {
           const n = neighbourTile(grid, x, y, side);
-          if (n >= 0 && road[n] !== 0) steps[side] = (height[n] as number) - here;
+          if (n >= 0 && onGround(n)) steps[side] = (height[n] as number) - here;
         }
       }
       return { north: steps[0] as number, east: steps[1] as number, south: steps[2] as number, west: steps[3] as number };

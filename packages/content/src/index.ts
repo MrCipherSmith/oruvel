@@ -1,6 +1,6 @@
 export type {
   GuestChoiceDef, GuestPeopleDef, GuestsDef, LaterVisitorsDef, VisitorsDef,
-  BuildingKindDef, BuildingRole, CalendarDef, ClosureDef, ContentDb, CropDef, EconomyDef, FloodCurvePoint,
+  BridgeDef, BuildingKindDef, BuildingRole, CalendarDef, ClosureDef, ContentDb, CropDef, EconomyDef, FloodCurvePoint,
   FloodDef, FloodStrengthDef, GoalDef, GoodCategory, GoodDef, HousingDef, HousingTierDef, LabourDef, MissionSpec,
   MonthDef, MoodDef, PatrolDef, PlanBuildingDef, PlanPlotDef, PlanRoadDef, PlotDef, RawContent, ReferencePlanDef, RiskDef,
   RoadAccessRule, RoadKindDef, SeasonDef, SectorDef, ServiceDef, StorageDef, TerrainKindDef, TextCatalogue, TextCatalogues,
@@ -14,7 +14,7 @@ export type { FamiliesDef, MissionFamiliesDef } from "./schema/families";
 export { LIFE_YEARS } from "./schema/families";
 export type { GathersDef, LowYearDef, MonumentDef, StageDef, Trade, WorksDef } from "./schema/works";
 export { TRADES } from "./schema/works";
-export type { BoonDef, BoonKind, FeastDef, FeastPlaceDef, KeeperDef, KeepersDef, OfferingDef } from "./schema/keepers";
+export type { BoonDef, ComingKeeperDef, GreatFeastDef, BoonKind, FeastDef, FeastPlaceDef, KeeperDef, KeepersDef, OfferingDef } from "./schema/keepers";
 export { BOON_KINDS, MOST_CORDS } from "./schema/keepers";
 export { BUILDING_ROLES, GOOD_CATEGORIES, ROAD_ACCESS_RULES, WALKER_BEHAVIOURS } from "./schema/types";
 export type { MapDoc, MissionDef } from "./schema/map";
@@ -60,4 +60,4 @@ export type { StreetErrand, StreetLifeDef, StreetWeights } from "./streetLife";
 export type { RequestDef, RequestsDef } from "./schema/valley";
 export type { ValleyMapDef, ValleyPlaceDef, ValleyPoint } from "./valleyMap";
 export { ROUTE_KINDS } from "./schema/trade";
-export type { RouteClosureDef, RouteKind, TradeDef, TradeGoodDef, TradeRouteDef } from "./schema/trade";
+export type { PriceChangeDef, RouteClosureDef, RouteKind, TradeDef, TradeGoodDef, TradeRouteDef } from "./schema/trade";

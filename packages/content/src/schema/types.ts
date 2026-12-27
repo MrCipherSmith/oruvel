@@ -9,7 +9,7 @@ import type {
   ClosureTownDef, FamilyWaveDef, PavingDef, ProducerDef, SiteDef, StampDef, StrandsDef, TownDef, TownRiskDef, WareOrderDef,
 } from "./town";
 import type { FamiliesDef, MissionFamiliesDef } from "./families";
-import type { KeepersDef } from "./keepers";
+import type { ComingKeeperDef, KeepersDef } from "./keepers";
 import type { LowYearDef, MonumentDef, WorksDef } from "./works";
 
 /** A message-catalogue key, for example "calendar.month.sprout". Never display text. */
@@ -65,6 +65,16 @@ export interface RoadKindDef {
   readonly paving: PavingDef | null;
   /** What each tile of this road gives its surroundings, or null. */
   readonly desirability: StampDef | null;
+  /** The water this road is laid over, for a bridge (FR-ROAD-05); null for a road on the ground. */
+  readonly bridge: BridgeDef | null;
+}
+
+/** A road over water: a straight run of tiles between two banks (decision D_footbridge). */
+export interface BridgeDef {
+  /** The most tiles of water one run spans. */
+  readonly maxSpan: number;
+  /** Terrain indices it crosses. A road of the ground is never laid on them, so a tile of theirs with a road is a bridge. */
+  readonly over: readonly number[];
 }
 
 // ---------------------------------------------------------------------------------------
@@ -735,6 +745,8 @@ export interface MissionSpec extends MissionDef {
   readonly guests: GuestsDef | null;
   /** The Keepers who have arrived here, as indices into `KeepersDef.keepers`; empty in a mission without them. */
   readonly keepers: readonly number[];
+  /** Those who come later. Until then their shrines cannot be built. */
+  readonly keepersComing: readonly ComingKeeperDef[];
   /** The scripted low flood, or null. */
   readonly lowYear: LowYearDef | null;
   /** Families and ages: from the founding, offered, or null for a town that never has them. */

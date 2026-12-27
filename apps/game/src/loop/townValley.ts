@@ -45,8 +45,9 @@ export function createValleyReader({ view, content, mission, picture, tuning, pl
   /** The building of this mission that receives a kind of route. */
   const postKind = (kind: RouteKind) => mission?.allowedBuildings.map((index) => content.buildings[index]).find((one) => one?.storage?.trades === kind);
 
-  const goodOf = ({ good, price, quota, used }: TradeGoodAnswer): PartnerGoodSample =>
-    ({ good: content.goods[good]?.id ?? "", nameKey: nameOf(good), picture: pictureOf(good), price, left: Math.max(0, quota - used), quota });
+  const goodOf = ({ good, price, next, quota, used }: TradeGoodAnswer): PartnerGoodSample =>
+    ({ good: content.goods[good]?.id ?? "", nameKey: nameOf(good), picture: pictureOf(good), price,
+      next: next === null ? null : { price: next.price, month: content.calendar.months[next.month]?.nameKey ?? "" }, left: Math.max(0, quota - used), quota });
 
   const stateOf = (route: TradeRouteAnswer): ReasonLine => {
     if (!route.open) return { key: "council.trade.state.closed", params: { rings: ringsOf(route.cost) } };
@@ -105,10 +106,12 @@ export function createValleyReader({ view, content, mission, picture, tuning, pl
       if (open && policies.every((row) => row.policy === "none")) faults.push({ key: "council.trade.fault.noRules" });
       if (open && buying && view.funds < 0) faults.push({ key: "council.trade.fault.debt" });
       else if (open && buying && view.funds < view.city().lowFundsBelow) faults.push({ key: "council.trade.fault.low" });
+      if (answer.foodShort > 0) faults.push({ key: "council.trade.fault.food", params: { units: answer.foodShort } });
       const next = routes.find((route) => route.here) ?? routes.find((route) => route.open) ?? routes.find((route) => route.refused === null);
       return {
         partners: routes.map(partnerOf), next: next?.partner ?? null, goods: policies.map((row) => ruleOf(row, routes)),
-        sold: sum("buys"), bought: sum("sells"), faults, step: tuning.step,
+        sold: sum("buys"), bought: sum("sells"), faults,
+        gift: answer.dearer === null ? null : { key: "council.trade.boon.prices", params: { percent: answer.dearer.percent, keeper: { key: content.keepers?.keepers[answer.dearer.keeper]?.nameKey ?? "" } } }, step: tuning.step,
       };
     },
     requests() {

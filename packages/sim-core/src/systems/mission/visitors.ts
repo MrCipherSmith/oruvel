@@ -545,14 +545,14 @@ function roomInStores(ctx: SimContext, good: number): number {
 
 /**
  * Units of food the town lacks until the next harvest is in: what its residents eat until then, less all
- * the food there is, in stores and stalls, cut on the plots, on the road and in the larders.
+ * the food there is, in stores and stalls, cut on the plots, on the road and in the larders. `leaving`: units of it that are about to go.
  */
-function foodLacked(ctx: SimContext, residents: number): number {
+export function foodLacked(ctx: SimContext, residents: number, leaving = 0): number {
   const { state, content } = ctx;
   const { buildings: b, stock, walkers } = state;
   const each = content.housing.foodResidentsPerUnitMonth;
   const isFood = (good: number): boolean => content.goods[good]?.category === "food";
-  let missing = residents * (monthsToHarvest(ctx) + 1);
+  let missing = residents * (monthsToHarvest(ctx) + 1) + leaving * each;
   for (let i = 0; i < b.highWater; i++) {
     if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE) continue;
     // A larder is counted in residents fed for a month (kernel/state.ts, `stock`).

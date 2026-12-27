@@ -79,7 +79,7 @@ describe("the Keepers laid over a set", () => {
         expect(boon.cords).toBeGreaterThan(content.keepers?.bondStart ?? MOST_CORDS);
       }
     }
-    expect(BOON_KINDS).toEqual(["output", "reading", "harvest", "sickness"]);
+    expect(BOON_KINDS).toEqual(["output", "reading", "harvest", "sickness", "workshops", "prices"]);
     expect(content.keepers?.silentMood).toBeLessThan(0);
   });
 

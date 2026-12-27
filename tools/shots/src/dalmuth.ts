@@ -4,7 +4,8 @@
 //   1. a new town of mission 4: the Council's letter in both languages and the first view
 //   2. a town that trades, a boat at its dock: the panels of the rest and the dock, and the ground around them
 //   3. the pages of trade, requests and the crown, with the knot of trade routes, in both languages; the Valley Map
-//   4. the day the mission is won
+//   4. a town with a footbridge and the shrine of Dovar: both seen and pressed, the bridge's card in the build bar with the narrow places marked
+//   5. the day the mission is won
 //
 // The rules of these pages are walked by `--valley` in a trial town; here it is asked that the mission itself shows them. In a
 // full window, an upright phone and a low one. Pictures in `shots-out/`: dalmuth-*.png. It returns the list of problems.
@@ -17,6 +18,7 @@ import { launchBrowser, serveStatic } from "./browser.js";
 import { REPO_ROOT, SHOTS_OUT_DIR, WEB_BUILD_DIR } from "./paths.js";
 import { putScene } from "./playScenes.js";
 import { decodePng, lumaVariance } from "./png.js";
+import { takeTool } from "./takeTool.js";
 
 interface Size { readonly width: number; readonly height: number }
 type Language = "RU" | "EN";
@@ -25,6 +27,7 @@ const FULL = SIZES[0] as Size;
 const MIN_LUMA_VARIANCE = 50;
 const READY_MS = 120_000;
 const VALLEY_KEY = "KeyM";
+const KEEPERS = ["ummelu", "kesti", "dovar"] as const;
 /** Residents, rings, knots of the River and promises kept. */
 const GOALS = 4;
 
@@ -172,7 +175,39 @@ export async function runDalmuthWalk(): Promise<string[]> {
       }
     }
 
-    // ---- 4. The victory ----
+    // ---- 4. The footbridge and Dovar ----
+    for (const place of ["footbridge", "shrine_dovar"]) {
+      const at = places[place];
+      if (at === undefined) { fail(`the town has no ${place}`); continue; }
+      await open("dalmuth-bridge", "RU", at);
+      await stop();
+      await shoot(`map-${place}-1280x800`);
+      if (place === "footbridge") {
+        const count = (selector: string): Promise<number> => page.locator(selector).count();
+        await takeTool({ count, press: (selector) => page.locator(selector).click({ timeout: 10_000 }) }, "roads", "road_footbridge");
+        await sleep(700);
+        await shoot("bridge-in-hand-1280x800");
+        await page.keyboard.press("Escape");
+      } else if (await press("inspector")) {
+        console.log(`  ${place}: "${await textOf("inspector")}"`);
+        await atSizes(`panel-${place}`, "inspector");
+      } else fail(`the panel of ${place} did not open`);
+    }
+    for (const language of ["RU", "EN"] as const) {
+      await open("dalmuth-bridge", language);
+      await stop();
+      await page.keyboard.press("KeyG");
+      if (!(await waitFor(there("council"), "the town's sheet did not open", 10_000))) continue;
+      await page.locator(id("council-tab-keepers")).click({ timeout: 10_000 });
+      await sleep(300);
+      for (const keeper of KEEPERS) if ((await page.locator(id(`keeper-${keeper}`)).count()) !== 1) fail(`the page of the Keepers has no ${keeper}`);
+      if (!(await ask<boolean>(there("keeper-words-dovar")))) await page.locator(id("keeper-dovar")).click({ timeout: 10_000 });
+      if (!(await waitFor(there("keeper-great-dovar"), "Dovar has no great feast", 10_000))) continue;
+      console.log(`  Dovar ${language}: "${await textOf("keeper-words-dovar")}"`);
+      await atSizes(`keepers-${language.toLowerCase()}`, "keeper-great-dovar");
+    }
+
+    // ---- 5. The victory ----
     await open("dalmuth-won");
     if (await waitFor(there("victory-card"), "no victory card was shown", 60_000)) {
       console.log(`  the victory: "${await textOf("victory-card")}"`);

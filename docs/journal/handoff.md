@@ -33,7 +33,7 @@ of merging: `main` is at 20, mission 4 has 21 and takes the next free number if 
 
 | Branch | State | Next step |
 |---|---|---|
-| `fix-/project-thread-8n6xzb` | mission 4: its rules and Dalmuth itself (`D_mission_4`); pull request 66, a draft | wait for the owner's word; until then keep it up to date with `main` |
+| `fix-/project-thread-8n6xzb` | mission 4: its rules and Dalmuth itself (`D_mission_4`), with the footbridge, Dovar and the great feasts, and prices that change; pull request 66, a draft | wait for the owner's word; until then keep it up to date with `main` |
 | `feat/m04-dalmuth` | draft of mission 4, joined into the branch above | nothing |
 | `fix-/project-thread-cipn09`, `feat/m05-orrin-marsh` | mission 5, **set aside by the owner**; the first branch goes on from the draft and holds groves that mature | nothing for now |
 | `fix-/project-thread-icbzc0`, `feat/m06-kurem-dovar` | mission 6, **set aside by the owner**; the first branch goes on from the draft and holds rules of its own | nothing for now |

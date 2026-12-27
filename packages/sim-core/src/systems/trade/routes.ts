@@ -30,6 +30,9 @@
 // CLOSED MONTHS. A mission may say that one kind of route rests for some months of a year, and it is foretold. No visit falls due in them. One
 // that is on its way or in the town already ends as any other. Quotas, rules and the other kind of route are not touched.
 //
+// PRICES are the mission's and change only on dates it names, each foretold some months ahead. A change holds from the first day of its month, before
+// that day's visits, for all that is traded from then on; a visit that still stands there and has not traded yet asks the new price.
+//
 // Trade goes on after the victory for a steward who stays; a town that is lost or left has no visits.
 //
 // Nothing is drawn from the random streams.
@@ -39,6 +42,7 @@ import type { TradeLine } from "../../api/events";
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import { idOfSlot, resolveId } from "../../entities/stores";
 import { dateAtTick } from "../../kernel/calendar";
+import { mulDiv } from "../../kernel/fixed";
 import type { SystemDef } from "../../kernel/scheduler";
 import type { SimContext, SimState } from "../../kernel/state";
 import { MODE_LAND } from "../../routing/route";
@@ -47,12 +51,13 @@ import { fail } from "../build/build";
 import { despawnWalker, spawnWalker } from "../city/entities";
 import { acceptsCategory, accessTileOf, dayOfTick, hasRoadAccess, isWorking, kindOf, storageRoom } from "../city/rules";
 import { BOOK_BROUGHT, enter } from "../goods/book";
+import { boonNow } from "../keepers/boons";
 import { LEDGER_TRADE, MISSION_LOST, MISSION_MOVED_ON, book, bookIncome, takeFromStores, unitsInStores } from "../mission/mission";
 import { promisedUnits } from "../mission/requests";
 import { WALKER_PART, WALKER_STAND, WALKER_VISIT, sendOnRoute } from "../walkers/tasks";
 import { sail, wayOut, wayToDock } from "./sailing";
 import { TRADE_EXPORT, TRADE_IMPORT, TRADE_POLICIES } from "./trade-state";
-import type { Closure, RouteState, TradeGood } from "./trade-state";
+import type { Closure, PriceChange, RouteState, TradeGood } from "./trade-state";
 
 const least = (a: number, b: number): number => (a < b ? a : b);
 
@@ -108,6 +113,7 @@ function buyFrom(ctx: SimContext, route: RouteState, post: number): TradeLine[] 
     const cell = post * state.stock.width + row.good;
     state.stock.data[cell] = (state.stock.data[cell] as number) + units;
     row.used += units;
+    row.rings += units * row.price;
     left -= units;
     book(state, LEDGER_TRADE, -(units * row.price));
     enter(ctx, BOOK_BROUGHT, row.good, units);
@@ -123,10 +129,13 @@ function sellTo(ctx: SimContext, route: RouteState): TradeLine[] {
     const row = route.buys[i] as TradeGood;
     const units = takeFromStores(ctx, row.good, least(unitsToSell(ctx, row.good), least(row.quota - row.used, left)));
     if (units <= 0) continue;
+    // A Keeper's gift is reckoned over the whole load and rounded down: on one unit of a cheap good it would be lost.
+    const rings = mulDiv(units * row.price, 100 + boonNow(ctx, "prices"), 100);
     row.used += units;
+    row.rings += rings;
     left -= units;
-    bookIncome(ctx.state, LEDGER_TRADE, units * row.price);
-    lines.push({ good: row.good, units, rings: units * row.price });
+    bookIncome(ctx.state, LEDGER_TRADE, rings);
+    lines.push({ good: row.good, units, rings });
   }
   return lines;
 }
@@ -229,6 +238,34 @@ function turnQuotas(rows: TradeGood[]): void {
     const row = rows[i] as TradeGood;
     row.usedLast = row.used;
     row.used = 0;
+    row.ringsLast = row.rings;
+    row.rings = 0;
+  }
+}
+
+/** What a partner pays or asks for a good, as the state keeps it. */
+const rowOf = (state: SimState, change: PriceChange): TradeGood | undefined =>
+  state.trade.routes.find((route) => route.partner === change.partner)?.[change.side].find((row) => row.good === change.good);
+
+/** The first day of a month, `now` counted in months from the first year: what is foretold today, and what holds from today on. */
+function turnPrices(ctx: SimContext, now: number): void {
+  const { changes } = ctx.state.trade;
+  const months = ctx.content.calendar.months.length;
+  for (let i = 0; i < changes.length; i++) {
+    const change = changes[i] as PriceChange;
+    const row = rowOf(ctx.state, change);
+    const first = (change.year - 1) * months + change.month;
+    if (row === undefined || change.done === 1 || now < first - change.noticeMonths) continue;
+    const { partner, side, good, why, price, year, month } = change;
+    if (change.told === 0) {
+      change.told = 1;
+      if (now < first) ctx.events.push({ kind: "priceForetold", partner, side, good, why, from: row.price, price, year, month });
+    }
+    if (now < first) continue;
+    change.done = 1;
+    if (row.price === price) continue;
+    ctx.events.push({ kind: "priceChanged", partner, side, good, why, from: row.price, price });
+    row.price = price;
   }
 }
 
@@ -249,6 +286,7 @@ function routesDay(ctx: SimContext): void {
     row.told = 1;
     ctx.events.push({ kind: "routesClosing", route: row.kind, year: row.year, months: row.months.slice() });
   }
+  if (dayIndex === 0 && !gone) turnPrices(ctx, yearIndex * months + monthIndex);
   for (let i = 0; i < routes.length; i++) {
     const route = routes[i] as RouteState;
     if (dayOfYear === 0 && state.tick !== state.startTick) {
@@ -285,6 +323,11 @@ export function oldestRouteDays(state: SimState, day: number): number {
     if (route.open === 1 && day - route.openedDay > days) days = day - route.openedDay;
   }
   return days;
+}
+
+/** The nearest change of a price that has been foretold and does not hold yet. */
+export function nextPrice(state: SimState, partner: string, side: PriceChange["side"], good: number): PriceChange | null {
+  return state.trade.changes.find((row) => row.partner === partner && row.side === side && row.good === good && row.told === 1 && row.done === 0) ?? null;
 }
 
 // ------------------------------------------------------------------------------ commands

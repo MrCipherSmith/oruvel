@@ -44,6 +44,8 @@ export interface RoadFacts {
   readonly cost: number;
   /** For a road that is laid only near houses worth it: how many tiles from one. */
   readonly paveReach?: number;
+  /** For a bridge: it goes straight, and over water alone. */
+  readonly bridge?: true;
 }
 
 /** One thing a clearing would remove. */
@@ -126,6 +128,8 @@ export interface ToolWorld {
    * no single tile shows: a slope between two tiles of the path that is too steep.
    */
   checkRoadPath(road: string, path: readonly number[]): { readonly reason: ReasonCode; readonly x: number; readonly y: number } | null;
+  /** The tiles of water a bridge would go over for a tap or a drag, from one bank to the other as far as a bridge may; empty when it meets no water. */
+  crossing(road: string, from: Tile, to: Tile): readonly Tile[];
   /** Whether the tile already carries this road kind (it then costs nothing). */
   hasRoad(road: string, x: number, y: number): boolean;
   /** The same object as long as neither the rectangle nor the town changes. */

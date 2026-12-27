@@ -11,7 +11,7 @@ import {
 } from "../schema/types";
 import { ROUTE_KINDS } from "../schema/trade";
 import type {
-  BuildingKindDef, BuildingRole, CalendarDef, GoodDef, PatrolDef, PlotDef, RoadKindDef, SectorDef,
+  BridgeDef, BuildingKindDef, BuildingRole, CalendarDef, GoodDef, PatrolDef, PlotDef, RoadKindDef, SectorDef,
   ServiceDef, StorageDef, TerrainKindDef, VendorDef, WalkerKindDef, WalkersDef, WaterSourceDef,
 } from "../schema/types";
 import {
@@ -37,13 +37,22 @@ const MAX_FOOTPRINT = 64;
 
 type RoadDraft = { -readonly [K in keyof RoadKindDef]: RoadKindDef[K] };
 
-export function compileRoads(raw: unknown, rawRules: unknown): RoadKindDef[] {
+function compileBridge(raw: unknown, path: string, terrain: readonly TerrainKindDef[]): BridgeDef {
+  const doc = asObject(raw, path);
+  rejectUnknownKeys(doc, path, ["maxSpan", "over"]);
+  const over = refIndices(terrain, doc["over"], `${path}.over`, "terrain", 1);
+  // A terrain that takes roads needs no bridge, and a bridge there could not be told from a road.
+  for (const index of over) if (terrain[index]?.roadable === true || terrain[index]?.buildable === true) throw new ContentError(`${path}.over`, `${String(terrain[index]?.id)} is ground, not water`);
+  return { maxSpan: asInt(doc["maxSpan"], `${path}.maxSpan`, 1, MAX_FOOTPRINT), over };
+}
+
+export function compileRoads(raw: unknown, rawRules: unknown, terrain: readonly TerrainKindDef[]): RoadKindDef[] {
   const doc = asObject(raw, "roads");
   requireNote(doc, "roads");
   const kinds = asArray(doc["kinds"], "roads.kinds", 1).map((entry, i): RoadDraft => {
     const path = `roads.kinds[${String(i)}]`;
     const kind = asObject(entry, path);
-    return { id: asId(kind["id"], `${path}.id`), nameKey: asTextKey(kind["nameKey"], `${path}.nameKey`), cost: 0, speedBonusPercent: 0, maxStep: 0, paving: null, desirability: null };
+    return { id: asId(kind["id"], `${path}.id`), nameKey: asTextKey(kind["nameKey"], `${path}.nameKey`), cost: 0, speedBonusPercent: 0, maxStep: 0, paving: null, desirability: null, bridge: null };
   });
   if (kinds.length > MAX_ROAD_KINDS) throw new ContentError("roads.kinds", "too many kinds");
   requireUniqueIds(kinds.map((k) => k.id), "roads.kinds");
@@ -56,12 +65,13 @@ export function compileRoads(raw: unknown, rawRules: unknown): RoadKindDef[] {
   for (let i = 0; i < sheets.length; i++) {
     const path = `roadRules.kinds[${String(i)}]`;
     const sheet = asObject(sheets[i], path);
-    rejectUnknownKeys(sheet, path, ["id", "cost", "speedBonusPercent", "maxStep"]);
+    rejectUnknownKeys(sheet, path, ["id", "cost", "speedBonusPercent", "maxStep", "bridge"]);
     const kind = kinds[refIndex(kinds, sheet["id"], `${path}.id`, "road")] as RoadDraft;
     seen.push(kind.id);
     kind.cost = asInt(sheet["cost"], `${path}.cost`, 0, MAX_AMOUNT);
     kind.speedBonusPercent = optInt(sheet["speedBonusPercent"], `${path}.speedBonusPercent`, 0, 1000, 0);
     kind.maxStep = asInt(sheet["maxStep"], `${path}.maxStep`, 0, 255);
+    if (sheet["bridge"] !== undefined) kind.bridge = compileBridge(sheet["bridge"], `${path}.bridge`, terrain);
   }
   requireUniqueIds(seen, "roadRules.kinds");
   return kinds;

@@ -33,6 +33,7 @@ function Goods({ side, goods }: { readonly side: "buys" | "sells"; readonly good
             <span class={own.wareName}>{t(row.nameKey)}</span>
             <span class={own.price}>{t("council.trade.price", { rings: rings(row.price) })}</span>
             <span class={own.left}>{t(row.left === 0 ? "council.trade.left.none" : "council.trade.left", { left: row.left, quota: row.quota })}</span>
+            {row.next === null ? null : <span class={own.next} data-value="next-price" data-up={row.next.price > row.price ? "yes" : "no"}>{t("council.trade.price.next", { month: { key: row.next.month }, rings: rings(row.next.price) })}</span>}
           </li>
         ))}
       </ul>
@@ -138,6 +139,7 @@ export function TradePage({ sample }: { readonly sample: TradeSample }) {
           <Fact id="trade-bought" words={t("council.trade.bought")}>{signed(-sample.bought)}</Fact>
         </ul>
       ) : <p class={styles.note}>{t("council.trade.intro")}</p>}
+      {sample.gift === null ? null : <p class={styles.note} data-testid="trade-gift">{t(sample.gift.key, sample.gift.params)}</p>}
       <MapButton />
       {sample.faults.map((line) => <Fault key={line.key} line={line} />)}
       <ul class={styles.sectors} data-testid="partners">

@@ -402,7 +402,9 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     const grainWaits = view.mission.councilGrainWaiting > 0;
     /** How many people the hall waits for besides the first baskets, or 0 (D_hall_after_baskets). */
     const hallWaits = mission?.hallFrom === undefined || view.mission.hallOpen() ? 0 : mission.hallFrom.residents;
-    const notes = content.keepers === null ? "" : JSON.stringify(content.buildings.map((kind) => shrinePreview(view, content, kind)?.params ?? null));
+    /** Services of the Keepers who come later: their shrines stand in the tray and cannot be built yet. */
+    const awaited = new Set<number | null>(view.mission.keepersComing().map(({ keeper }) => content.keepers?.keepers[keeper]?.service ?? -1));
+    const notes = content.keepers === null ? "" : JSON.stringify([awaited.size, content.buildings.map((kind) => shrinePreview(view, content, kind)?.params ?? null)]);
     if (build !== null && funds === buildFunds && grainWaits === buildGrain && hallWaits === buildHall && notes === buildNotes) return build;
     const byCategory = new Map<BuildCategoryId, Omit<BuildEntrySample, "hotkey">[]>();
     const put = (category: BuildCategoryId, entry: Omit<BuildEntrySample, "hotkey">): void => {
@@ -420,7 +422,8 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       const plain = kind.plot === null
         ? entryFor(choice, kind.nameKey, kind.cost, "each", spendable(kind.id))
         : { ...entryFor(choice, kind.nameKey, kind.plot.costPerTile, "tile", spendable(kind.id)), maxSide: kind.plot.maxSide };
-      const entry = kind.role === "hall" && hallWaits > 0 ? { ...plain, unmet: [{ key: "ui.tray.unmet.hall", params: { people: hallWaits } }, ...plain.unmet] } : plain;
+      const entry = kind.role === "hall" && hallWaits > 0 ? { ...plain, unmet: [{ key: "ui.tray.unmet.hall", params: { people: hallWaits } }, ...plain.unmet] }
+        : awaited.has(kind.service) ? { ...plain, unmet: [{ key: "reject.keepers.notHere" }, ...plain.unmet] } : plain;
       put(categoryOf(kind, content), grainWaits && grainStore(kind) ? { ...entry, purposeKey: COUNCIL_GRAIN_PURPOSE } : { ...entry, ...noteOf(kind) });
     });
     buildFunds = funds;

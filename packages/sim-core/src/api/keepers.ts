@@ -9,7 +9,9 @@ import { spareInStores } from "../systems/goods/cartage";
 import { ANSWER_FEASTED, ANSWER_OFFERED, ANSWER_TENDED } from "../systems/keepers/keeper-state";
 import type { KeeperRow } from "../systems/keepers/keeper-state";
 import { checkHoldFeast, feastPrice, feastWay, lastDayFor } from "../systems/keepers/feast";
-import { feastMoodDays } from "../systems/keepers/feasts-past";
+import type { FeastWay } from "../systems/keepers/feast";
+import { feastMoodNow } from "../systems/keepers/feasts-past";
+import { promisedUnits } from "../systems/mission/requests";
 import { amountNow, gathered, nextDay, shrineRoom, underWay } from "../systems/keepers/offering";
 import { cordsAfter } from "../systems/keepers/reckoning";
 import { isEnough, keeperOf, tendedNow } from "../systems/keepers/tended";
@@ -89,6 +91,27 @@ export interface FeastAnswer {
   readonly lastDay: number;
   /** Days the mood of the town's last feast still lasts, whoever it was for. */
   readonly moodDays: number;
+  /** What it adds to the mood; 0 when it is over. */
+  readonly mood: number;
+  /** Whether the feast that is under way is a great one. */
+  readonly isGreat: boolean;
+  /** The great feast; null in a mission without one. */
+  readonly great: GreatFeastAnswer | null;
+}
+
+export interface GreatFeastAnswer {
+  readonly rings: number;
+  readonly food: number;
+  /** What has to be there beside the food: units, what the stores hold, and what of that is promised to a neighbour and not sent yet. */
+  readonly goods: readonly { readonly good: number; readonly units: number; readonly stored: number; readonly promised: number }[];
+  /** True when paying for it would take from what is promised to a neighbour. */
+  readonly breaksWord: boolean;
+  readonly prepDays: number;
+  readonly mood: number;
+  readonly moodDays: number;
+  readonly refused: RejectReason | null;
+  /** As `FeastAnswer.lastDay`. */
+  readonly lastDay: number;
 }
 
 /** A boon of the data, and whether the town has cords enough for it now. */
@@ -157,11 +180,27 @@ function offeringAnswer(ctx: SimContext, row: KeeperRow, shrines: Shrines): Offe
   return { good, amount, fixed: row.amount > 0, held, underWay: coming, stored, on: row.gatherOff === 0, wait: wait() };
 }
 
+function greatAnswer(ctx: SimContext, row: KeeperRow, way: FeastWay | null, nextDayOfAnswer: number): GreatFeastAnswer | null {
+  const { state, content } = ctx;
+  const def = content.keepers?.feast.great ?? null;
+  if (def === null) return null;
+  const goods = def.goods.map(({ good, units }) => ({ good, units, stored: unitsInStores(ctx, good), promised: promisedUnits(state, good) }));
+  const food = content.goods.reduce((all, good, g) => all + (good.category === "food" ? promisedUnits(state, g) : 0), 0);
+  return {
+    ...def, goods, refused: checkHoldFeast(ctx, keeperOf(ctx, row).id, true)?.reason ?? null,
+    breaksWord: goods.some((one) => one.promised > 0 && one.stored - one.units < one.promised) || (food > 0 && unitsInStores(ctx, -1) - def.food < food),
+    lastDay: way === null ? -1 : lastDayFor(ctx, way, nextDayOfAnswer, true),
+  };
+}
+
 function feastAnswer(ctx: SimContext, row: KeeperRow, nextDayOfAnswer: number): FeastAnswer {
   const way = nextDayOfAnswer < 0 ? null : feastWay(ctx, row);
+  const { rings, food } = feastPrice(ctx);
+  const { mood, days } = feastMoodNow(ctx);
   return {
-    ...feastPrice(ctx), stored: unitsInStores(ctx, -1), refused: checkHoldFeast(ctx, keeperOf(ctx, row).id)?.reason ?? null, held: row.feasted === 1, stage: FEAST_STAGES[row.feastStage] as FeastStage,
-    day: row.feastDay - 1, walker: row.feastWalker - 1, lastDay: way === null ? -1 : lastDayFor(ctx, way, nextDayOfAnswer), moodDays: feastMoodDays(ctx),
+    rings, food, stored: unitsInStores(ctx, -1), refused: checkHoldFeast(ctx, keeperOf(ctx, row).id)?.reason ?? null, held: row.feasted === 1, stage: FEAST_STAGES[row.feastStage] as FeastStage,
+    day: row.feastDay - 1, walker: row.feastWalker - 1, lastDay: way === null ? -1 : lastDayFor(ctx, way, nextDayOfAnswer), moodDays: days, mood,
+    isGreat: row.feastGreat === 1, great: greatAnswer(ctx, row, way, nextDayOfAnswer),
   };
 }
 

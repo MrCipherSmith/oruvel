@@ -21,7 +21,7 @@ import { readFamilies } from "../systems/families/family-state";
 import { readWorks } from "../systems/works/works-state";
 import { readTrade } from "../systems/trade/trade-state";
 import { readValley } from "../systems/mission/valley-state";
-import { readKeepers } from "../systems/keepers/keeper-state";
+import { readComing, readKeepers } from "../systems/keepers/keeper-state";
 import { moreCallers, readVisitors } from "../systems/mission/visitor-state";
 import { readFamilyWave } from "../systems/mission/wave";
 import { createDerived, rebuildDerivedLayers } from "./derived";
@@ -212,6 +212,7 @@ export function newState(content: ContentDb, map: MapDoc, mission: MissionDef, s
     visitors,
     guests,
     keepers: readKeepers(content, mission),
+    keepersComing: readComing(content, mission),
     families: readFamilies(content, mission, seed | 0, INITIAL_STORE_CAPACITY),
     works: readWorks(content, INITIAL_STORE_CAPACITY),
     valley: readValley(content, mission),

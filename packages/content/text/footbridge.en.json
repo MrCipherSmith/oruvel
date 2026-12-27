@@ -1,0 +1,10 @@
+{
+  "road.road_footbridge.name": "Footbridge",
+  "road.road_footbridge.purpose": "Carries a path over a narrow river",
+  "reject.bridge.tooWide": "The river is too wide for a footbridge here. Look for a narrower place.",
+  "reject.bridge.noBanks": "A footbridge runs from bank to bank: it needs firm ground without buildings at both ends.",
+  "reject.bridge.notStraight": "A footbridge only runs straight. Draw it across the river.",
+  "reject.bridge.noWater": "A footbridge is laid over water. A path will do here.",
+  "book.building.bridge.1": "A footbridge runs straight across the river, over {span} of water at most. Lead a path to it on both banks.",
+  "book.building.bridge.2": "Residents, carters and caravans walk over it, and boats pass below. In the flood the paths across the plain go under water, and a strong flood covers the bridge too. When the water falls, it is walked on again."
+}

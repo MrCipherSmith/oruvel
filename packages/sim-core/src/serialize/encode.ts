@@ -181,7 +181,7 @@ export function encodeState(state: SimState, content: ContentDb): SaveDoc {
       routes: packPaths(state.routes, state.walkers.highWater, state.grid.width),
       traces: packPaths(state.traces, state.buildings.highWater, state.grid.width),
     },
-    systems: { visitors: encodeVisitors(state.visitors), guests: encodeGuests(state.guests), keepers: encodeKeepers(content, state.keepers), families: encodeFamilies(state.families, state.buildings.highWater), works: encodeWorks(state.works, state.buildings.highWater), valley: encodeValley(content, state.valley), trade: encodeTrade(content, state.trade) },
+    systems: { visitors: encodeVisitors(state.visitors), guests: encodeGuests(state.guests), keepers: encodeKeepers(content, state.keepers, state.keepersComing), families: encodeFamilies(state.families, state.buildings.highWater), works: encodeWorks(state.works, state.buildings.highWater), valley: encodeValley(content, state.valley), trade: encodeTrade(content, state.trade) },
     pendingCommands: state.queue.map((entry) => entry.command),
   };
 }

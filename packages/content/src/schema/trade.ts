@@ -42,7 +42,25 @@ export interface RouteClosureDef {
   readonly noticeMonths: number;
 }
 
+/** From the first day of a month on, a partner trades one good at another price (PRD FR-TRAD-06). It is foretold. */
+export interface PriceChangeDef {
+  readonly partner: string;
+  /** "buys": what they pay the town; "sells": what the town pays them. */
+  readonly side: "buys" | "sells";
+  readonly good: number;
+  /** Calendar year, counted from 1, and the month. */
+  readonly year: number;
+  readonly month: number;
+  readonly price: number;
+  /** Months before it in which it is foretold. */
+  readonly noticeMonths: number;
+  /** Names the words of why; never a rule. */
+  readonly why: string;
+}
+
 export interface TradeDef {
   readonly routes: readonly TradeRouteDef[];
   readonly closures: readonly RouteClosureDef[];
+  /** In the order of their dates. */
+  readonly priceChanges: readonly PriceChangeDef[];
 }

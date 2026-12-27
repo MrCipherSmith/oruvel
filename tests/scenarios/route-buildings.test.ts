@@ -102,7 +102,7 @@ describe("a route", () => {
   });
 
   it("opens to the building of its own kind", () => {
-    const town = townOn(RIVER, [[0, 2], [15, 2]], { trade: { routes: [partner("karsh_heights", "land"), partner("upper_nabet", "river")], closures: [] } });
+    const town = townOn(RIVER, [[0, 2], [15, 2]], { trade: { routes: [partner("karsh_heights", "land"), partner("upper_nabet", "river")], closures: [], priceChanges: [] } });
     const open = (id: string): readonly string[] => town.order({ kind: "openRoute", partner: id });
     expect([open("karsh_heights"), open("upper_nabet")]).toEqual([["reject.route.noRest"], ["reject.route.noDock"]]);
     expect(town.order(placeBuilding("river_dock", 13, 0))).toEqual([]);
@@ -120,7 +120,7 @@ describe("who comes", () => {
   const LONG: MapDoc = { ...mapFromRows("dock-long", Array<string>(24).fill(`${".".repeat(20)}${"~".repeat(5)}##`)), entry: { x: 0, y: 12 } } as MapDoc;
   const DUE = 3 * TICKS_PER_MONTH;
   function routeTown(routes: readonly TradeRouteDef[], more: object = {}): Town {
-    const town = townOn(LONG, [[0, 12], [19, 12]], { trade: { routes, closures: [] }, startFunds: 5000, ...more });
+    const town = townOn(LONG, [[0, 12], [19, 12]], { trade: { routes, closures: [], priceChanges: [] }, startFunds: 5000, ...more });
     expect(town.order(placeBuilding("caravan_rest", 8, 9), placeBuilding("river_dock", 17, 10), ...routes.map(({ partner: id }) => ({ kind: "openRoute" as const, partner: id })))).toEqual([]);
     return town;
   }
@@ -176,7 +176,7 @@ describe("who comes", () => {
 
   it("a caravan whose way is cut off for good is missed, and says why", () => {
     const wall = mapFromRows("rest-behind-rock", Array<string>(8).fill("...##.........~~"));
-    const town = townOn({ ...wall, entry: { x: 0, y: 2 } } as MapDoc, [[5, 2], [12, 2]], { trade: { routes: [partner("karsh_heights", "land")], closures: [] } });
+    const town = townOn({ ...wall, entry: { x: 0, y: 2 } } as MapDoc, [[5, 2], [12, 2]], { trade: { routes: [partner("karsh_heights", "land")], closures: [], priceChanges: [] } });
     expect(town.order(placeBuilding("caravan_rest", 8, 3), { kind: "openRoute", partner: "karsh_heights" })).toEqual([]);
     town.run(DUE + 3 * TICKS_PER_DAY);
     expect(town.eventsOf("routeMissed")).toMatchObject([{ partner: "karsh_heights", reason: "noWay" }]);
@@ -194,7 +194,7 @@ describe("who comes", () => {
   });
 
   it("a closed month stops nobody who is on the way already", () => {
-    const town = routeTown([partner("upper_nabet", "river")], { trade: { routes: [partner("upper_nabet", "river")], closures: [{ kind: "river", year: 1, months: [4], noticeMonths: 1 }] } });
+    const town = routeTown([partner("upper_nabet", "river")], { trade: { routes: [partner("upper_nabet", "river")], closures: [{ kind: "river", year: 1, months: [4], noticeMonths: 1 }], priceChanges: [] } });
     town.run(DUE + 1);
     untilDay(town, () => route(town).here);
   });

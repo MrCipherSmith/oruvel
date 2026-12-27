@@ -6,9 +6,11 @@ import type { TextKey } from "./types";
  *   output    percent more of one good from every building that makes it;
  *   reading   how often in a hundred the Reading is right;
  *   harvest   percent more units from every plot when it is cut;
- *   sickness  percent of the days of a sickness that a house is spared.
+ *   sickness  percent of the days of a sickness that a house is spared;
+ *   workshops percent more work from every building that makes one good out of others;
+ *   prices    percent more rings for all that partner towns buy (never more units).
  */
-export const BOON_KINDS = ["output", "reading", "harvest", "sickness"] as const;
+export const BOON_KINDS = ["output", "reading", "harvest", "sickness", "workshops", "prices"] as const;
 export type BoonKind = (typeof BOON_KINDS)[number];
 
 export interface BoonDef {
@@ -53,6 +55,28 @@ export interface FeastDef {
   /** Points of the town's mood, and for how many days. */
   readonly mood: number;
   readonly moodDays: number;
+  /** The great feast, or null in a set that has none. It answers the Keeper as the small one does. */
+  readonly great: GreatFeastDef | null;
+}
+
+/** One price for every town, whatever its size. */
+export interface GreatFeastDef {
+  readonly rings: number;
+  /** Units of any food, and of the goods that have to be there beside it. */
+  readonly food: number;
+  readonly goods: readonly { readonly good: number; readonly units: number }[];
+  readonly prepDays: number;
+  readonly mood: number;
+  readonly moodDays: number;
+}
+
+/** A Keeper who comes to a mission's town on the first day of a month. */
+export interface ComingKeeperDef {
+  /** Index into `KeepersDef.keepers`. */
+  readonly keeper: number;
+  /** Calendar year, counted from 1, and the month. */
+  readonly year: number;
+  readonly month: number;
 }
 
 export interface OfferingDef {

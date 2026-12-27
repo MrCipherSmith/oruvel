@@ -36,6 +36,7 @@
     "marker_stair": ["buildings/marker_stair_p1", "buildings/marker_stair_p2", "buildings/marker_stair_p2", "buildings/marker_stair_p3"],
     "shrine_ummelu": ["buildings/shrine_ummelu"],
     "shrine_kesti": ["buildings/shrine_kesti"],
+    "shrine_dovar": ["buildings/shrine_dovar"],
     "caravan_rest": ["buildings/caravan_rest_empty", "buildings/caravan_rest_resting"],
     "river_dock": ["buildings/river_dock_idle", "buildings/river_dock_working"]
   }

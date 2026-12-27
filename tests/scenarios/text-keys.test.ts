@@ -5,6 +5,8 @@ import {
   BUILDING_REPORTS, CART_BLOCKS, INPUT_BLOCKS, OUTPUT_BLOCKS, HOUSE_NEEDS, PLACEMENT_WARNINGS, SUPPLY_BLOCKS, LEDGER_LINES, LOAD_ERROR_CODES, REJECT_REASONS, REPLAY_PROBLEMS, ROUTE_FAIL_REASONS, createSim,
 } from "../../packages/sim-core/src/index";
 import { keeperTexts } from "../../packages/content/src/keepersSet";
+import { bridgeTexts } from "../../packages/content/src/bridgeSet";
+import { dovarTexts } from "../../packages/content/src/dovarSet";
 import { routeTexts } from "../../packages/content/src/routesSet";
 import { SANDBOX_MISSION, mapFromRows } from "./dsl";
 
@@ -13,7 +15,7 @@ describe("text keys emitted by the core", () => {
 
   it("are present in the Russian and English catalogues", () => {
     // What only a town with Keepers or with routes can answer comes with catalogues of their own.
-    for (const language of ["ru", "en"] as const) expect(missingTextKeys({ ...textCatalogues[language], ...keeperTexts[language], ...routeTexts[language] }, keys)).toEqual([]);
+    for (const language of ["ru", "en"] as const) expect(missingTextKeys({ ...textCatalogues[language], ...keeperTexts[language], ...dovarTexts[language], ...bridgeTexts[language], ...routeTexts[language] }, keys)).toEqual([]);
   });
 
   it("are keys, not sentences", () => {

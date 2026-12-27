@@ -6,6 +6,7 @@
 //   keeper.hands.<id>   the fields take the hands of its shrines in the months it looks at, or soon will. Quiet, open while it lasts;
 //   keeper.feast.<id>   the procession of a feast sets out: a card, because the player has ordered it and wants to see it. That it
 //                       has come to its place goes quietly; that its road was cut is a card, with the word that the feast counts;
+//   keeper.arrived.<id> a Keeper who was not there from the first day has come: a card, with the shrine that can be built from now on;
 //   keeper.day.<id>     the day itself, in the Herald's voice, with what was answered beside it. A card only for news:
 //                       a gift that begins or ends, silence that begins or ends, and the first day of this Keeper.
 // So a Keeper has two cards in a year at the most, feasts apart, and a town in its stride none. The Herald's sentence of the day has no
@@ -82,8 +83,15 @@ export function createKeeperCards(view: SimView, content: ContentDb): KeeperCard
         const topic = `keeper.feast.${def.id}`;
         if (event.kind === "feastSetOut") return [{ topic, severity: "info", textKey: `herald.keeper.${def.id}.feast.out`, ...place }];
         return [event.reached
-          ? { topic, severity: "info", quiet: true, textKey: "herald.keeper.feast.held", textParams: { mood: keepers.feast.mood }, ...place }
+          ? { topic, severity: "info", quiet: true, textKey: event.great ? "herald.keeper.feast.held.great" : "herald.keeper.feast.held", textParams: { mood: (event.great ? keepers.feast.great?.mood : undefined) ?? keepers.feast.mood }, ...place }
           : { topic, severity: "info", textKey: "herald.keeper.feast.cut", adviceKey: "herald.keeper.feast.counts", ...place }];
+      }
+      if (event.kind === "keeperArrived") {
+        const here = keepersHere(view, content).find(({ answer }) => answer.keeper === event.keeper);
+        return here === undefined ? [] : [{
+          topic: `keeper.arrived.${here.def.id}`, severity: "notice", textKey: `herald.keeper.${here.def.id}.arrived`,
+          adviceKey: "herald.keeper.arrived.advice", adviceParams: { building: { key: here.shrine?.nameKey ?? "" } },
+        }];
       }
       if (event.kind !== "reckoningHeld") return [];
       const here = keepersHere(view, content).find(({ answer }) => answer.keeper === event.keeper);

@@ -93,6 +93,13 @@ describe("the guide's steps of trade", () => {
     expect(wordStep(view, { ...mission, goals: [] })).toBeNull();
   });
 
+  it("every change of price says why in both languages", async () => {
+    const texts = await Promise.all(["ru", "en"].map(async (language) => (await import(`../../packages/content/text/routes.${language}.json`) as { default: Record<string, string> }).default));
+    const changes = content.missions.flatMap((mission) => mission.trade?.priceChanges ?? []);
+    expect(changes.length).toBeGreaterThan(0);
+    for (const { why } of changes) for (const text of texts) expect(text[`herald.route.price.why.${why}`], why).toBeTruthy();
+  });
+
   it("have their words in both languages", async () => {
     const own = await loadTextsFor(mission.id);
     const said = [...steps(closed(), []), wordStep(town().view, mission)];

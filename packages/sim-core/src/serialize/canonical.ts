@@ -91,7 +91,8 @@ export function hashCommand(h: number, command: Command): number {
       h = hashString(h, command.keeper);
       return hashInt(h, command.on ? 1 : 0);
     case "holdFeast":
-      return hashString(h, command.keeper);
+      h = hashString(h, command.keeper);
+      return command.great === true ? hashInt(h, 1) : h;
     case "switchBuilding":
       h = hashInt(h, command.x);
       h = hashInt(h, command.y);
@@ -197,7 +198,7 @@ export function hashState(state: SimState): number {
   h = hashInt(h, state.orderTerms.length);
   h = hashArray(h, state.orderTerms, state.orderTerms.length);
   h = hashArray(h, state.orderGoods, state.orderGoods.length);
-  h = hashKeepers(hashGuests(hashVisitors(h, state.visitors), state.guests), state.keepers);
+  h = hashKeepers(hashGuests(hashVisitors(h, state.visitors), state.guests), state.keepers, state.keepersComing);
   h = hashFamilies(h, state.families, state.buildings.highWater);
   h = hashWorks(h, state.works, state.buildings.highWater);
   h = hashTrade(hashValley(h, state.valley), state.trade);

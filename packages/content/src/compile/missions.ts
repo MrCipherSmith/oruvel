@@ -367,8 +367,11 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
 
   const knots = doc["knots"] === undefined ? [] : refIndices(refs.strands?.knots ?? [], doc["knots"], `${path}.knots`, "knot", 1);
   const allowedKinds = allowedBuildings.map((index) => refs.buildings[index] as BuildingKindDef);
-  const keepers = compileArrived(doc["keepers"], `${path}.keepers`, refs.keepers, allowedKinds);
-  const trade = doc["trade"] === undefined ? null : compileTrade(doc["trade"], `${path}.trade`, refs, allowedKinds, asInt(start["year"], `${path}.start.year`, 1, 100000));
+  const startYear = asInt(start["year"], `${path}.start.year`, 1, 100000);
+  const { arrived: keepers, coming: keepersComing } = compileArrived(doc["keepers"], `${path}.keepers`, refs.keepers, allowedKinds, refs.calendar, startYear);
+  // The most a Keeper can add to what partners pay (`prices`): with it, too, nothing may be bought here and sold there at a gain.
+  const dearer = Math.max(0, ...[...keepers, ...keepersComing.map((row) => row.keeper)].flatMap((keeper) => (refs.keepers?.keepers[keeper]?.boons ?? []).filter((boon) => boon.what === "prices").map((boon) => boon.amount)));
+  const trade = doc["trade"] === undefined ? null : compileTrade(doc["trade"], `${path}.trade`, refs, allowedKinds, startYear, dearer);
   knots.forEach((index, i) => {
     const fault = knotFault((refs.strands as StrandsDef).knots[index]?.condition as KnotCondition, allowedKinds, !councilPaysWages, keepers.length, trade?.routes.length ?? 0);
     if (fault !== null) throw new ContentError(`${path}.knots[${String(i)}]`, `this knot can never be tied here: ${fault}`);
@@ -457,7 +460,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     moreVisitors,
     laterVisitors: doc["laterVisitors"] === undefined ? [] : compileLaterVisitors(doc["laterVisitors"], `${path}.laterVisitors`, refs, allowedKinds, visitors),
     guests: doc["guests"] === undefined ? null : compileGuests(doc["guests"], `${path}.guests`, refs, allowedKinds, visitors, moreVisitors),
-    keepers,
+    keepers, keepersComing,
     families: doc["families"] === undefined ? null : compileMissionFamilies(doc["families"], `${path}.families`, refs.families),
     lowYear: doc["lowYear"] === undefined ? null : lowYearOf(doc["lowYear"], `${path}.lowYear`, refs),
     ...(hallFrom === undefined ? {} : { hallFrom }),

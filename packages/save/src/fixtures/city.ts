@@ -149,6 +149,7 @@ function fixtureMission(content: ContentDb, visited: boolean): MissionDef {
           sells: [], buys: [{ good: indexOf(content.goods, "barley"), price: 3, quota: 300 }],
         }],
         closures: [{ kind: "land", year: 4, months: [5], noticeMonths: 2 }],
+        priceChanges: [{ partner: "karsh_heights", side: "buys", good: indexOf(content.goods, "barley"), year: 4, month: 3, price: 2, noticeMonths: 3, why: "thin_water" }],
       },
     } : {}),
     allowedRoads: ROADS.map((id) => indexOf(content.roads, id)),

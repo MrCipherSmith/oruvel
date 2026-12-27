@@ -342,7 +342,7 @@ export function buildBook(inputs: BookInputs): BookSample {
     entries: [
       ...roads.map((road): BookEntry => ({
         id: `buildings.${road.id}`, titleKey: road.nameKey, picture: picture("ground", road.id),
-        lines: road.paving === null ? [line("book.building.road.1"), line("book.building.road.3"), line("book.building.road.2")] : [
+        lines: road.bridge !== null ? [line("book.building.bridge.1", { span: tiles(road.bridge.maxSpan) }), line("book.building.bridge.2")] : road.paving === null ? [line("book.building.road.1"), line("book.building.road.3"), line("book.building.road.2")] : [
           line("book.building.paved.1"),
           line("book.building.paved.2", { tier: name(tierAt(road.paving.minTier)?.nameKey ?? "book.val.none"), radius: within(road.paving.radius) }),
           line("book.building.paved.3"),
@@ -1055,7 +1055,7 @@ export function buildBook(inputs: BookInputs): BookSample {
   const valley: BookEntry[] = [
     ...(trade === null ? [] : [{
       id: "trade.routes", titleKey: "book.trade.routes", picture: null, sign: "guests" as const,
-      lines: [line("book.trade.routes.1"), line("book.trade.routes.2"), line("book.trade.routes.3"), line("book.trade.routes.4"), line("book.trade.routes.5"), line("book.trade.routes.6")],
+      lines: [line("book.trade.routes.1"), line("book.trade.routes.2"), line("book.trade.routes.3"), line("book.trade.routes.4"), line("book.trade.routes.5"), line("book.trade.routes.6"), ...(trade.priceChanges.length > 0 ? [line("book.trade.routes.7")] : [])],
       figures: trade.routes.map((route) => plain(placeKey(route.partner), rings(route.cost))),
       see: trade.routes.map((route) => `trade.${route.partner}`),
     }, ...trade.routes.map((route): BookEntry => ({
@@ -1085,7 +1085,9 @@ export function buildBook(inputs: BookInputs): BookSample {
   // ---- the Keepers, in a mission that has some (D_keepers_page)
   const { keepers: honoured } = content;
   const feast = honoured?.feast;
-  const arrived = honoured === null ? [] : mission.keepers.flatMap((index) => honoured.keepers[index] ?? []);
+  const arrived = honoured === null ? [] : [...mission.keepers, ...mission.keepersComing.map(({ keeper }) => keeper)].flatMap((index) => honoured.keepers[index] ?? []);
+  const comes = (id: string) => mission.keepersComing.find(({ keeper }) => honoured?.keepers[keeper]?.id === id);
+  const greatFeast = feast?.great ?? null;
   const keepers: BookSection[] = honoured === null || feast === undefined || arrived.length === 0 ? [] : [{
     id: "keepers", titleKey: "book.section.keepers", noteKey: "book.section.keepers.note",
     entries: [
@@ -1106,13 +1108,19 @@ export function buildBook(inputs: BookInputs): BookSample {
       },
       {
         id: "keepers.feasts", titleKey: "book.keepers.feast", ...person(walkerId(feast.walker)),
-        lines: [line("book.keepers.feast.1"), line("book.keepers.feast.2"), line("book.keepers.feast.3"), line("book.keepers.feast.4"), line("book.keepers.feast.5", { mood: feast.mood })],
+        lines: [line("book.keepers.feast.1"), line("book.keepers.feast.2"), line("book.keepers.feast.3"), line("book.keepers.feast.4"), line("book.keepers.feast.5", { mood: feast.mood }), ...(greatFeast === null ? [] : [line("book.keepers.feast.6", { mood: greatFeast.mood })])],
         figures: [
           plain("book.fig.feast.rings", rings(feast.ringsPerHundred)),
           plain("book.fig.feast.food", measures(feast.foodPerHundred)),
           plain("book.fig.feast.least", residents(feast.leastHundreds * 100)),
           plain("book.fig.feast.prep", days(feast.prepDays)),
           plain("book.fig.feast.mood", days(feast.moodDays)),
+          ...(greatFeast === null ? [] : [
+            figure("book.fig.feast.great", "book.val.feast.great", { rings: rings(greatFeast.rings), food: measures(greatFeast.food) }),
+            ...greatFeast.goods.map(({ good, units }) => plain("book.fig.feast.great.good", measures(units), { good: name(content.goods[good]?.nameKey ?? "") })),
+            plain("book.fig.feast.great.prep", days(greatFeast.prepDays)),
+            plain("book.fig.feast.greatFeast.mood", days(greatFeast.moodDays)),
+          ]),
           ...arrived.map(({ nameKey, feastPlace: place }) => figure(
             "book.fig.feast.place", place.at === "water" ? "book.val.feast.water" : "book.val.feast.building",
             place.at === "water" ? undefined : { building: name(content.buildings[place.building]?.nameKey ?? "") }, { keeper: name(nameKey) },
@@ -1126,6 +1134,7 @@ export function buildBook(inputs: BookInputs): BookSample {
           id: `keepers.${keeper.id}`, titleKey: keeper.nameKey, picture: shrine === undefined ? null : picture("buildings", shrine.id), sign: "shrine",
           lines: [
             line(`keeper.${keeper.id}.about`), line("book.keepers.when", { first: monthName(keeper.months[0] ?? -1), last: monthName(keeper.months[keeper.months.length - 1] ?? -1) }),
+            ...[comes(keeper.id)].flatMap((row) => (row === undefined ? [] : [line("book.keepers.coming", { year: row.year, month: monthName(row.month) })])),
             line("book.keepers.asks", { good: name(content.goods[keeper.offering]?.nameKey ?? "") }),
           ],
           figures: [

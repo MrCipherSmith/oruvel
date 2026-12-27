@@ -1,0 +1,12 @@
+{
+  "_note": "Dovar, who fills the jars, and the great feast: what mission 4 lays over data/keepers.json (PRD 7.7, FR-RELG-02, 07, 08 and 12; decision D_dovar_and_great_feasts). In a file of its own, so that the set of mission 3, its hash and the saves of its towns stay as they are; src/dovarSet.ts joins the two. All values are tunables. keeper: from the PRD are the Gathering as the time he looks at (Sickle to Dust, the answer on the first tick of the new year), pottery as his offering and the trading court as his feast place. The clay of Dalmuth makes pottery the ware it has most of, so what he asks is felt as a load not sold and not as a want. boons: workshops 10 percent from 3 cords: a kiln of 120 pots a year makes 12 more, a hundred rings at the price of the Hollow; it is less than Ummelu's 30 on fish because it holds for every workshop at once. prices 10 percent from 5 cords: on what is sold, never on how much is bought, or the town that sells most would gain twice; reckoned over a whole load and rounded down. great: from the PRD are 400 rings, 60 food, 15 beer, 4 resin, mood 7 and 120 days (five months); prepDays 24: a month, so it has to be ordered before the notice of the day, twice the 12 of the small one. One price for every town: at the thousand residents of this mission's goal a small feast costs 200 rings and 50 food for 3 points over 72 days. Resin is bought from the Hollow of Imrel alone (mission.json): its quota of 4 a year is one great feast a year.",
+  "keeper": {
+    "id": "dovar", "nameKey": "keeper.dovar.name", "service": "worship_dovar", "months": ["sickle", "thresh", "dust"], "offering": "pottery",
+    "feastPlace": { "at": "building", "building": "trading_court" },
+    "boons": [
+      { "what": "workshops", "amount": 10, "cords": 3 },
+      { "what": "prices", "amount": 10, "cords": 5 }
+    ]
+  },
+  "great": { "rings": 400, "food": 60, "goods": [{ "good": "beer", "units": 15 }, { "good": "resin", "units": 4 }], "prepDays": 24, "mood": 7, "moodDays": 120 }
+}

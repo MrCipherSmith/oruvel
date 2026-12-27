@@ -280,6 +280,8 @@ export interface HoldFeastCommand {
   readonly kind: "holdFeast";
   /** Keeper id, for example "ummelu". */
   readonly keeper: string;
+  /** The great feast (`FeastDef.great`). Left out for a small one. */
+  readonly great?: true;
 }
 
 /** Chooses what the plot that covers tile (x, y) is sown with, from the next sowing on (systems/works/orders.ts). */
@@ -401,6 +403,10 @@ export const REJECT_REASONS = [
   "reject.undo.used",
   "reject.building.uneven",
   "reject.road.tooSteep",
+  "reject.bridge.tooWide",
+  "reject.bridge.noBanks",
+  "reject.bridge.notStraight",
+  "reject.bridge.noWater",
   "reject.mission.buildingNotAllowed",
   "reject.mission.roadNotAllowed",
   "reject.mission.notWon",
@@ -465,6 +471,8 @@ export const REJECT_REASONS = [
   "reject.families.already",
   "reject.families.noName",
   "reject.keepers.notHere",
+  "reject.feast.noGreat",
+  "reject.feast.goods",
   "reject.feast.running",
   "reject.feast.noShrine",
   "reject.feast.noPlace",
@@ -685,7 +693,9 @@ export function normalizeCommand(input: unknown): Command | RejectReason {
     case "holdFeast": {
       const keeper = raw["keeper"];
       if (typeof keeper !== "string") return "reject.command.malformed";
-      return Object.freeze({ kind: "holdFeast", keeper });
+      const great = raw["great"];
+      if (great !== undefined && typeof great !== "boolean") return "reject.command.malformed";
+      return Object.freeze(great === true ? { kind: "holdFeast", keeper, great } : { kind: "holdFeast", keeper });
     }
     case "switchBuilding": {
       const x = raw["x"];

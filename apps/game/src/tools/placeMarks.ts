@@ -33,6 +33,7 @@ import type { ContentDb } from "@rc/content";
 import type { SimView } from "@rc/sim-core";
 
 import type { FloodOutlook } from "../guide/floodOutlook";
+import { bridgeOf, crossingMarks } from "./bridges";
 
 /** The grades. The numbers are the view's (`MARK_*` in the renderer's `groundMath.ts`). */
 export const PLACE_NONE = 0;
@@ -54,10 +55,16 @@ export interface PlaceMarks {
   readonly needRoad: number;
 }
 
-/** The marks for a building kind in hand, or null for an unknown kind. `turn`: the heading chosen for it, whose footprint may lie the other way. */
+/** The marks for a building kind or a bridge in hand, or null for an unknown kind. `turn`: the heading chosen for it, whose footprint may lie the other way. */
 export function placeMarks(view: SimView, content: ContentDb, kindId: string, flood: FloodOutlook, turn?: number): PlaceMarks | null {
   const kind = content.buildings.find((found) => found.id === kindId);
-  if (kind === undefined) return null;
+  if (kind === undefined) {
+    // A bridge: where the river is narrow enough.
+    const bridge = bridgeOf(content, kindId);
+    if (bridge === null) return null;
+    const marks = crossingMarks(view, bridge, kindId);
+    return { marks, accepted: marks.reduce((count, mark) => count + mark, 0), needRoad: 0 };
+  }
   const { width, height } = view.grid;
   const cells = view.placeable(kindId, turn);
   const marks = new Uint8Array(width * height);

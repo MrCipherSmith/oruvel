@@ -52,6 +52,15 @@ export const ROAD_MODELS: Readonly<Record<string, readonly string[]>> = {
     "ground/road_paved_tee",
     "ground/road_paved_cross",
   ],
+  // A bridge runs straight. Where another meets it from the side its rail is open.
+  road_footbridge: [
+    "ground/road_footbridge_straight",
+    "ground/road_footbridge_straight",
+    "ground/road_footbridge_straight",
+    "ground/road_footbridge_open",
+    "ground/road_footbridge_open",
+    "ground/road_footbridge_open",
+  ],
 };
 
 export const FALLBACK_ROAD = "road_dirt";
@@ -66,6 +75,8 @@ export interface RampModels {
 export const RAMP_MODELS: Readonly<Record<string, RampModels>> = {
   road_dirt: { whole: "ground/road_dirt_ramp", short: "ground/road_dirt_ramp_short" },
   road_paved: { whole: "ground/road_paved_ramp", short: "ground/road_paved_ramp_short" },
+  // Only where a bank stands higher than the planks: the path goes on up from the bridge.
+  road_footbridge: { whole: "ground/road_dirt_ramp", short: "ground/road_dirt_ramp_short" },
 };
 
 /** Variants per decor id of the map's decor layer. A decor id without an entry gets a small box. */

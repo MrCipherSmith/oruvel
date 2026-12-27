@@ -28,7 +28,7 @@ const partner = (more: Partial<TradeRouteDef> = {}): TradeRouteDef => ({
   partner: "karsh_heights", kind: "land", cost: 300, months: [month("mudfoot"), month("stalk"), month("sickle")], load: 60, stayDays: 4,
   sells: [{ good: DATES, price: 9, quota: 100 }], buys: [{ good: BARLEY, price: 3, quota: 100 }], ...more,
 });
-const terms = (routes: readonly TradeRouteDef[] = [partner()], more: object = {}): object => ({ trade: { routes, closures: [], ...more } });
+const terms = (routes: readonly TradeRouteDef[] = [partner()], more: object = {}): object => ({ trade: { routes, closures: [], priceChanges: [], ...more } });
 const OPEN: Command = { kind: "openRoute", partner: "karsh_heights" };
 const rule = (good: string, policy: TradePolicy, units = 0): Command => ({ kind: "setTradePolicy", good, policy, units });
 
@@ -47,6 +47,12 @@ const withStock = (town: Town, good: number, units: number): Town => changed(tow
   stock.slots = Int32Array.from(rows, (r) => r[0]);
   stock.columns = Uint8Array.from(rows, (r) => r[1]);
   stock.values = Uint16Array.from(rows, (r) => r[2]);
+});
+/** What the first partner has bought of its first good this year, and for how many rings. */
+const townWithUsed = (town: Town, used: number, rings: number): Town => changed(town, ({ systems: { trade: { goodNames, routes } } }) => {
+  const numbers = routes[0]?.buys[0]?.numbers as Int32Array;
+  numbers[goodNames.indexOf("used")] = used;
+  numbers[goodNames.indexOf("rings")] = rings;
 });
 const withFunds = (town: Town, funds: number): Town => changed(town, (doc) => { doc.city.funds = funds; });
 const trade = (town: Town): NonNullable<ReturnType<Town["view"]["mission"]["trade"]>> => {
@@ -223,6 +229,46 @@ describe("closed months", () => {
   });
 });
 
+describe("a change of price", () => {
+  const change = { partner: "karsh_heights", side: "buys" as const, good: BARLEY, year: 2, month: month("stalk"), price: 5, noticeMonths: 2, why: "canopies" };
+  const priced = (): Town => openTown(undefined, { priceChanges: [change] });
+
+  it("is foretold, holds from the first day of its month on, and counts nothing again that was sold before", () => {
+    const town = priced();
+    expect(town.order(OPEN, rule("barley", "export", 0))).toEqual([]);
+    const eveOfNotice = eveOf("stalk", 1) - 2 * TICKS_PER_MONTH;
+    town.run(eveOfNotice);
+    expect([told(town, "priceForetold"), route(town).buys[0]?.next]).toEqual([[], null]);
+    town.run(eveOfNotice + 1);
+    expect(told(town, "priceForetold")).toMatchObject([{ partner: "karsh_heights", side: "buys", good: BARLEY, from: 3, price: 5, year: 2, month: month("stalk"), why: "canopies" }]);
+    expect(route(town).buys[0]).toMatchObject({ price: 3, next: { price: 5, year: 2, month: month("stalk") } });
+    town.run(eveOf("stalk", 1));
+    // Sixty went in Mudfoot at the old price; forty of the quota are left for the new one.
+    const before = visitNow(withStock(townWithUsed(town, 60, 180), BARLEY, 500));
+    expect(told(before, "priceChanged")).toMatchObject([{ from: 3, price: 5 }]);
+    expect(told(before, "routeTraded")).toMatchObject([{ sold: [{ units: 40, rings: 200 }] }]);
+    expect(route(before).buys[0]).toMatchObject({ price: 5, next: null, used: 100, rings: 380 });
+    before.run(2 * TICKS_PER_YEAR + 1);
+    expect(route(before).buys[0]).toMatchObject({ price: 5, rings: 0, ringsLast: 380 });
+    expect(told(before, "priceChanged")).toHaveLength(1);
+  });
+
+  it("goes on from a save between the notice and its day, and a damaged one is refused", () => {
+    const town = priced();
+    town.order(OPEN, rule("barley", "export", 0));
+    town.run(eveOf("stalk", 1) - TICKS_PER_MONTH);
+    const again = townOf(loadSim(db, town.sim.serialize()), db);
+    for (const each of [town, again]) each.run(eveOf("stalk", 1) + 1);
+    expect(again.sim.hash()).toBe(town.sim.hash());
+    expect(route(again).buys[0]?.price).toBe(5);
+    type Change = Doc["systems"]["trade"]["changes"][number];
+    const first = (doc: Doc): Change => doc.systems.trade.changes[0] as Change;
+    expect(() => changed(town, (doc) => { first(doc).partner = "nobody"; })).toThrow(expect.objectContaining({ code: "load.inconsistent" }) as Error);
+    expect(() => changed(town, (doc) => { first(doc).side = "gives"; })).toThrow(expect.objectContaining({ code: "load.inconsistent" }) as Error);
+    expect(changed(town, (doc) => { first(doc).why = "rain"; }).sim.hash()).not.toBe(town.sim.hash());
+  });
+});
+
 describe("the turn that waits for a route", () => {
   const turn: RequestDef = { from: "orrin_marsh", good: BARLEY, units: 100, months: 10, rings: 200, residents: 1, turnYear: 8, turnRouteDays: 240 };
   const requests = { requests: { fromYear: 2, askDays: 48, answerDays: 24, noticeMonth: month("dust"), rows: [turn] } };
@@ -303,11 +349,16 @@ describe("rules, saves and bad data", () => {
       routes: [{ partner: "karsh_heights", months: [month("mudfoot"), month("stalk")], sells: [{ good: DATES, price: 9, quota: 300 }] }, { kind: "river" }],
       closures: [{ kind: "river", year: 6, months: [month("ear")] }],
     });
-    const wrong: readonly [unknown, RegExp, string[]?][] = [
+    const wrong: [unknown, RegExp, string[]?][] = [
       [{ routes: [] }, /routes/], [{ routes: [land, land] }, /karsh_heights/], [{ routes: [river] }, /no building/, ["land"]], [{ routes: [{ ...river, months: ["brim"] }] }, /highest water/],
       [{ routes: [land, { ...river, buys: [{ good: "dates", price: 9, quota: 1 }] }] }, /for no more than/], [{ routes: [{ ...land, sells: [], buys: [] }] }, /neither/],
       [{ routes: [{ ...land, sells: [...land.sells, ...land.sells] }] }, /twice/], [{ routes: [land], closures: [{ kind: "river", year: 6, months: ["ear"], noticeMonths: 3 }] }, /no partner/],
     ];
+    const priced = (more: object): unknown => ({ routes: [land], priceChanges: [{ partner: "karsh_heights", side: "buys", good: "barley", year: 3, month: "ebb", price: 2, noticeMonths: 2, why: "rain", ...more }] });
+    expect(compiled(priced({})).missions[0]?.trade?.priceChanges).toMatchObject([{ good: BARLEY, month: month("ebb"), price: 2 }]);
+    wrong.push([priced({ good: "dates" }), /does not trade/], [priced({ partner: "nobody" }), /does not trade/], [priced({ year: 1 }), /year/], [priced({ noticeMonths: 0 }), /noticeMonths/]);
+    // A price may not cross another partner's, on whatever day.
+    wrong.push([{ routes: [land, { ...river, buys: [{ good: "dates", price: 5, quota: 1 }] }], priceChanges: [{ partner: "karsh_heights", side: "sells", good: "dates", year: 3, month: "ebb", price: 5, noticeMonths: 2, why: "rain" }] }, /for no more than/]);
     for (const [block, message, trades] of wrong) {
       expect(() => compiled(block, trades)).toThrow(ContentError);
       expect(() => compiled(block, trades)).toThrow(message);

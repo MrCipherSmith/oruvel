@@ -1,5 +1,5 @@
 // data/keepers.json, and the block `keepers` of a mission file: which of them have arrived there.
-import type { BoonDef, FeastDef, FeastPlaceDef, KeeperDef, KeepersDef, OfferingDef } from "../schema/keepers";
+import type { BoonDef, ComingKeeperDef, FeastDef, FeastPlaceDef, GreatFeastDef, KeeperDef, KeepersDef, OfferingDef } from "../schema/keepers";
 import { BOON_KINDS, MOST_CORDS } from "../schema/keepers";
 import type { BuildingKindDef, CalendarDef, GoodDef, ServiceDef, TerrainKindDef, WalkerKindDef } from "../schema/types";
 import { ContentError, asArray, asEnum, asId, asInt, asObject, asTextKey, refIndex, refIndices, rejectUnknownKeys, requireNote, requireUniqueIds } from "../schema/validate";
@@ -34,15 +34,32 @@ function compileBoon(raw: unknown, path: string, goods: readonly GoodDef[]): Boo
   };
 }
 
-function compileFeast(raw: unknown, path: string, { walkers }: KeeperRefs): FeastDef {
+function compileGreat(raw: unknown, path: string, goods: readonly GoodDef[]): GreatFeastDef {
   const doc = asObject(raw, path);
-  rejectUnknownKeys(doc, path, ["walker", "ringsPerHundred", "foodPerHundred", "leastHundreds", "prepDays", "standDays", "mood", "moodDays"]);
+  rejectUnknownKeys(doc, path, ["_note", "rings", "food", "goods", "prepDays", "mood", "moodDays"]);
+  const rows = asArray(doc["goods"], `${path}.goods`, 0).map((entry, i) => {
+    const at = `${path}.goods[${String(i)}]`;
+    const row = asObject(entry, at);
+    rejectUnknownKeys(row, at, ["good", "units"]);
+    const good = refIndex(goods, row["good"], `${at}.good`, "good");
+    if (goods[good]?.category === "food") throw new ContentError(`${at}.good`, "food is counted by `food`, whatever kind it is");
+    return { good, units: asInt(row["units"], `${at}.units`, 1, MOST_UNITS) };
+  });
+  requireUniqueIds(rows.map(({ good }) => goods[good]?.id ?? ""), `${path}.goods`);
+  const whole = (name: string, most: number): number => asInt(doc[name], `${path}.${name}`, 1, most);
+  return { rings: whole("rings", 100000), food: whole("food", MOST_UNITS), goods: rows, prepDays: whole("prepDays", 1000), mood: whole("mood", 100), moodDays: whole("moodDays", 1000) };
+}
+
+function compileFeast(raw: unknown, path: string, { walkers, goods }: KeeperRefs): FeastDef {
+  const doc = asObject(raw, path);
+  rejectUnknownKeys(doc, path, ["walker", "ringsPerHundred", "foodPerHundred", "leastHundreds", "prepDays", "standDays", "mood", "moodDays", "great"]);
   const walker = refIndex(walkers, doc["walker"], `${path}.walker`, "walker");
   if (walkers[walker]?.behaviour !== "destination") throw new ContentError(`${path}.walker`, "expected a destination walker");
   const whole = (name: string, most: number): number => asInt(doc[name], `${path}.${name}`, 1, most);
   return {
     walker, ringsPerHundred: whole("ringsPerHundred", MOST_UNITS), foodPerHundred: whole("foodPerHundred", MOST_UNITS), leastHundreds: whole("leastHundreds", 100),
     prepDays: whole("prepDays", 1000), standDays: whole("standDays", 100), mood: whole("mood", 100), moodDays: whole("moodDays", 1000),
+    great: doc["great"] === undefined ? null : compileGreat(doc["great"], `${path}.great`, goods),
   };
 }
 
@@ -88,19 +105,32 @@ export function compileKeepers(raw: unknown, refs: KeeperRefs): KeepersDef {
   };
 }
 
-/** The Keepers who have arrived in a mission, as indices. Each needs a shrine the mission allows, and nobody may build one of a Keeper who is not there. */
-export function compileArrived(raw: unknown, path: string, keepers: KeepersDef | null, allowed: readonly BuildingKindDef[]): number[] {
+/**
+ * The Keepers of a mission: those who are there from the first day, as indices, and those who come later. Each needs a shrine the mission allows, and
+ * nobody may build one of a Keeper who never comes.
+ */
+export function compileArrived(raw: unknown, path: string, keepers: KeepersDef | null, allowed: readonly BuildingKindDef[], calendar: CalendarDef, startYear: number): { arrived: number[]; coming: ComingKeeperDef[] } {
   const table = keepers?.keepers ?? [];
   let arrived: number[] = [];
+  let coming: ComingKeeperDef[] = [];
   if (raw !== undefined) {
     const doc = asObject(raw, path);
-    rejectUnknownKeys(doc, path, ["arrived"]);
+    rejectUnknownKeys(doc, path, ["arrived", "coming"]);
     arrived = refIndices(table, doc["arrived"], `${path}.arrived`, "Keeper", 1);
+    coming = asArray(doc["coming"] ?? [], `${path}.coming`, 0).map((entry, i): ComingKeeperDef => {
+      const at = `${path}.coming[${String(i)}]`;
+      const row = asObject(entry, at);
+      rejectUnknownKeys(row, at, ["keeper", "year", "month"]);
+      const keeper = refIndex(table, row["keeper"], `${at}.keeper`, "Keeper");
+      return { keeper, year: asInt(row["year"], `${at}.year`, startYear + 1, 100000), month: refIndex(calendar.months, row["month"], `${at}.month`, "month") };
+    });
+    requireUniqueIds([...arrived, ...coming.map((row) => row.keeper)].map((keeper) => table[keeper]?.id ?? ""), path);
   }
+  const here = [...arrived, ...coming.map((row) => row.keeper)];
   table.forEach((keeper, k) => {
     const shrine = allowed.some((kind) => kind.service === keeper.service);
-    if (arrived.includes(k) && !shrine) throw new ContentError(`${path}.arrived`, `the mission allows no shrine of "${keeper.id}"`);
-    if (!arrived.includes(k) && shrine) throw new ContentError(`${path}.arrived`, `the mission allows a shrine of "${keeper.id}", who has not arrived`);
+    if (here.includes(k) && !shrine) throw new ContentError(path, `the mission allows no shrine of "${keeper.id}"`);
+    if (!here.includes(k) && shrine) throw new ContentError(path, `the mission allows a shrine of "${keeper.id}", who has not arrived`);
   });
-  return arrived;
+  return { arrived, coming };
 }

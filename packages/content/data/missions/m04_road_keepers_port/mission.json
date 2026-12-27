@@ -79,7 +79,8 @@
   },
   "allowedRoads": [
     "road_dirt",
-    "road_paved"
+    "road_paved",
+    "road_footbridge"
   ],
   "allowedBuildings": [
     "house_lot",
@@ -111,6 +112,7 @@
     "plaza",
     "shrine_ummelu",
     "shrine_kesti",
+    "shrine_dovar",
     "caravan_rest",
     "river_dock"
   ],
@@ -287,7 +289,8 @@
     "arrived": [
       "ummelu",
       "kesti"
-    ]
+    ],
+    "coming": [{ "keeper": "dovar", "year": 2, "month": "sprout" }]
   },
   "trade": {
     "routes": [
@@ -341,6 +344,11 @@
             "good": "dates",
             "price": 9,
             "quota": 300
+          },
+          {
+            "good": "resin",
+            "price": 42,
+            "quota": 4
           }
         ],
         "buys": [
@@ -434,6 +442,13 @@
           }
         ]
       }
+    ],
+    "priceChanges": [
+      { "partner": "karsh_heights", "side": "buys", "good": "linen", "year": 5, "month": "sprout", "price": 18, "noticeMonths": 3, "why": "canopies" },
+      { "partner": "karsh_heights", "side": "buys", "good": "linen", "year": 6, "month": "sprout", "price": 14, "noticeMonths": 2, "why": "canopies_done" },
+      { "partner": "upper_nabet", "side": "sells", "good": "barley", "year": 7, "month": "sprout", "price": 7, "noticeMonths": 4, "why": "thin_water" },
+      { "partner": "upper_nabet", "side": "sells", "good": "barley", "year": 8, "month": "sprout", "price": 5, "noticeMonths": 2, "why": "good_water" },
+      { "partner": "hollow_of_imrel", "side": "buys", "good": "pottery", "year": 9, "month": "sprout", "price": 7, "noticeMonths": 4, "why": "own_kiln" }
     ]
   },
   "requests": {

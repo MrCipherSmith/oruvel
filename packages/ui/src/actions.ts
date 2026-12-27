@@ -155,8 +155,8 @@ export function setOffering(keeper: string, on: boolean): void {
 }
 
 /** Orders a feast for a Keeper: it is paid at once. */
-export function holdFeast(keeper: string): void {
-  enqueueCommand({ kind: "holdFeast", keeper });
+export function holdFeast(keeper: string, great = false): void {
+  enqueueCommand(great ? { kind: "holdFeast", keeper, great } : { kind: "holdFeast", keeper });
 }
 
 /** What the plot at this place is sown with from the next sowing on. */

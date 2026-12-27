@@ -32,7 +32,7 @@ import type { GestureMods, ToolInput } from "../input/router";
 import type { Tile } from "../input/viewPort";
 import { lotGrid, pathPairs, rectOf, roadPath } from "./geometry";
 import type {
-  BuildingFacts, DemolishCount, Placement, PreviewPiece, ReasonCode, TileRect, ToolCommands, ToolPreview, ToolSink, ToolState, ToolWorld,
+  BuildingFacts, DemolishCount, Placement, PreviewPiece, ReasonCode, RoadFacts, TileRect, ToolCommands, ToolPreview, ToolSink, ToolState, ToolWorld,
 } from "./ports";
 import { TOOL_TUNABLES, type ToolTunables } from "./tunables";
 
@@ -192,9 +192,22 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
     return best;
   };
 
+  /** A bridge is one thing from bank to bank: the core answers for the whole of it, and all of it is shown as refused. */
+  const planBridge = (road: RoadFacts, from: Tile, to: Tile): Plan => {
+    const found = world.crossing(tool.id, from, to);
+    const tiles = found.length === 0 ? [to] : found;
+    const path = pathPairs(tiles);
+    const reason = world.checkRoadPath(tool.id, path)?.reason ?? null;
+    const laid = tiles.map((tile) => world.hasRoad(tool.id, tile.x, tile.y));
+    const fresh = laid.filter((is) => !is).length;
+    const pieces = tiles.map((tile, i) => pieceAt({ x: tile.x, y: tile.y, w: 1, h: 1 }, laid[i] === true ? null : reason, laid[i]));
+    return { preview: priced(pieces, fresh * road.cost, reason ?? (fresh === 0 ? SHELL_REASONS.roadNothingToDo : null), undefined, true), at: to, path };
+  };
+
   const planRoad = (from: Tile, to: Tile): Plan => {
     const road = world.road(tool.id);
     if (road === null) return { preview: priced([], 0, SHELL_REASONS.unknownRoad, undefined, false), at: to };
+    if (road.bridge === true) return planBridge(road, from, to);
     const tiles = roadPath(from, to, mods.flipBend, (tile) => world.hasRoad(tool.id, tile.x, tile.y));
     let fresh = 0;
     const path = pathPairs(tiles);

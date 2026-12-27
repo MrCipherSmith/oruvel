@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "id": "road_footbridge",
+  "category": "ground",
+  "footprint": [1, 1],
+  "note": "Footbridge (FR-ROAD-05; decision D_footbridge; mission 4): one tile of a plank walk over the river, on four piles. Its piles reach a height step below the bed at the bank, because the river is deeper in the middle. The planks lie 0.76 above that bed, so that a trading boat, never higher than 0.55 above the low water, passes below; the game view knows both heights (`DECK_LEVELS` and `PILE_LEVELS` in render-babylon, game/decks.ts). The walk runs along Z and joins the next tile edge to edge.",
+  "variants": [
+    {"id": "straight", "note": "a low rail on both sides"},
+    {"id": "open", "note": "no rails: where another bridge or a path meets it from the side"}
+  ],
+  "parts": [
+    {"part": "block", "at": [-0.27, 0, -0.25], "params": {"w": 0.07, "d": 0.07, "h": 0.93}, "slots": {"side": "wood_dark", "top": "wood_dark"}, "note": "pile"},
+    {"part": "block", "at": [-0.27, 0, 0.25], "params": {"w": 0.07, "d": 0.07, "h": 0.93}, "slots": {"side": "wood_dark", "top": "wood_dark"}},
+    {"part": "block", "at": [0.27, 0, -0.25], "params": {"w": 0.07, "d": 0.07, "h": 0.93}, "slots": {"side": "wood_dark", "top": "wood_dark"}},
+    {"part": "block", "at": [0.27, 0, 0.25], "params": {"w": 0.07, "d": 0.07, "h": 0.93}, "slots": {"side": "wood_dark", "top": "wood_dark"}},
+    {"part": "block", "at": [-0.27, 0.91, 0], "params": {"w": 0.08, "d": 1, "h": 0.05}, "slots": {"side": "wood_dark", "top": "wood_dark"}, "note": "beam under the planks"},
+    {"part": "block", "at": [0.27, 0.91, 0], "params": {"w": 0.08, "d": 1, "h": 0.05}, "slots": {"side": "wood_dark", "top": "wood_dark"}},
+    {"part": "block", "at": [0, 0.96, -0.4], "params": {"w": 0.72, "d": 0.17, "h": 0.05}, "slots": {"side": "wood_warm", "top": "reed_dry"}, "note": "planks with open joints"},
+    {"part": "block", "at": [0, 0.96, -0.2], "params": {"w": 0.72, "d": 0.17, "h": 0.05}, "slots": {"side": "wood_warm", "top": "wood_warm"}},
+    {"part": "block", "at": [0, 0.96, 0], "params": {"w": 0.72, "d": 0.17, "h": 0.05}, "slots": {"side": "wood_warm", "top": "reed_dry"}},
+    {"part": "block", "at": [0, 0.96, 0.2], "params": {"w": 0.72, "d": 0.17, "h": 0.05}, "slots": {"side": "wood_warm", "top": "wood_warm"}},
+    {"part": "block", "at": [0, 0.96, 0.4], "params": {"w": 0.72, "d": 0.17, "h": 0.05}, "slots": {"side": "wood_warm", "top": "reed_dry"}},
+    {"part": "block", "at": [-0.34, 1.01, 0], "params": {"w": 0.045, "d": 0.045, "h": 0.24}, "slots": {"side": "wood_dark", "top": "wood_dark"}, "note": "rail post", "only": ["straight"]},
+    {"part": "block", "at": [-0.34, 1.21, 0], "params": {"w": 0.045, "d": 1, "h": 0.045}, "slots": {"side": "reed_dark", "top": "reed_dark"}, "note": "rail", "only": ["straight"]},
+    {"part": "block", "at": [0.34, 1.01, 0], "params": {"w": 0.045, "d": 0.045, "h": 0.24}, "slots": {"side": "wood_dark", "top": "wood_dark"}, "only": ["straight"]},
+    {"part": "block", "at": [0.34, 1.21, 0], "params": {"w": 0.045, "d": 1, "h": 0.045}, "slots": {"side": "reed_dark", "top": "reed_dark"}, "only": ["straight"]}
+  ]
+}

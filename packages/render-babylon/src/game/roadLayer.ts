@@ -9,6 +9,7 @@ import type { Material } from "@babylonjs/core/Materials/material.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 
 import { buildSoup } from "../spike/primitives.js";
+import { PILE_LEVELS } from "./decks.js";
 import { PATH_PIECE_ORDER, tileTop, type GroundField, type LayerLike } from "./groundMath.js";
 import { InstanceSet, createSourceMesh, type SourceGeometry } from "./instanceSet.js";
 import type { GameKit } from "./kit.js";
@@ -54,6 +55,7 @@ export class RoadLayer {
   private total = 0;
   private ramps = 0;
 
+  /** `field`: the ground with the bridges' planks (decks.ts). */
   constructor(scene: Scene, material: Material, kit: GameKit, content: ContentDb, field: GroundField, road: () => LayerLike) {
     this.scene = scene;
     this.material = material;
@@ -151,11 +153,16 @@ export class RoadLayer {
     }
     if (wanted !== 0) {
       const key = (wanted - 1) >> 2;
-      this.slot[at] = this.setFor(key).add(tile, part, x + 0.5, tileTop(this.field, x, y), this.field.height - y - 0.5, (wanted - 1) & 3);
+      this.slot[at] = this.setFor(key).add(tile, part, x + 0.5, tileTop(this.field, x, y) - (this.isDeck(key) ? PILE_LEVELS * this.field.heightStep : 0), this.field.height - y - 0.5, (wanted - 1) & 3);
       this.total++;
       if (isRampKey(key)) this.ramps++;
     }
     this.code[at] = wanted;
+  }
+
+  /** A piece of a bridge is measured from the foot of its piles. */
+  private isDeck(key: number): boolean {
+    return !isRampKey(key) && (this.content.roads[Math.floor(key / LEVELS / SHAPES)]?.bridge ?? null) !== null;
   }
 
   private removeAt(at: number, key: number): void {

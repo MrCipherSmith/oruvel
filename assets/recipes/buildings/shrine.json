@@ -3,7 +3,7 @@
   "id": "shrine",
   "category": "buildings",
   "footprint": [1, 2],
-  "note": "Shrine (PRD 8.3, missions 3, 4 and 5). One recipe for every Keeper: a small lime-washed cell on a chalkstone step, an offering slab before it and a tall white mast. Only the emblem on the mast and the gifts on the slab change with the variant: three stacked waves and reed baskets for Ummelu, a sheaf in a basket and lentils for Kesti. A further Keeper needs one more emblem and one more gift. Silhouette cues: the tall white mast with gold (worship).",
+  "note": "Shrine (PRD 8.3, missions 3, 4 and 5). One recipe for every Keeper: a small lime-washed cell on a chalkstone step, an offering slab before it and a tall white mast. Only the emblem on the mast and the gifts on the slab change with the variant: three stacked waves and reed baskets for Ummelu, a sheaf in a basket and lentils for Kesti, an open hand over a round jar and pots for Dovar. A further Keeper needs one more emblem and one more gift. Silhouette cues: the tall white mast with gold (worship).",
   "variants": [
     {
       "id": "ummelu",
@@ -12,6 +12,10 @@
     {
       "id": "kesti",
       "note": "Emblem: a sheaf in a basket; gifts: bowls of lentils"
+    },
+    {
+      "id": "dovar",
+      "note": "Emblem: an open hand, palm down, over a round jar; gifts: pots"
     }
   ],
   "icon": {
@@ -44,6 +48,16 @@
     {"part": "basket", "at": [-0.04, 0.24, 0.42], "params": {"r": 0.09, "h": 0.1, "segs": 6}, "slots": {"load": "terracotta"}, "only": ["kesti"], "note": "bowl of lentils"},
     {"part": "basket", "at": [0.22, 0.24, 0.42], "params": {"r": 0.09, "h": 0.1, "segs": 6}, "slots": {"load": "terracotta"}, "only": ["kesti"], "note": "bowl of lentils"},
     {"part": "reed_clump", "at": [-0.32, 0.04, 0.74], "seed": 4, "params": {"r": 0.1, "h": 0.42, "blades": 4}, "only": ["ummelu"], "note": "living reeds"},
-    {"part": "block", "at": [-0.3, 0.04, 0.74], "params": {"w": 0.18, "d": 0.18, "h": 0.14}, "slots": {"side": "terracotta", "top": "palm_green"}, "only": ["kesti"], "note": "pot of green"}
+    {"part": "block", "at": [-0.3, 0.04, 0.74], "params": {"w": 0.18, "d": 0.18, "h": 0.14}, "slots": {"side": "terracotta", "top": "palm_green"}, "only": ["kesti"], "note": "pot of green"},
+    {"part": "basket", "at": [0.3, 1.64, -0.12], "params": {"r": 0.15, "h": 0.22, "segs": 8, "rim": 0.03}, "slots": {"body": "terracotta", "rim": "accent_white", "load": "terracotta"}, "only": ["dovar"], "note": "jar of the emblem"},
+    {"part": "block", "at": [0.22, 2.02, -0.12], "params": {"w": 0.18, "d": 0.24, "h": 0.07}, "slots": {"side": "gold_leaf", "top": "gold_leaf"}, "only": ["dovar"], "note": "palm of the open hand, over the jar"},
+    {"part": "block", "at": [0.14, 2.02, 0.03], "params": {"w": 0.05, "d": 0.1, "h": 0.06}, "slots": {"side": "gold_leaf", "top": "gold_leaf"}, "only": ["dovar"], "note": "thumb"},
+    {"part": "block", "at": [0.38, 2.02, -0.21], "params": {"w": 0.14, "d": 0.045, "h": 0.06}, "slots": {"side": "gold_leaf", "top": "gold_leaf"}, "only": ["dovar"], "note": "finger"},
+    {"part": "block", "at": [0.4, 2.02, -0.15], "params": {"w": 0.18, "d": 0.045, "h": 0.06}, "slots": {"side": "gold_leaf", "top": "gold_leaf"}, "only": ["dovar"], "note": "finger"},
+    {"part": "block", "at": [0.395, 2.02, -0.09], "params": {"w": 0.17, "d": 0.045, "h": 0.06}, "slots": {"side": "gold_leaf", "top": "gold_leaf"}, "only": ["dovar"], "note": "finger"},
+    {"part": "block", "at": [0.375, 2.02, -0.03], "params": {"w": 0.13, "d": 0.045, "h": 0.06}, "slots": {"side": "gold_leaf", "top": "gold_leaf"}, "only": ["dovar"], "note": "finger"},
+    {"part": "basket", "at": [-0.04, 0.24, 0.42], "params": {"r": 0.09, "h": 0.15, "segs": 6}, "slots": {"body": "terracotta", "rim": "mud_brick_dark", "load": "mud_brick_dark"}, "only": ["dovar"], "note": "pot"},
+    {"part": "basket", "at": [0.22, 0.24, 0.42], "params": {"r": 0.08, "h": 0.11, "segs": 6}, "slots": {"body": "terracotta", "rim": "mud_brick_dark", "load": "mud_brick_dark"}, "only": ["dovar"], "note": "pot"},
+    {"part": "basket", "at": [-0.3, 0.04, 0.72], "params": {"r": 0.11, "h": 0.3, "segs": 7, "rim": 0.03}, "slots": {"body": "terracotta", "rim": "lime_wash", "load": "mud_brick_dark"}, "only": ["dovar"], "note": "a jar as high as a knee, to be filled"}
   ]
 }

@@ -25,7 +25,7 @@ const click = (name: string): void => {
   if (element === null) throw new Error(`nothing matches ${name}`);
   act(() => element.click());
 };
-const ware = (good: string, left = 60) => ({ good, nameKey: `good.${good}.name`, picture: null, price: 3, left, quota: 120 });
+const ware = (good: string, left = 60) => ({ good, nameKey: `good.${good}.name`, picture: null, price: 3, next: null, left, quota: 120 });
 const partner = (name: string, patch: Partial<PartnerSample> = {}): PartnerSample => ({
   id: name, nameKey: `place.${name}.name`, kind: "land", open: false, cost: 300, state: { key: "council.trade.state.closed", params: { rings: { key: "ui.status.rings", count: 300 } } }, here: false,
   months: ["calendar.month.sprout"], load: 60, sells: [ware("dates")], buys: [ware("barley", 0)], hold: null, build: null, ...patch,
@@ -33,7 +33,7 @@ const partner = (name: string, patch: Partial<PartnerSample> = {}): PartnerSampl
 const good = (patch: Partial<TradeGoodSample> = {}): TradeGoodSample => ({
   good: "barley", nameKey: "good.barley.name", picture: null, stored: 130, promised: 0, choices: ["none", "export"], rule: "none", units: 0, first: { import: 60, export: 140 }, now: null, ...patch,
 });
-const trade = (patch: Partial<TradeSample> = {}): TradeSample => ({ partners: [partner("karsh_heights"), partner("upper_nabet", { kind: "river" })], next: null, goods: [good()], sold: 0, bought: 0, faults: [], step: 20, ...patch });
+const trade = (patch: Partial<TradeSample> = {}): TradeSample => ({ partners: [partner("karsh_heights"), partner("upper_nabet", { kind: "river" })], next: null, goods: [good()], sold: 0, bought: 0, faults: [], gift: null, step: 20, ...patch });
 const request = (patch: Partial<OpenRequestSample> = {}): OpenRequestSample => ({
   fromKey: "place.tehal.name", goodKey: "good.barley.name", picture: null, units: 100, sent: 0, stored: 60, ready: 60, rings: 200, taken: false, daysToAnswer: 20, daysLeft: 190, blocked: null, ...patch,
 });

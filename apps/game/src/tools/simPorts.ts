@@ -50,6 +50,7 @@ import { copyPolicies, goodPolicyCommand } from "../loop/storeLimits";
 import { roundOf } from "../refbook/watchFacts";
 import type { Tile } from "../input/viewPort";
 import { createDemolishCount } from "./clearing";
+import { bridgeOf, crossing, waterOf } from "./bridges";
 import { PLACE_NONE, PLACE_POOR, PLACE_ROAD_FIRST, placeMarks } from "./placeMarks";
 import type { ClearingUndo, RewindSim } from "./clearingUndo";
 import type { Placement, ReasonCode, TileRect, ToolCommands, ToolPreview, ToolSink, ToolState, ToolWorld } from "./ports";
@@ -138,7 +139,7 @@ export function createSimToolWorld(view: SimView, content: ContentDb): ToolWorld
     },
     road(id) {
       const road = content.roads[roadIndex(id)];
-      return road === undefined ? null : { nameKey: road.nameKey, cost: road.cost, ...(road.paving === null ? {} : { paveReach: road.paving.radius }) };
+      return road === undefined ? null : { nameKey: road.nameKey, cost: road.cost, ...(road.paving === null ? {} : { paveReach: road.paving.radius }), ...(road.bridge === null ? {} : { bridge: true as const }) };
     },
     checkBuilding: (id, x, y, turn) => ground(view.canPlaceBuilding(id, x, y, turn)),
     warnBuilding: (id, x, y, turn) => view.placementWarning(id, x, y, turn),
@@ -153,6 +154,10 @@ export function createSimToolWorld(view: SimView, content: ContentDb): ToolWorld
       const answer = view.canPlaceRoad(road, path);
       const reason = ground(answer.reason);
       return reason === null || reason === ROAD_THERE ? null : { reason, x: answer.x, y: answer.y };
+    },
+    crossing(road, from, to) {
+      const bridge = bridgeOf(content, road);
+      return bridge === null ? [] : crossing(waterOf(view, bridge), bridge.maxSpan, from, to);
     },
     hasRoad(road, x, y) {
       const index = roadIndex(road);
@@ -429,7 +434,7 @@ export function createSimTools(options: SimToolsOptions): SimTools {
   let marksVersion = 0;
   const updateMarks = (again: boolean): void => {
     if (options.onMarks === undefined) return;
-    const placing = inHand.kind === "building" || inHand.kind === "lots" || inHand.kind === "plot";
+    const placing = inHand.kind === "building" || inHand.kind === "lots" || inHand.kind === "plot" || (inHand.kind === "road" && bridgeOf(content, inHand.id) !== null);
     const want = placing ? inHand.id : "";
     if (want === marked && !(again && want !== "")) return;
     const found = want === "" ? null : placeMarks(view, content, want, floodOutlook, turn);

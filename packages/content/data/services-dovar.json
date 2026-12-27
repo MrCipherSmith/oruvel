@@ -1,0 +1,6 @@
+{
+  "_note": "The service of Dovar's shrine-keeper: a house counts the Keepers whose walker passed it, so each needs a timer of its own (data/services-keepers.json, where the 72 days are explained). A tunable.",
+  "kinds": [
+    { "id": "worship_dovar", "nameKey": "service.worship_dovar.name", "durationDays": 72 }
+  ]
+}

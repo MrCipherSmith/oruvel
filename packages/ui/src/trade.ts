@@ -17,6 +17,8 @@ export interface PartnerGoodSample {
   readonly picture: string | null;
   /** Rings for one unit. */
   readonly price: number;
+  /** What it will be from the first day of a month on, once that is foretold. */
+  readonly next: { readonly price: number; readonly month: TextKey } | null;
   /** Units they still trade this year, of `quota`. */
   readonly left: number;
   readonly quota: number;
@@ -69,8 +71,10 @@ export interface TradeSample {
   /** Rings of this calendar year. */
   readonly sold: number;
   readonly bought: number;
-  /** What stands in the way of buying: a purse in debt, or one that is nearly empty. */
+  /** What stands in the way of buying, a purse in debt or one that is nearly empty; and what the rules to sell would do to the town's bread. */
   readonly faults: readonly ReasonLine[];
+  /** The gift of a Keeper that makes partners pay more; null without one. */
+  readonly gift: ReasonLine | null;
   /** By how many units one press changes a rule. */
   readonly step: number;
 }

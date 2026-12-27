@@ -5,7 +5,7 @@ import { MOST_CORDS, loadTownSheet, type ContentDb, type MissionSpec, type TextK
 import type { SimView } from "@rc/sim-core";
 import type { KeeperBoonSample, KeeperFeastedSample, KeeperOfferedSample, KeeperSample, KeepersSample, KeeperTendedSample, ReasonLine } from "@rc/ui";
 
-import { answersTail, boonLine, boonsHere, feastState, handsWarning, keepersHere, lastMonthOf, offeringState, outcomeOf, tendedHold, tendedPercent, type KeeperHere } from "../refbook/keeperFacts";
+import { answersTail, boonLine, boonsHere, feastState, greatState, handsWarning, keepersHere, lastMonthOf, offeringState, outcomeOf, tendedHold, tendedPercent, type KeeperHere } from "../refbook/keeperFacts";
 import type { GoodPicture } from "./cityReadings";
 
 /**
@@ -54,7 +54,8 @@ export function createKeepersReader(view: SimView, content: ContentDb, mission: 
     const { line, warn, can } = state;
     return {
       yes: next.feasted, rings: feast.rings, food: feast.food, can, state: line, warn,
-      mood: feast.moodDays === 0 ? null : { key: "council.keepers.feast.mood", params: { mood: keepers.feast.mood, days: { key: "guide.span.days", count: feast.moodDays } } },
+      mood: feast.moodDays === 0 ? null : { key: "council.keepers.feast.mood", params: { mood: feast.mood, days: { key: "guide.span.days", count: feast.moodDays } } },
+      great: greatState(view, content, here),
     };
   };
   const boonsOf = ({ answer }: KeeperHere): KeeperBoonSample[] => {

@@ -5,7 +5,7 @@
 // as 0. The terms are copied from the mission when the town is founded, so a change of the data leaves a running town alone.
 // A town without routes adds nothing to the hash.
 import { ROUTE_KINDS } from "@rc/content";
-import type { ContentDb, MissionDef, RouteKind, TradeDef } from "@rc/content";
+import type { ContentDb, MissionDef, PriceChangeDef, RouteKind, TradeDef } from "@rc/content";
 import { SimLoadError } from "../../kernel/errors";
 import { hashInt, hashString } from "../../kernel/hash";
 import { readNumbers } from "../mission/valley-state";
@@ -26,8 +26,11 @@ export const TRADE_EXPORT = 2;
 export const ROUTE_NUMBERS = ["cost", "load", "stayDays", "open", "openedDay", "here", "lastDay", "traded", "visits", "lastTradeDay", "dueDay", "callerPlusOne", "arrived", "waiting"] as const;
 type RouteNumber = (typeof ROUTE_NUMBERS)[number];
 
-/** `quota`: units a year. `used`, `usedLast`: units this calendar year and the last. */
-export const TRADE_GOOD_NUMBERS = ["price", "quota", "used", "usedLast"] as const;
+/**
+ * `price`: rings for one unit as of today. `quota`: units a year. `used`, `usedLast`: units this calendar year and the last. `rings`, `ringsLast`:
+ * what they came to, kept because the price can change within a year.
+ */
+export const TRADE_GOOD_NUMBERS = ["price", "quota", "used", "usedLast", "rings", "ringsLast"] as const;
 type TradeGoodNumber = (typeof TRADE_GOOD_NUMBERS)[number];
 /** `good`: index into `content.goods`. */
 export type TradeGood = Record<TradeGoodNumber, number> & { good: number };
@@ -43,9 +46,15 @@ export type RouteState = Record<RouteNumber, number> & {
 /** `told`: 1 once it was foretold. */
 export interface Closure { kind: RouteKind; year: number; months: number[]; noticeMonths: number; told: number }
 
+/** A partner trades a good at another price from the first day of a month on. `told`: 1 once it was foretold. `done`: 1 once the price is what it says. */
+export const PRICE_CHANGE_NUMBERS = ["year", "month", "price", "noticeMonths", "told", "done"] as const;
+export type PriceChange = Record<(typeof PRICE_CHANGE_NUMBERS)[number], number> & { partner: string; side: PriceChangeDef["side"]; good: number; why: string };
+
 export interface TradeState {
   routes: RouteState[];
   closures: Closure[];
+  /** In the order of their dates. */
+  changes: PriceChange[];
   /** For each good a value of TRADE_* and the units it speaks of; empty in a town without routes. */
   policy: Uint8Array;
   units: Int32Array;
@@ -57,6 +66,8 @@ export interface SavedTrade {
   goodNames: string[];
   routes: { partner: string; kind: string; months: Int32Array; numbers: Int32Array; sells: SavedTradeGood[]; buys: SavedTradeGood[] }[];
   closures: { kind: string; months: Int32Array; numbers: Int32Array }[];
+  changeNames: string[];
+  changes: { partner: string; side: string; good: string; why: string; numbers: Int32Array }[];
   /** Goods with a rule other than "none". */
   policies: { good: string; policy: string; units: number }[];
 }
@@ -65,14 +76,14 @@ export interface SavedTrade {
 const MAX_ROWS = 100;
 
 export function noTrade(): TradeState {
-  return { routes: [], closures: [], policy: new Uint8Array(0), units: new Int32Array(0) };
+  return { routes: [], closures: [], changes: [], policy: new Uint8Array(0), units: new Int32Array(0) };
 }
 
 const isCount = (value: unknown): value is number => typeof value === "number" && (value | 0) === value && value >= 0;
 
 /** What must hold between the numbers, for a mission as for a save. */
 function fits(content: ContentDb, t: TradeState): boolean {
-  if (t.routes.length > MAX_ROWS || t.closures.length > MAX_ROWS || (t.routes.length === 0 && t.closures.length > 0)) return false;
+  if (t.routes.length > MAX_ROWS || t.closures.length > MAX_ROWS || t.changes.length > MAX_ROWS || (t.routes.length === 0 && t.closures.length + t.changes.length > 0)) return false;
   const monthsFit = (months: readonly number[]): boolean => months.length > 0 && months.every((month, i) => isCount(month) && month < content.calendar.months.length && (i === 0 || month > (months[i - 1] as number)));
   for (const [i, route] of t.routes.entries()) {
     if (!monthsFit(route.months) || !ROUTE_KINDS.includes(route.kind) || t.routes.findIndex((other) => other.partner === route.partner) !== i) return false;
@@ -82,6 +93,10 @@ function fits(content: ContentDb, t: TradeState): boolean {
       if (!TRADE_GOOD_NUMBERS.every((name) => isCount(row[name])) || !isCount(row.good) || row.good >= content.goods.length || row.price < 1 || row.used > row.quota) return false;
     }
   }
+  for (const row of t.changes) {
+    if (!PRICE_CHANGE_NUMBERS.every((name) => isCount(row[name])) || row.month >= content.calendar.months.length || row.price < 1 || row.told > 1 || row.done > 1) return false;
+    if ((row.side !== "buys" && row.side !== "sells") || t.routes.find((route) => route.partner === row.partner)?.[row.side].some((one) => one.good === row.good) !== true) return false;
+  }
   return t.closures.every((row) => monthsFit(row.months) && ROUTE_KINDS.includes(row.kind) && [row.year, row.noticeMonths, row.told].every(isCount) && row.told <= 1);
 }
 
@@ -90,13 +105,14 @@ export function readTrade(content: ContentDb, mission: MissionDef): TradeState {
   const spec = mission as MissionDef & { readonly startFunds?: unknown; readonly trade?: TradeDef | null };
   const given = spec.trade ?? null;
   if (given === null || typeof spec.startFunds !== "number") return noTrade();
-  const goods = (rows: TradeDef["routes"][number]["sells"]): TradeGood[] => rows.map(({ good, price, quota }) => ({ good, price, quota, used: 0, usedLast: 0 }));
+  const goods = (rows: TradeDef["routes"][number]["sells"]): TradeGood[] => rows.map(({ good, price, quota }) => ({ good, price, quota, used: 0, usedLast: 0, rings: 0, ringsLast: 0 }));
   const t: TradeState = {
     routes: given.routes.map((route) => ({
       partner: route.partner, kind: route.kind, months: [...route.months], sells: goods(route.sells), buys: goods(route.buys),
       cost: route.cost, load: route.load, stayDays: route.stayDays, open: 0, openedDay: 0, here: 0, lastDay: 0, traded: 0, visits: 0, lastTradeDay: 0, dueDay: 0, callerPlusOne: 0, arrived: 0, waiting: 0,
     })),
     closures: given.closures.map((row) => ({ kind: row.kind, year: row.year, months: [...row.months], noticeMonths: row.noticeMonths, told: 0 })),
+    changes: given.priceChanges.map(({ partner, side, good, why, year, month, price, noticeMonths }) => ({ partner, side, good, why, year, month, price, noticeMonths, told: 0, done: 0 })),
     policy: new Uint8Array(content.goods.length), units: new Int32Array(content.goods.length),
   };
   if (!fits(content, t)) throw new SimLoadError("load.badShape", "mission trade");
@@ -116,6 +132,8 @@ export function encodeTrade(content: ContentDb, t: TradeState): SavedTrade {
       partner: route.partner, kind: route.kind, months: Int32Array.from(route.months), numbers: Int32Array.from(ROUTE_NUMBERS, (name) => route[name]), sells: goods(route.sells), buys: goods(route.buys),
     })),
     closures: t.closures.map((row) => ({ kind: row.kind, months: Int32Array.from(row.months), numbers: Int32Array.from(CLOSURE_NUMBERS, (name) => row[name]) })),
+    changeNames: [...PRICE_CHANGE_NUMBERS],
+    changes: t.changes.map((row) => ({ partner: row.partner, side: row.side, good: id(row.good), why: row.why, numbers: Int32Array.from(PRICE_CHANGE_NUMBERS, (name) => row[name]) })),
     policies,
   };
 }
@@ -132,7 +150,7 @@ export function decodeTrade(given: unknown, content: ContentDb): TradeState {
   };
   const doc = (given ?? {}) as Record<string, unknown>;
   const goodsOf = (value: unknown): TradeGood[] => listOf(value, ".goods").map((saved) => {
-    const row: TradeGood = { good: goodOf(saved["good"]), price: 0, quota: 0, used: 0, usedLast: 0 };
+    const row: TradeGood = { good: goodOf(saved["good"]), price: 0, quota: 0, used: 0, usedLast: 0, rings: 0, ringsLast: 0 };
     readNumbers("systems.trade", row, TRADE_GOOD_NUMBERS, doc["goodNames"], saved["numbers"]);
     return row;
   });
@@ -150,6 +168,13 @@ export function decodeTrade(given: unknown, content: ContentDb): TradeState {
     const row: Closure = { kind: saved["kind"] as RouteKind, months: monthsOf(saved["months"]), year: 0, noticeMonths: 0, told: 0 };
     readNumbers("systems.trade", row, CLOSURE_NUMBERS, CLOSURE_NUMBERS, saved["numbers"]);
     t.closures.push(row);
+  }
+  for (const saved of listOf(doc["changes"], ".changes")) {
+    const { partner, side, why } = saved;
+    if (typeof partner !== "string" || typeof why !== "string") return bad(".changes");
+    const row: PriceChange = { partner, side: side as PriceChange["side"], good: goodOf(saved["good"]), why, year: 0, month: 0, price: 0, noticeMonths: 0, told: 0, done: 0 };
+    readNumbers("systems.trade", row, PRICE_CHANGE_NUMBERS, doc["changeNames"], saved["numbers"]);
+    t.changes.push(row);
   }
   if (t.routes.length > 0) {
     t.policy = new Uint8Array(content.goods.length);
@@ -192,6 +217,12 @@ export function hashTrade(h: number, t: TradeState): number {
   for (let i = 0; i < t.closures.length; i++) {
     const row = t.closures[i] as Closure;
     h = hashInt(hashInt(hashInt(list(hashString(h, row.kind), row.months), row.year), row.noticeMonths), row.told);
+  }
+  h = hashInt(h, t.changes.length);
+  for (let i = 0; i < t.changes.length; i++) {
+    const row = t.changes[i] as PriceChange;
+    h = hashInt(hashString(hashString(hashString(h, row.partner), row.side), row.why), row.good);
+    for (let k = 0; k < PRICE_CHANGE_NUMBERS.length; k++) h = hashInt(h, row[PRICE_CHANGE_NUMBERS[k] as (typeof PRICE_CHANGE_NUMBERS)[number]]);
   }
   return list(list(h, t.policy), t.units);
 }

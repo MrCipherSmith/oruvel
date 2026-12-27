@@ -547,6 +547,32 @@ export interface RoutesClosingEvent {
   readonly months: readonly number[];
 }
 
+/** It is foretold that a partner will trade a good at another price from the first day of a month (index) of a calendar year (from 1). */
+export interface PriceForetoldEvent {
+  readonly kind: "priceForetold";
+  readonly partner: string;
+  /** "buys": what they pay the town; "sells": what the town pays them. */
+  readonly side: "buys" | "sells";
+  readonly good: number;
+  /** Names the words of why. */
+  readonly why: string;
+  readonly from: number;
+  readonly price: number;
+  readonly year: number;
+  readonly month: number;
+}
+
+/** The new price holds from today on. */
+export interface PriceChangedEvent {
+  readonly kind: "priceChanged";
+  readonly partner: string;
+  readonly side: "buys" | "sells";
+  readonly good: number;
+  readonly why: string;
+  readonly from: number;
+  readonly price: number;
+}
+
 /** The steward's rule for trading a good. */
 export interface TradePolicySetEvent {
   readonly kind: "tradePolicySet";
@@ -584,6 +610,12 @@ export interface ReckoningNoticeEvent {
   readonly amount: number;
 }
 
+/** A Keeper has come to the town: from today on it has a bond, and its shrine can be built (systems/keepers/feast.ts). */
+export interface KeeperArrivedEvent {
+  readonly kind: "keeperArrived";
+  readonly keeper: number;
+}
+
 /** A Keeper has asked its three questions. */
 export interface ReckoningHeldEvent {
   readonly kind: "reckoningHeld";
@@ -603,6 +635,7 @@ export interface FeastSetEvent {
   readonly kind: "feastSet";
   /** Index into `ContentDb.keepers.keepers`. */
   readonly keeper: number;
+  readonly great: boolean;
   readonly rings: number;
   readonly food: number;
   /** The day, counted from tick 0, on whose first tick the procession sets out. */
@@ -621,6 +654,7 @@ export interface FeastSetOutEvent {
 export interface FeastHeldEvent {
   readonly kind: "feastHeld";
   readonly keeper: number;
+  readonly great: boolean;
   /** False when no way led to the place any more: it was held where the way ended, and counts all the same. */
   readonly reached: boolean;
   /** Where it was held. */
@@ -887,10 +921,13 @@ export type SimEvent =
   | RouteTradedEvent
   | RouteMissedEvent
   | RoutesClosingEvent
+  | PriceForetoldEvent
+  | PriceChangedEvent
   | TradePolicySetEvent
   | KnotChangedEvent
   | ReckoningNoticeEvent
   | ReckoningHeldEvent
+  | KeeperArrivedEvent
   | FeastSetEvent
   | FeastSetOutEvent
   | FeastHeldEvent

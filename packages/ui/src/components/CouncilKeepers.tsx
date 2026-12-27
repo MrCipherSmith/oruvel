@@ -9,17 +9,17 @@ import { useEffect, useRef } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 
 import { holdFeast, setOffering } from "../actions";
-import { openKeeper, type KeeperBoonSample, type KeeperOutcome, type KeeperSample, type KeepersSample } from "../keepers";
+import { openKeeper, type GreatFeastSample, type KeeperBoonSample, type KeeperOutcome, type KeeperSample, type KeepersSample } from "../keepers";
 import { num, t } from "../text/runtime";
 import { Cord } from "./Cord";
 import { button, days, fault, lump, NO_WORDS, rings, ShowMe, WarnSign } from "./councilParts";
 import styles from "./Council.module.css";
 import own from "./CouncilKeepers.module.css";
 import { CheckGlyph, CloseGlyph } from "./glyphs";
-import { BasketGlyph, FeastGlyph, KeepersGlyph, KestiGlyph, UmmeluGlyph, VisitedGlyph } from "./townGlyphs";
+import { BasketGlyph, DovarGlyph, FeastGlyph, KeepersGlyph, KestiGlyph, UmmeluGlyph, VisitedGlyph } from "./townGlyphs";
 
 /** The sign of each Keeper; one that has none yet gets the shrine. */
-const SIGNS: Readonly<Record<string, () => ComponentChildren>> = { ummelu: UmmeluGlyph, kesti: KestiGlyph };
+const SIGNS: Readonly<Record<string, () => ComponentChildren>> = { ummelu: UmmeluGlyph, kesti: KestiGlyph, dovar: DovarGlyph };
 export const keeperSign = (id: string): (() => ComponentChildren) => (Object.hasOwn(SIGNS, id) ? SIGNS[id] : undefined) ?? KeepersGlyph;
 
 /** Yes or no, by its shape as well as by its colour. */
@@ -129,6 +129,35 @@ function Offered({ keeper, sample }: { readonly keeper: string; readonly sample:
 
 const food = (count: number) => ({ key: "book.n.measures", count });
 
+/** The dearer feast under the small one: the same three lines, and its own button. */
+function Great({ keeper, sample }: { readonly keeper: KeeperSample; readonly sample: GreatFeastSample }) {
+  const price = { rings: rings(sample.rings), food: food(sample.food) };
+  // Each good is a line of its own in the catalogue: they are joined here.
+  const goods = sample.goods.map(({ nameKey, units }) => t("council.keepers.great.good", { good: { key: nameKey }, units })).join(", ");
+  return (
+    <div class={own.great} data-testid={`keeper-great-${keeper.id}`}>
+      <h4 class={own.greatName}>{t("council.keepers.great")}</h4>
+      <p class={own.words} data-value="great-price">{t("council.keepers.great.price", { ...price, goods, mood: sample.mood, days: days(sample.moodDays), prep: days(sample.prepDays) })}</p>
+      <div class={own.gather}>
+        {sample.state === null ? null : (
+          <p class={own.hold} data-testid={`keeper-great-state-${keeper.id}`} data-state={sample.state.key}>
+            <span class={styles.grow}>{t(sample.state.key, sample.state.params)}</span>
+            <ShowMe line={sample.state} testId={`keeper-great-show-${keeper.id}`} />
+          </p>
+        )}
+        {!sample.can ? null : (
+          <button
+            type="button" class={lump(own.gatherButton)} data-testid={`keeper-great-order-${keeper.id}`}
+            aria-label={t("council.keepers.great.order.of", { keeper: { key: keeper.nameKey }, ...price })} onClick={() => holdFeast(keeper.id, true)}
+          >
+            {t("council.keepers.great.order")}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function Feasted({ keeper, sample }: { readonly keeper: KeeperSample; readonly sample: NonNullable<KeeperSample["feasted"]> }) {
   const price = { rings: rings(sample.rings), food: food(sample.food) };
   return (
@@ -151,6 +180,7 @@ function Feasted({ keeper, sample }: { readonly keeper: KeeperSample; readonly s
           </button>
         )}
       </div>
+      {sample.great === null ? null : <Great keeper={keeper} sample={sample.great} />}
     </li>
   );
 }

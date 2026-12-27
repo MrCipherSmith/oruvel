@@ -34,7 +34,7 @@ const partner = (name: string, patch: Partial<PartnerSample> = {}): PartnerSampl
 const dock = { choice: { kind: "building", id: "river_dock" }, nameKey: "building.river_dock.name" } as const;
 const trade: TradeSample = {
   partners: [partner("karsh_heights"), partner("upper_nabet", { kind: "river", hold: { key: "council.trade.hold.none", params: { building: { key: "building.river_dock.name" } } }, build: dock })],
-  next: "karsh_heights", goods: [], sold: 0, bought: 0, faults: [], step: 20,
+  next: "karsh_heights", goods: [], sold: 0, bought: 0, faults: [], gift: null, step: 20,
 };
 const RIVER: readonly MapPoint[] = [[0, 40], [50, 60], [100, 40]];
 const place = (name: string, patch: Partial<MapPlaceSample> = {}): MapPlaceSample => ({ id: name, nameKey: `place.${name}.name`, at: [20, 20], here: false, partner: false, asks: false, won: null, ...patch });

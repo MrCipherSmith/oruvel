@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { GestureMods } from "../input/router";
 import type { Tile } from "../input/viewPort";
 import type { ConfirmRequest, DemolishCount, Placement, TileRect, ToolCommands, ToolPreview, ToolSink, ToolState, ToolWorld } from "./ports";
+import { crossing } from "./bridges";
 import { createToolController } from "./toolMachine";
 
 const at = (x: number, y: number): Tile => ({ x, y });
@@ -41,7 +42,8 @@ function setup(options: { funds?: number; withPlot?: boolean; withUndo?: boolean
       if (id === "flood_plot") return { nameKey: "building.flood_plot.name", w: 2, h: 2, cost: 0, drawn: { minSide: 2, maxSide: 6, costPerTile: 3 }, byRectangle: false, turns: false };
       return null;
     },
-    road: (id) => (id === "road_dirt" ? { nameKey: "road.road_dirt.name", cost: 2 } : id === "road_paved" ? { nameKey: "road.road_paved.name", cost: 9, paveReach: 4 } : null),
+    road: (id) => (id === "road_dirt" ? { nameKey: "road.road_dirt.name", cost: 2 } : id === "road_paved" ? { nameKey: "road.road_paved.name", cost: 9, paveReach: 4 } : id === "road_footbridge" ? { nameKey: "road.road_footbridge.name", cost: 40, bridge: true } : null),
+    crossing: (_road, from, to) => crossing((x, y) => town.water.has(key(x, y)), 4, from, to),
     checkBuilding(id, x, y, turn = 0) {
       const facts = this.building(id);
       const [w, h] = turn % 2 === 1 ? [facts?.h ?? 1, facts?.w ?? 1] : [facts?.w ?? 1, facts?.h ?? 1];
@@ -335,6 +337,35 @@ describe("what a draft asks of the tools", () => {
     expect(sent).toEqual([]);
     tools.release(at(2, 1), PLAIN);
     expect(sent).toHaveLength(1);
+  });
+});
+
+describe("the footbridge (D_footbridge)", () => {
+  const river = (width: number) => {
+    const setting = setup();
+    for (let y = 0; y < 20; y++) for (let x = 0; x < width; x++) setting.town.water.add(`${String(5 + x)},${String(y)}`);
+    setting.tools.choose({ kind: "road", id: "road_footbridge" });
+    return setting;
+  };
+  const xs = (preview: ToolPreview | null) => preview?.pieces.map((piece) => piece.x);
+
+  it("goes from bank to bank for a tap in the middle of the river, and pays for the water alone", () => {
+    const { tools, preview } = river(3);
+    tools.hover(at(6, 4), PLAIN);
+    expect(xs(preview())).toEqual([5, 6, 7]);
+    expect(preview()).toMatchObject({ valid: true, cost: 120 });
+  });
+
+  it("stays straight however the hand strays, and goes on to the bank where the drag ends too early", () => {
+    const { tools, preview } = river(4);
+    tools.press(at(3, 4), PLAIN);
+    tools.drag(at(6, 6), PLAIN);
+    expect(preview()?.pieces.map(({ x, y }) => [x, y])).toEqual([[5, 4], [6, 4], [7, 4], [8, 4]]);
+  });
+
+  it("shows no more than one tile too many of a river that is too wide", () => {
+    expect(crossing((x) => x >= 0 && x < 30, 4, at(0, 0), at(0, 0)).length).toBeGreaterThan(4);
+    expect(crossing(() => false, 4, at(0, 0), at(3, 0))).toEqual([]);
   });
 });
 
