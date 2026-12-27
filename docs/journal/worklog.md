@@ -561,6 +561,7 @@ This repository starts from one commit, so the earlier steps are listed here onc
 - The Keepers' fourth delivery, asked for by the owner, on `fix-/project-thread-uy07jd` (`D_keepers_feast`, `docs/planning/keepers.md`, 2.13): a feast ordered on the Keepers' page, a procession of eight to the water or to the granary, mood for three months, the
   knot *Feast Days* in mission 3, and lines for a year without an offering. No new save version; the golden replay of mission 3 has new hashes by the knot alone. Over ten years and five seeds feasts cost half the purse and tie cords sooner; the price stays.
   Found on the way: "show me" at somebody on the road opened the panel and left the view where it was; now the view goes along.
+- Merged: the hint for the crews of mission 3 (pull request 77) and, after a green full check and with the owner's yes, the Keepers' feasts (pull request 78). A town of mission 3 begun before can hold feasts, but does not get the knot *Feast Days*.
 - Mission 4, Dalmuth, joined with its rules in the branch `fix-/project-thread-8n6xzb` (`D_mission_4`): content set, map, texts, voice moments without
   recordings, the knot Open Road, the guide's steps of trade, a settler that trades and keeps its word, `trade-scenes`, a kept town, a golden replay
   `m4-first-boat`, the walk `pnpm shot --dalmuth`. 14 of 20 towns win in fifteen years. The draft's papers are in `docs/planning/mission-4/`. The branch is not to be merged until the owner says so.

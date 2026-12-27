@@ -23,7 +23,7 @@ The diary of the work for the owner is kept in a repository of its own. The game
 `main` holds, and the site shows: missions 1, 2 and 3 (`D_mission_3`, open after the victory in mission 2), save version 20, the messages that go into the bell
 (`D_messages_into_the_bell`), models that got lost asked for again (`D_models_try_again`), the people of
 mission 2, families and ages deliveries A and B (`D_families_and_ages`, `D_families_street`), fairer caravan prices, a level as a folder,
-the Keepers, deliveries A, B and C (`D_keepers`, `D_keepers_day`, `D_keepers_page`), seen in mission 3, and a second caravan in mission 2 (`D_imrel_in_mission_2`).
+the Keepers, deliveries A to D (`D_keepers`, `D_keepers_day`, `D_keepers_page`, `D_keepers_feast`), seen in mission 3, and a second caravan in mission 2 (`D_imrel_in_mission_2`).
 
 ## 3. Branches that matter
 
@@ -44,7 +44,7 @@ deleting them is the owner's decision. The branch `voice/more-lines-ru` keeps th
 
 ## 4. The Keepers
 
-Deliveries A to D are built (`docs/planning/keepers.md`, 2.10 to 2.13). D, the feast (`D_keepers_feast`), is on `fix-/project-thread-uy07jd` and waits for the owner's yes before it is merged.
+Deliveries A to D are built (`docs/planning/keepers.md`, 2.10 to 2.13). D is the feast (`D_keepers_feast`).
 Not drawn yet: baskets afloat and a table with bowls at the place of the feast.
 
 Next: E (vow), F (toll from mission 5 on, chosen by the owner). Known from the measurement of B: a town with
