@@ -551,6 +551,10 @@ This repository starts from one commit, so the earlier steps are listed here onc
 
 ## 2026-12-27
 
+- The owner had not won mission 2 and asked for the automatic player's verdict on missions 2 and 3. The settler was played with weaker plans, up to 20 towns each. Mission 2: played well it is won in 17 to 20 of 20 towns in
+  5 to 6 years; a beginner who builds the Steward's Hall early never won. Mission 3 with 900 residents: 9 of 12 played well, none by a beginner, whose stair was never finished.
+- Both were made easier, approved by the owner (`D_hall_after_baskets`, `D_stair_gets_its_bricks`): the hall waits for the first baskets or 100 residents; mission 3 asks for 800; the stair gets its bricks before
+  other work and from any yard, and its panel names what they wait for. The early builder of mission 2 now wins 10 to 18 of 20, the attentive player of mission 3 all 12. A beginner still finishes the stair late.
 - Mission 4, Dalmuth, joined with its rules in the branch `fix-/project-thread-8n6xzb` (`D_mission_4`): content set, map, texts, voice moments without
   recordings, the knot Open Road, the guide's steps of trade, a settler that trades and keeps its word, `trade-scenes`, a kept town, a golden replay
   `m4-first-boat`, the walk `pnpm shot --dalmuth`. 14 of 20 towns win in fifteen years. The draft's papers are in `docs/planning/mission-4/`. The branch is not to be merged until the owner says so.

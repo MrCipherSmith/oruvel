@@ -12,7 +12,10 @@ import { placeBuilding, placeLots, placePlot, placeRoad, slotAt } from "./dsl";
 import { TICKS_PER_MONTH, floodAlways, townOf, valley } from "./town";
 import type { Town } from "./town";
 
-export const content2: ContentDb = await loadContentFor("m02_clay_and_reed");
+/** Mission 2 with its hall open from the first day: these towns begin with one. That it waits for the first baskets (D_hall_after_baskets) is held in hall-and-stair.test.ts. */
+export const hallOpenFromDayOne = (mission: MissionSpec): MissionSpec => Object.fromEntries(Object.entries(mission).filter(([key]) => key !== "hallFrom")) as unknown as MissionSpec;
+const loaded = await loadContentFor("m02_clay_and_reed");
+export const content2: ContentDb = { ...loaded, missions: loaded.missions.map(hallOpenFromDayOne) };
 /**
  * The same data with nothing coming down and nobody falling sick: a scenario about rings, houses or
  * the crown is not also about the mender and the healer. tests/scenarios/risks.test.ts plays the shipped data.

@@ -72,7 +72,7 @@ export function wantsOf(view: SimView, content: ContentDb): Want[] {
   if (city.mood >= content.housing.migrationMinMood && city.vacancy - city.familiesDue * content.housing.migrationFamilySize < most * content.housing.migrationFamilySize) want("house_lot");
   // The hands of a plot come before all others, so a plot is never held up by them.
   if (sownFeeds + Math.trunc((tiles * FIELD_FEEDS) / FIELD_TILES) < city.population + city.vacancy) want("flood_plot", false, view.placementCost("flood_plot", 4, 4));
-  for (const row of SERVES) if (city.population >= row.from && have(row.id) < Math.max(1, Math.ceil(city.population / row.each))) want(row.id);
+  for (const row of SERVES) if ((row.id !== "steward_hall" || view.mission.hallOpen()) && city.population >= row.from && have(row.id) < Math.max(1, Math.ceil(city.population / row.each))) want(row.id);
   return wants;
 }
 

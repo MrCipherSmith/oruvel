@@ -48,7 +48,7 @@ import {
 import type { QuestionKind } from "../systems/mission/question";
 import { checkSendOrder } from "../systems/mission/order";
 import { checkAdmit, checkLetBuy } from "../systems/mission/visitors";
-import { STEP_FIELDS, STEP_KINDS, stepCount, stepPaid, stepValue } from "../systems/mission/steps";
+import { STEP_FIELDS, STEP_KINDS, hallOpen, stepCount, stepPaid, stepValue } from "../systems/mission/steps";
 import type { StepKind } from "../systems/mission/steps";
 import { townHasFood, townHasWater, townStage } from "../systems/mission/trouble";
 import type { TownStage } from "../systems/mission/trouble";
@@ -334,6 +334,8 @@ export interface MissionView {
   allowsRoad(road: string): boolean;
   /** Null while "continueMission" with this choice would be accepted, else the reason code. */
   canContinue(choice: "stayAndGovern" | "moveOn"): RejectReason | null;
+  /** Whether the tax hall may be placed yet: true in a mission that does not hold it back (D_hall_after_baskets). */
+  hallOpen(): boolean;
   /** The strands of the reed crown with their knots; empty in a mission without them. */
   strands(): StrandAnswer[];
   /** The order for household ware that is open now, or null. */
@@ -1077,6 +1079,7 @@ export function createView(ctx: SimContext): SimView {
       for (let i = 0; i < content.roads.length; i++) if (content.roads[i]?.id === road) return roadAllowed(state, i);
       return false;
     },
+    hallOpen: () => hallOpen(state, content),
     canContinue: (choice) => {
       const refused = checkContinue(state, choice);
       return refused === null ? null : refused.reason;

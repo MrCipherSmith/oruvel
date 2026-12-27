@@ -403,6 +403,7 @@ export const REJECT_REASONS = [
   "reject.dev.unknownGood",
   "reject.dev.notStorage",
   "reject.mission.lost",
+  "reject.mission.hallTooSoon",
   "reject.question.none",
   "reject.building.onePerTown",
   "reject.town.noRules",

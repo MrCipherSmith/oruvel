@@ -56,6 +56,7 @@ import { siteComplete } from "../works/site";
 import { BOOK_CLEARED, enterAllHeld } from "../goods/book";
 import { ANNAL_LEFT_CLEARED, tally } from "../mission/annals";
 import { LEDGER_CONSTRUCTION, book, buildingAllowed, roadAllowed } from "../mission/mission";
+import { hallOpen } from "../mission/steps";
 import { treeAt } from "../mission/guest-state";
 import { fellTree } from "../mission/trees";
 import { besideOpenWater, takesBoats } from "../trade/open-water";
@@ -391,6 +392,7 @@ function checkRect(
   if (kind === undefined) return fail("reject.content.unknownBuilding", -1, -1);
   const site = kind.monument !== null && kind.monument !== undefined;
   if (!buildingAllowed(state, kindIndex)) return fail(site ? "reject.site.notAllowed" : "reject.mission.buildingNotAllowed", x, y);
+  if (kind.role === "hall" && !hallOpen(state, content)) return fail("reject.mission.hallTooSoon", x, y);
   const grid = state.grid;
   if (x < 0 || y < 0 || x + w > grid.width || y + h > grid.height) return fail("reject.place.outOfBounds", x, y);
   const { terrain, road, occupant, height } = grid.layers;

@@ -114,6 +114,8 @@ game (`tools/settler/src/idle.ts`, `src/cli/early.ts`).
 | 12 founding families | they bring the 40 residents of the Council's first step after some 55 days, and some 17 hands: enough for fields and a workshop, not for everything at once. With 8 the evening builder's town still waited 54 days; with 10 the first two years were worse than with 12 |
 | none in a mission that does not name them (0) | mission 1 stays as it is |
 | they wait through the first month (24 days), and longer while nobody has ever come | a player who reads first must not lose them; after that they are families like any others |
+| `hallFrom.residents` 100 | the number from which the guide and the Herald ask for the hall (`HALL_FROM_PEOPLE`); a test holds the two together. A town that built it at 30 won 0 of 20, the same town at 100 won 16 of 20 (`D_hall_after_baskets`) |
+| `hallFrom.deed` baskets | the Council's 200 rings for 20 baskets pay for two thirds of the hall's 300, and a town that has made them has something to sell besides its tax |
 | the smallest crews for the tax: 3 in the hall, 1 at the reckoner's | no number of their own: `minEfficiencyPercent` (25) of each building's workers, rounded up, as for the harvest and the food |
 | the tool: a chance counts for 15 days | one minute at speed 1: who has not taken it by then has put it aside |
 | the tool: a stretch over 30 days is long | two minutes at speed 1, the longest wait the opening should have |
@@ -239,7 +241,7 @@ what was tried on the draft are in `mission-3/reasons.md`. Measured with `pnpm -
 |---|---|
 | purse 1,200, debt to -500 | a kinder start than mission 2, which has 800 and -300. With 1,000 the draft was in debt in two of the first three years. Lowest purse measured on the real rules: -295 to -371 |
 | flood weights 0 / 25 / 45 / 25 / 0 | Low is common enough to be known before the turn; the two ends of the ladder belong to later missions |
-| goal 900 residents | the owner's; 800 if two people both need more than 100 minutes. The settler reached it in 7 of 10 towns, the other three peaked at 858 to 895 |
+| goal 800 residents | it was 900, the owner's first number. With 900 the settler won 9 of 12 towns in 15 years, with 800 all 12 in 14 (`D_stair_gets_its_bricks`) |
 | stair 30 bricks and 120 shifts, 24 blocks and 80, 30 bricks and 40 | the PRD's amounts; the bricks are parted so that the first stage is within reach before the quarry has cut a block (owner) |
 | low year at the latest in year 6, two calm years before, at least Fair after | the turn comes for every town, once, and nobody meets two hard years in a row by script |
 | 10 % of the people without food at a month's end | above it the year counts as not met. It takes nothing but the letter |

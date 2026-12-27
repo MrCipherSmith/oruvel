@@ -20,12 +20,34 @@ export interface TownWorks {
 /** Holds that are about hands or about crews: a lodge's own panel, or the order of work, is where they are mended. */
 const AT_LODGE: ReadonlySet<SiteHold> = new Set(["atFields", "learning", "otherTrade"]);
 
+/** What keeps the makers of a good from making it: none stands, or every one of them waits for the same kind of thing. Null while one works. */
+function makerIdle(view: SimView, content: ContentDb, good: number): ReasonLine | null {
+  const { buildings } = view;
+  const nameOf = (index: number): { key: TextKey } => ({ key: content.goods[index]?.nameKey ?? "" });
+  let idle: ReasonLine | null = null;
+  let makers = 0;
+  for (let slot = 0; slot < buildings.slots; slot++) {
+    const now = buildings.alive[slot] === 1 ? buildings.producer(slot) : null;
+    if (now === null || now.output.good !== good) continue;
+    makers++;
+    if (now.idle !== "noInput") return null;
+    idle ??= {
+      key: "works.hold.makerWaits", params: { good: nameOf(good), building: { key: content.buildings[buildings.kind[slot] ?? -1]?.nameKey ?? "" }, input: nameOf(now.waitsFor) },
+      showMe: { select: { kind: "building", id: buildings.idAt(slot) } },
+    };
+  }
+  if (makers > 0) return idle;
+  const maker = content.buildings.find((kind) => kind.producer?.recipes.some((recipe) => recipe.output.good === good) === true);
+  return maker === undefined ? null : { key: "works.hold.noMaker", params: { good: nameOf(good), building: { key: maker.nameKey } } };
+}
+
 /** Why the site in a slot stands still, in words. The Herald, the page of knots and the panel say the same. */
 export function siteHoldLine(view: SimView, content: ContentDb, site: SiteAnswer): ReasonLine | null {
   const { hold } = site;
   if (hold === null) return null;
   const good = content.goods[site.waitsFor]?.nameKey;
   const line = { key: `works.hold.${hold}`, ...(good === undefined ? {} : { params: { good: { key: good } } }) };
+  if (hold === "noMaterial") return makerIdle(view, content, site.waitsFor) ?? line;
   if (hold === "noHands") return { ...line, showMe: { page: "hands" } };
   if (!AT_LODGE.has(hold)) return line;
   const { buildings } = view;

@@ -42,7 +42,10 @@
 // and its buyer goes for the good the court has least of that any store in reach can give.
 //
 // A SITE (systems/works/site.ts) asks for the materials of its running stage as a workshop does, for all that is missing, while it is
-// not paused; it needs no hands to take them. Blocks are left out: a crew fetches them with its sledge.
+// not paused; it needs no hands to take them. Blocks are left out: a crew fetches them with its sledge. Two things help it along
+// (D_stair_gets_its_bricks). A workshop that makes what the running stage still lacks is served before the others: else the weavers,
+// who are never full, take every reed on its way to the brickyard. And a site is the one taker no `cartSearchLimit` holds for:
+// it stands where the bank allows, not where the yards are.
 //
 // AN OFFERING (systems/keepers/offering.ts). All year round the working stores bring the shrines what they ask
 // for: behind the workshops, and only what would be left if every stall and court with a bare
@@ -123,13 +126,12 @@ function listTakers(ctx: SimContext, wanted: (slot: number, kind: BuildingKindDe
  * buildings touch and, for a load that has not left yet, every one the building `owner`
  * touches: a building between two streets that do not meet serves both of them.
  *
- * `open`: when a building will do at all; a shrine takes its offering without a hand.
+ * `open`: when a building will do at all; a shrine takes its offering without a hand. `limit`: the most road tiles to it.
  */
-export function nearestBuilding(ctx: SimContext, from: number, owner: number, wanted: (slot: number, kind: BuildingKindDef) => boolean, open = isWorking): number {
+export function nearestBuilding(ctx: SimContext, from: number, owner: number, wanted: (slot: number, kind: BuildingKindDef) => boolean, open = isWorking, limit = ctx.content.walkers.cartSearchLimit): number {
   const state = ctx.state;
   const derived = ctx.derived;
   const b = state.buildings;
-  const limit = ctx.content.walkers.cartSearchLimit;
   const count = listTakers(ctx, wanted, false, open);
   found.slot = -1;
   found.tile = -1;
@@ -248,6 +250,48 @@ export function unitsAsked(ctx: SimContext, slot: number, good: number): number 
   return (producer.inputRoom - left) * 100 <= producer.inputRoom * town.askAtPercent && left > 0 ? left : 0;
 }
 
+/** More road tiles than any way on the map has: the reach of the loads for a site (D_stair_gets_its_bricks). */
+export function anyWay(ctx: SimContext): number {
+  return ctx.state.grid.width * ctx.state.grid.height;
+}
+
+/** Goods the running stages of the town's open sites still lack: what the makers of these work for goes before all else. Empty without great works. */
+const lacking: number[] = [];
+
+function listLacking(ctx: SimContext): void {
+  lacking.length = 0;
+  if (ctx.content.works === null || ctx.state.works.on === 0) return;
+  const b = ctx.state.buildings;
+  for (let i = 0; i < b.highWater; i++) {
+    if (b.alive[i] !== 1 || kindOf(ctx.content, b, i).monument === null || rowOf(ctx.state.works, i, COL_PAUSED) === 1) continue;
+    const materials = stageOf(ctx, i)?.materials ?? [];
+    for (let k = 0; k < materials.length; k++) {
+      const { good } = materials[k] as { readonly good: number };
+      if (siteRoom(ctx, i, good) > 0) lacking.push(good);
+    }
+  }
+}
+
+/**
+ * The nearest workshop that asks for something. While a site lacks a good, the workshops that make it come first, and then the site
+ * itself, however long the road to it is.
+ */
+function nearestAsking(ctx: SimContext, from: number, owner: number, asks: (slot: number) => boolean): number {
+  listLacking(ctx);
+  let wet = false;
+  if (lacking.length > 0) {
+    const maker = nearestBuilding(ctx, from, owner, (slot, kind) => kind.producer !== null && lacking.includes(recipeOf(ctx, slot, kind.producer).output.good) && asks(slot));
+    if (maker >= 0) return maker;
+    wet = found.flooded;
+    const site = nearestBuilding(ctx, from, owner, (slot, kind) => kind.monument !== null && asks(slot), isWorking, anyWay(ctx));
+    if (site >= 0) return site;
+    wet ||= found.flooded;
+  }
+  const near = nearestBuilding(ctx, from, owner, asks);
+  if (near < 0 && wet) found.flooded = true;
+  return near;
+}
+
 /**
  * The nearest working building that takes a good, from a road tile: a workshop that asks for
  * it, else a store that accepts it and has room; -1 when none. `owner` is the building the
@@ -256,7 +300,7 @@ export function unitsAsked(ctx: SimContext, slot: number, good: number): number 
 export function findTaker(ctx: SimContext, from: number, good: number, owner = -1): number {
   let wet = false;
   if (ctx.content.town !== null) {
-    const workshop = nearestBuilding(ctx, from, owner, (slot) => unitsAsked(ctx, slot, good) > 0);
+    const workshop = nearestAsking(ctx, from, owner, (slot) => unitsAsked(ctx, slot, good) > 0);
     if (workshop >= 0) return workshop;
     wet = found.flooded;
   }
@@ -508,7 +552,7 @@ function planDelivery(ctx: SimContext, owner: number, from: number, atHome: bool
     }
     return -1;
   };
-  const workshop = nearestBuilding(ctx, from, start, (slot) => askedOf(slot) >= 0);
+  const workshop = nearestAsking(ctx, from, start, (slot) => askedOf(slot) >= 0);
   if (workshop >= 0) {
     const good = askedOf(workshop);
     return setPlan(good, forTaker(ctx, workshop, good, unitsHeld(ctx, owner, good)), workshop);

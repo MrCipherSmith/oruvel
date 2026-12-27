@@ -58,7 +58,7 @@ Each draft is in `tools/drafts/missions/<id>/` **on its own branch** and nowhere
 
 | Mission | Frozen map | Measured on | What its real goals wait for | Open for the owner |
 |---|---|---|---|---|
-| 3, Tehal | seed 229 | the real rules, `D_mission_3` | **joined**; its papers are in `docs/planning/mission-3/` | whether 900 residents stay, after two people have played it |
+| 3, Tehal | seed 229 | the real rules, `D_mission_3` | **joined**; its papers are in `docs/planning/mission-3/` | a person's play; the goal is 800 residents since `D_stair_gets_its_bricks` |
 | 4, Dalmuth | seed 37 | the real rules, `D_mission_4` | **joined** in its branch; its papers are in `docs/planning/mission-4/` | when it may go to `main` |
 | 5, Orrin Marsh | seed 47 | `dd3adbb` | river route with a quota, the pair of thin years, `holdBack` | eight questions, each with a recommendation |
 | 6, Kurem-Dovar | seed 85 | `45b3e56`; a newer `main` was being merged when this was written, see its handoff | routes, monuments in stages, a source that runs out, upkeep | seven questions, each with a recommendation |

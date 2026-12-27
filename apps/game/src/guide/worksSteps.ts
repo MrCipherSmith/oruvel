@@ -9,6 +9,7 @@ import type { ContentDb, MissionSpec, TextKey } from "@rc/content";
 import type { SimView } from "@rc/sim-core";
 import type { BuildCategoryId, TextParams } from "@rc/ui";
 
+import { siteHoldLine } from "../loop/townWorks";
 import type { TownFacts } from "./townFacts";
 import { wordsOf } from "./townSteps";
 
@@ -65,10 +66,18 @@ export function worksSteps(view: SimView, content: ContentDb, mission: MissionSp
   const monument = goal?.kind === "monument" ? content.buildings[goal.building] : undefined;
   if (monument !== undefined) {
     let done = false;
-    for (let slot = 0; slot < buildings.slots; slot++) if (buildings.alive[slot] === 1 && works.site(slot)?.complete === true) done = true;
+    // What the site lacks is said here too: it is the one step that a town can wait years for without seeing why.
+    let lack: Pick<WorksStep, "lineKey" | "lineParams"> | null = null;
+    for (let slot = 0; slot < buildings.slots; slot++) {
+      const site = buildings.alive[slot] === 1 ? works.site(slot) : null;
+      if (site === null) continue;
+      if (site.complete) done = true;
+      const hold = site.waitsFor < 0 ? null : siteHoldLine(view, content, site);
+      if (hold !== null) lack = { lineKey: hold.key, ...(hold.params === undefined ? {} : { lineParams: hold.params }) };
+    }
     const params = { building: { key: monument.nameKey } };
     steps.push({ id: "stair", nameKey: "guide.works.stair.name", done, category: "works",
-      ...(!stands(LODGE) && allowed(LODGE) ? next(LODGE) : stands(monument.id) ? { lineKey: "guide.works.stair.on", lineParams: params } : { lineKey: "guide.works.stair", lineParams: params }) });
+      ...(!stands(LODGE) && allowed(LODGE) ? next(LODGE) : stands(monument.id) ? lack ?? { lineKey: "guide.works.stair.on", lineParams: params } : { lineKey: "guide.works.stair", lineParams: params }) });
   }
   return steps;
 }

@@ -382,6 +382,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
   let build: BuildListSample | null = null;
   let buildFunds: number | null | undefined;
   let buildGrain: boolean | undefined;
+  let buildHall: number | undefined;
   /** The card of a store the Council's grain waits for says so, so that the player knows before building. */
   const grainStore = (kind: BuildingKindDef): boolean =>
     kind.storage !== null && kind.storage.accepts.includes(content.goods[view.mission.councilGrainGood]?.category ?? "food");
@@ -399,8 +400,10 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
   const buildList = (funds: number | null, read: boolean): BuildListSample => {
     const spendable = (building: string | null): number | null => (funds === null || read ? funds : view.spendable(building));
     const grainWaits = view.mission.councilGrainWaiting > 0;
+    /** How many people the hall waits for besides the first baskets, or 0 (D_hall_after_baskets). */
+    const hallWaits = mission?.hallFrom === undefined || view.mission.hallOpen() ? 0 : mission.hallFrom.residents;
     const notes = content.keepers === null ? "" : JSON.stringify(content.buildings.map((kind) => shrinePreview(view, content, kind)?.params ?? null));
-    if (build !== null && funds === buildFunds && grainWaits === buildGrain && notes === buildNotes) return build;
+    if (build !== null && funds === buildFunds && grainWaits === buildGrain && hallWaits === buildHall && notes === buildNotes) return build;
     const byCategory = new Map<BuildCategoryId, Omit<BuildEntrySample, "hotkey">[]>();
     const put = (category: BuildCategoryId, entry: Omit<BuildEntrySample, "hotkey">): void => {
       const list = byCategory.get(category) ?? [];
@@ -414,13 +417,15 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     content.buildings.forEach((kind: BuildingKindDef, index) => {
       if (mission !== null && !mission.allowedBuildings.includes(index)) return;
       const choice: ToolChoice = { kind: "building", id: kind.id };
-      const entry = kind.plot === null
+      const plain = kind.plot === null
         ? entryFor(choice, kind.nameKey, kind.cost, "each", spendable(kind.id))
         : { ...entryFor(choice, kind.nameKey, kind.plot.costPerTile, "tile", spendable(kind.id)), maxSide: kind.plot.maxSide };
+      const entry = kind.role === "hall" && hallWaits > 0 ? { ...plain, unmet: [{ key: "ui.tray.unmet.hall", params: { people: hallWaits } }, ...plain.unmet] } : plain;
       put(categoryOf(kind, content), grainWaits && grainStore(kind) ? { ...entry, purposeKey: COUNCIL_GRAIN_PURPOSE } : { ...entry, ...noteOf(kind) });
     });
     buildFunds = funds;
     buildGrain = grainWaits;
+    buildHall = hallWaits;
     buildNotes = notes;
     build = {
       categories: BUILD_CATEGORIES.map((id, index) => ({
