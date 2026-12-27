@@ -8,7 +8,7 @@ import type { GroundField, LayerLike } from "./groundMath.js";
 
 /** The planks lie so many height steps above the bed beside the bank, all along a bridge, however deep the river is in the middle. High enough for a trading boat at low water. */
 export const DECK_LEVELS = 3;
-/** The planks of assets/recipes/ground/road_footbridge.json lie so many height steps above the foot of its piles. */
+/** The planks of assets/recipes/buildings/road_footbridge.json lie so many height steps above the foot of its piles. */
 export const PILE_LEVELS = 4;
 
 export interface Decks {

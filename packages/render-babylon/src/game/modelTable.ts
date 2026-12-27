@@ -54,12 +54,12 @@ export const ROAD_MODELS: Readonly<Record<string, readonly string[]>> = {
   ],
   // A bridge runs straight. Where another meets it from the side its rail is open.
   road_footbridge: [
-    "ground/road_footbridge_straight",
-    "ground/road_footbridge_straight",
-    "ground/road_footbridge_straight",
-    "ground/road_footbridge_open",
-    "ground/road_footbridge_open",
-    "ground/road_footbridge_open",
+    "buildings/road_footbridge_straight",
+    "buildings/road_footbridge_straight",
+    "buildings/road_footbridge_straight",
+    "buildings/road_footbridge_open",
+    "buildings/road_footbridge_open",
+    "buildings/road_footbridge_open",
   ],
 };
 

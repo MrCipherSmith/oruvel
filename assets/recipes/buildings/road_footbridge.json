@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "road_footbridge",
-  "category": "ground",
+  "category": "buildings",
   "footprint": [1, 1],
   "note": "Footbridge (FR-ROAD-05; decision D_footbridge; mission 4): one tile of a plank walk over the river, on four piles. Its piles reach a height step below the bed at the bank, because the river is deeper in the middle. The planks lie 0.76 above that bed, so that a trading boat, never higher than 0.55 above the low water, passes below; the game view knows both heights (`DECK_LEVELS` and `PILE_LEVELS` in render-babylon, game/decks.ts). The walk runs along Z and joins the next tile edge to edge.",
   "variants": [
