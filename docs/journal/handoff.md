@@ -23,7 +23,7 @@ The diary of the work for the owner is kept in a repository of its own. The game
 `main` holds, and the site shows: missions 1, 2 and 3 (`D_mission_3`, open after the victory in mission 2), save version 20, the messages that go into the bell
 (`D_messages_into_the_bell`), models that got lost asked for again (`D_models_try_again`), the people of
 mission 2, families and ages deliveries A and B (`D_families_and_ages`, `D_families_street`), fairer caravan prices, a level as a folder,
-the Keepers, deliveries A, B and C (`D_keepers`, `D_keepers_day`, `D_keepers_page`), seen in mission 3, and a second caravan in mission 2 (`D_imrel_in_mission_2`).
+the Keepers, deliveries A to D (`D_keepers`, `D_keepers_day`, `D_keepers_page`, `D_keepers_feast`), seen in mission 3, and a second caravan in mission 2 (`D_imrel_in_mission_2`).
 
 ## 3. Branches that matter
 
@@ -33,8 +33,7 @@ of merging: `main` is at 20; mission 4 carries 21 and takes a new number if othe
 
 | Branch | State | Next step |
 |---|---|---|
-| `fix-/project-thread-8n6xzb` | core rules of mission 4: the valley's share, requests, the Kept Word, trade routes; pull request 66, a draft | **do not merge until the owner says so**; the branch may be kept up to date with `main` |
-| `fix-/project-thread-uy07jd` | the Keepers' feasts, `D_keepers_feast`; keeps save version 20 | the owner's yes, then the merge. Mission 4 has to take the new texts and the golden replay of mission 3 from it |
+| `fix-/project-thread-8n6xzb` | core rules of mission 4: the valley's share, requests, the Kept Word, trade routes; pull request 66, a draft | **do not merge until the owner says so**; the branch may be kept up to date with `main`, whose keeper texts and golden replay of mission 3 changed with the feasts |
 | `feat/m04-dalmuth` | draft of mission 4 | section 5 |
 | `fix-/project-thread-cipn09`, `feat/m05-orrin-marsh` | mission 5, **set aside by the owner**; the first branch goes on from the draft and holds groves that mature | nothing for now |
 | `fix-/project-thread-icbzc0`, `feat/m06-kurem-dovar` | mission 6, **set aside by the owner**; the first branch goes on from the draft and holds rules of its own | nothing for now |
@@ -45,7 +44,7 @@ deleting them is the owner's decision. The branch `voice/more-lines-ru` keeps th
 
 ## 4. The Keepers
 
-Deliveries A to D are built (`docs/planning/keepers.md`, 2.10 to 2.13). D, the feast (`D_keepers_feast`), is on `fix-/project-thread-uy07jd` and waits for the owner's yes before it is merged.
+Deliveries A to D are built (`docs/planning/keepers.md`, 2.10 to 2.13). D is the feast (`D_keepers_feast`).
 Not drawn yet: baskets afloat and a table with bowls at the place of the feast.
 
 Next: E (vow), F (toll from mission 5 on, chosen by the owner). Known from the measurement of B: a town with
