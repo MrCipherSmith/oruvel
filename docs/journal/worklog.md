@@ -541,3 +541,4 @@ This repository starts from one commit, so the earlier steps are listed here onc
   5 to 6 years; a beginner who builds the Steward's Hall early never won. Mission 3 with 900 residents: 9 of 12 played well, none by a beginner, whose stair was never finished.
 - Both were made easier, approved by the owner (`D_hall_after_baskets`, `D_stair_gets_its_bricks`): the hall waits for the first baskets or 100 residents; mission 3 asks for 800; the stair gets its bricks before
   other work and from any yard, and its panel names what they wait for. The early builder of mission 2 now wins 10 to 18 of 20, the attentive player of mission 3 all 12. A beginner still finishes the stair late.
+- The easier missions 2 and 3 are merged (pull request 75) after a green full check. Mission 4 stays out of `main` until the owner says otherwise.

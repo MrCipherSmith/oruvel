@@ -28,12 +28,12 @@ the Keepers, deliveries A, B and C (`D_keepers`, `D_keepers_day`, `D_keepers_pag
 ## 3. Branches that matter
 
 One line merges for all the others: they open a pull request and say when it is ready, it checks the branch on the current `main` and merges,
-one at a time. Next is mission 4; a small urgent repair may go first. Save versions are given in the order
-of merging: `main` is at 20, mission 4 has 21.
+one at a time. Mission 4 is held back by the owner; other work is merged as it gets ready. Save versions are given in the order
+of merging: `main` is at 20; mission 4 carries 21 and takes a new number if other work needs 21 first.
 
 | Branch | State | Next step |
 |---|---|---|
-| `fix-/project-thread-8n6xzb` | core rules of mission 4: the valley's share, requests, the Kept Word, trade routes; pull request 66, a draft | bring it up to date with `main`, renumber the save version to 21, then merge |
+| `fix-/project-thread-8n6xzb` | core rules of mission 4: the valley's share, requests, the Kept Word, trade routes; pull request 66, a draft | **do not merge until the owner says so**; the branch may be kept up to date with `main` |
 | `feat/m04-dalmuth` | draft of mission 4 | section 5 |
 | `fix-/project-thread-cipn09`, `feat/m05-orrin-marsh` | mission 5, **set aside by the owner**; the first branch goes on from the draft and holds groves that mature | nothing for now |
 | `fix-/project-thread-icbzc0`, `feat/m06-kurem-dovar` | mission 6, **set aside by the owner**; the first branch goes on from the draft and holds rules of its own | nothing for now |
