@@ -9,7 +9,7 @@ import type { ContentDb, MissionSpec, TextKey } from "@rc/content";
 import type { SimView } from "@rc/sim-core";
 import type { BuildCategoryId, TextParams } from "@rc/ui";
 
-import { siteHoldLine } from "../loop/townWorks";
+import { crewsShort, siteHoldLine } from "../loop/townWorks";
 import type { TownFacts } from "./townFacts";
 import { wordsOf } from "./townSteps";
 
@@ -66,13 +66,13 @@ export function worksSteps(view: SimView, content: ContentDb, mission: MissionSp
   const monument = goal?.kind === "monument" ? content.buildings[goal.building] : undefined;
   if (monument !== undefined) {
     let done = false;
-    // What the site lacks is said here too: it is the one step that a town can wait years for without seeing why.
+    // What the site lacks, and whether its crews go without hands, is said here too: it is the one step that a town can wait years for without seeing why.
     let lack: Pick<WorksStep, "lineKey" | "lineParams"> | null = null;
     for (let slot = 0; slot < buildings.slots; slot++) {
       const site = buildings.alive[slot] === 1 ? works.site(slot) : null;
       if (site === null) continue;
       if (site.complete) done = true;
-      const hold = site.waitsFor < 0 ? null : siteHoldLine(view, content, site);
+      const hold = site.waitsFor < 0 ? crewsShort(view, content, site) : siteHoldLine(view, content, site);
       if (hold !== null) lack = { lineKey: hold.key, ...(hold.params === undefined ? {} : { lineParams: hold.params }) };
     }
     const params = { building: { key: monument.nameKey } };
