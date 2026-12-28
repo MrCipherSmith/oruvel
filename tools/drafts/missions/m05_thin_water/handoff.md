@@ -7,8 +7,10 @@ The owner took mission 5 up again. Branch `fix-/project-thread-cipn09`, on `main
 - **Done:** groves (FR-FARM-05, `D_groves`) in core, data, panel, looks and Almanac, without a new save version; the panel was seen at 1280x800 and 390x844, in English at both sizes, in Russian on the small one and, before a last change of its layout, on the large one. The mission opens on the river (`start.look`).
 - **The river route** to Upper Nabet stands in place of the caravan, by the rules of mission 4.
 - **Measured:** ten seeds, 10 of 10 won, median year 11.05 (`reasons.md`, 13; without the route and before mission 4, section 12).
-- **Next:** try whether the ground holds 1,200 people and more with more streets, since that and not grain is the limit; build what the owner's answers allow; then the rest of `core-needs.md`, and measure after each rule.
-- **With the owner:** questions 1 to 7 below, asked again on 2026-12-28. Question 8 is settled: a mission can name its first view since mission 3.
+- **What holds the town at 1,000:** a quarter of the lots stand empty for want of water, because a carrier's round is not counted for an empty lot (`reasons.md`, 14). With that rule, tried outside the branch, six towns of ten passed 1,200.
+- **The goal stays at 900 residents for now** (the owner, 2026-12-28), to be decided by the measurement.
+- **Next:** build what the owner's answers allow, question 2 first; then measure a goal of 1,200 over 20 years; then the rest of `core-needs.md`, and measure after each rule.
+- **With the owner:** questions 2 to 7 below, asked again on 2026-12-28. Question 8 is settled: a mission can name its first view since mission 3.
 
 ## Ready
 

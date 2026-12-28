@@ -298,6 +298,31 @@ The ladder of section 10 is met: median year 13.05 (asked 11 to 14), 10 of 10 wo
 All ten won, median year 11.05, with the caravan 13.05: at the quick end of the band 11 to 14.
 
 - **Grain is not what holds the town at 1,000 to 1,100 people.** With 900 units on offer the towns are no larger than with 180, and from about year 12 on rings and stores pile up. The settler says `noStreetLeft`: its plan has eleven streets and
-  they are full. Whether the ground holds 1,200 or 1,500 people with more streets is not known; that has to be tried before the real goal is chosen.
+  they are full of lots. Section 14 shows that a quarter of those lots stand empty for want of water, and that this is the limit.
 - **Found on the way:** in a first run two towns of ten stood still with a full purse. The stage of the musicians, which no home could use yet, held back every line of the plan behind it, wells among them. A line with `nearHomes` no longer does.
 - The halved quota of the second thin year is not built.
+
+## 14. What holds the town at 1,000 people (2026-12-28)
+
+**Lots without water, not streets and not grain.** In seed 4 the settler marks out 110 lots, and from year 9 on 27 of them stand empty, all 27 without water. A carrier's round is not counted for a lot nobody lives in
+(`core-needs.md`, "An empty lot counts only wells"), so a street beyond the wells never gets its first family.
+
+- **More streets do not help.** Seven trials with four more streets or with longer ones (seed 4 five times, seed 7 twice, `--plan`): five towns had 805 to 865 people at most, two had 894 and 904. All seven stayed below the 1,027 to 1,097 of section 13. The ground kept for streets is lost to the rest of the town.
+- **With the carrier counted for an empty lot** the same plan grows further. This was an experiment in a scratch copy of the core and is **not in the branch**: the owner has not answered that question yet. The only other changes were `lots.max` 190 and
+  `lots.withRings.vacancyBelow` 400; without the rule they changed nothing much in seed 4 (1,037 people). Twelve years, seed 4 fourteen:
+
+| seed | most people, section 13 (20 years) | most people with the rule | all three goals by the end of the run |
+|---|---|---|---|
+| 1 | 1056 | 1283 | no, 596 of 900 grain |
+| 2 | 1067 | 1321 | year 10.6 |
+| 3 | 1097 | 1150 | no, 819 of 900 grain |
+| 4 | 1055 | 1183 | year 11.6 |
+| 5 | 1027 | 1195 | no, 892 of 900 grain |
+| 6 | 1071 | 1236 | no, 492 of 900 grain |
+| 7 | 1033 | 1301 | year 10.6 |
+| 8 | 1074 | 1236 | no, 561 of 900 grain |
+| 9 | 1031 | 1188 | year 12.5 |
+| 10 | 1033 | 1293 | year 10.6 |
+
+- **The ground holds 1,200.** Six towns of ten passed it at some time, the smallest best was 1,150, on the same 110 lots. 1,500 was reached nowhere.
+- **A larger town fills its store later.** Five of ten had all three goals (still 900 people) in these runs, against seven of ten by the end of year 12 in section 13. A goal of 1,200 has to be measured over 20 years together with the grain goal.
