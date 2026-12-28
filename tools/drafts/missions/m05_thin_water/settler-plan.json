@@ -222,6 +222,13 @@
       "most": 3
     },
     {
+      "building": "river_dock",
+      "atResidents": 450,
+      "residentsEach": 5000,
+      "most": 1,
+      "keeps": 200
+    },
+    {
       "building": "tutor_porch",
       "atResidents": 500,
       "residentsEach": 180,
@@ -275,6 +282,30 @@
     "pavedTiles": 40
   },
   "labourSlack": 6,
-  "trade": "load",
-  "tradeKeep": 150
+  "market": {
+    "requests": "decline",
+    "routes": [
+      {
+        "partner": "upper_nabet",
+        "atResidents": 450,
+        "keeps": 100
+      }
+    ],
+    "goods": [
+      {
+        "good": "pottery",
+        "policy": "export",
+        "units": 20,
+        "perHundred": 8,
+        "atResidents": 450
+      },
+      {
+        "good": "barley",
+        "policy": "import",
+        "units": 100,
+        "perHundred": 100,
+        "atResidents": 450
+      }
+    ]
+  }
 }

@@ -5,8 +5,9 @@
 The owner took mission 5 up again. Branch `fix-/project-thread-cipn09`, on `main` of `4c0e2db` (mission 3, easier missions 2 and 3, feasts) when it was measured, and with mission 4 (`bf37838`) since.
 
 - **Done:** groves (FR-FARM-05, `D_groves`) in core, data, panel, looks and Almanac, without a new save version; the panel was seen at 1280x800 and 390x844, in English at both sizes, in Russian on the small one and, before a last change of its layout, on the large one. The mission opens on the river (`start.look`).
-- **Measured:** ten seeds with real groves, `reasons.md`, 12: 10 of 10 won, median year 13.05.
-- **Next:** write Upper Nabet into the trade data in place of the caravan and measure again, for the branch now stands on `main` with mission 4 and the measurement of section 12 was made before it; build what the owner's answers allow; then the rest of `core-needs.md`, and measure after each rule.
+- **The river route** to Upper Nabet stands in place of the caravan, by the rules of mission 4.
+- **Measured:** ten seeds, 10 of 10 won, median year 11.05 (`reasons.md`, 13; without the route and before mission 4, section 12).
+- **Next:** try whether the ground holds 1,200 people and more with more streets, since that and not grain is the limit; build what the owner's answers allow; then the rest of `core-needs.md`, and measure after each rule.
 - **With the owner:** questions 1 to 7 below, asked again on 2026-12-28. Question 8 is settled: a mission can name its first view since mission 3.
 
 ## Ready
@@ -24,7 +25,6 @@ The owner took mission 5 up again. Branch `fix-/project-thread-cipn09`, on `main
 | Today | Instead of |
 |---|---|
 | Trial goals 900 / 60 / 900 | 1,500 residents, 200 in garden residences or better, Year in Store, Memory 3 |
-| A caravan with 90 of barley twice a year | the river route to Upper Nabet with a quota of 900 and orders in advance |
 | No scripted pair of thin years: the draw brings them, unannounced | the turn, `core-needs.md` 5. **The texts of the turn are in the catalogues but nothing plays them yet** |
 | Floors that dry all year, silt only for bricks (groves have their real rule since 2026-12-26) | `core-needs.md` 2 and 3 |
 | `sesame_bed` | a plot with the crop sesame |
@@ -90,6 +90,6 @@ In words only, `core-needs.md` 8: a pale upright slab with a slanted top and sev
 3. Freeze the map anew into that folder with the same seed; the hash must stay `d7b32c7c`. Move the paths in its origin record.
 4. Move the texts into `packages/content/text/ru.json` and `en.json`. The keys `herald.orrin.*`, `letter.orrin.*`, `count.orrin.*`, `guide.orrin.*`, `keeper.nehiru.*` are proposals; rename them to the catalogue's order.
 5. Enter the five recipes in the renderer's table of models. `date_grove` needs its age for the choice of the three states, `house_tier7` the tier `terrace_residence`.
-6. Replace the trial goals by the real ones, take out the caravan, write the partner Upper Nabet into the trade data.
+6. Replace the trial goals by the real ones.
 7. Take the new numbers into the PRD (thin pair, `holdBack`, `silt.first`, `dry.keepFish`, share 25 %) and the names into the naming list.
 8. A person plays it: the first question is whether the second thin year feels like weather.

@@ -144,7 +144,7 @@ The draw itself stays on its own random stream: one number a year is always cons
 
 *Without it:* the ordinary draw at 35 % Meagre brings such a pair by itself within ten years in 57 towns of 100 (from the odds; the reading then says so only seven times in ten). The settler's seeds show how that plays.
 
-## 6. The neighbour who sells grain (must)
+## 6. The neighbour who sells grain (**built** with mission 4, in the draft since 2026-12-28; the quota that differs from year to year is not)
 
 FR-TRAD-01 to -08 with one river partner, **Upper Nabet**: sells barley 900 a year at 5 rings (the PRD's import price with the river route), lentils 200 at 6; buys pottery 120 at 7 (partners and goods from the PRD's table; quotas and prices are proposals). Route: river dock, opening 200.
 

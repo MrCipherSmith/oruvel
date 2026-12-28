@@ -270,4 +270,34 @@ The kept plan, town by town:
 | 9 | 12.6 | 1016 | -158 | 1 | 2 |
 | 10 | 10.6 | 1066 | -44 | 1 | 3 |
 
-The ladder of section 10 is met: median year 13.05 (asked 11 to 14), 10 of 10 won, median 1 year in debt. The largest town had 1,194 people, so on today's rules neither 1,200 nor 1,500 residents can be asked for; the river route has to bring grain first.
+The ladder of section 10 is met: median year 13.05 (asked 11 to 14), 10 of 10 won, median 1 year in debt. The largest town had 1,194 people. Section 13 shows that grain is not what holds it there.
+
+## 13. The river route in place of the caravan (2026-12-28)
+
+`main` with mission 4, 20 years, seeds 1 to 10. Upper Nabet comes by boat in Sprout and in Dust, by the rules of mission 4 (`D_trade_routes`): 900 barley a year at 5 rings, 200 lentils at 6, and it buys 120 pots at 7; opening it costs 200.
+
+| Value | Reason |
+|---|---|
+| load 450 | half of the year's barley on each visit, as `core-needs.md`, 6 asks |
+| dock's room 900, here only | two loads, the proportion of `buildings/routes.json`. The shared 300 would refuse a third of one visit |
+| the settler opens it at 450 people, buys barley up to one unit a head and 100 more | the town of that size begins to eat more than the plain gives in a Low year. Provisional |
+
+| seed | won in year | most people | lowest purse at a year's end | years ended in debt | years ended with empty stores |
+|---|---|---|---|---|---|
+| 1 | 13.4 | 1056 | -110 | 1 | 2 |
+| 2 | 10.5 | 1067 | -19 | 2 | 0 |
+| 3 | 10.6 | 1097 | -282 | 3 | 5 |
+| 4 | 11.5 | 1055 | -43 | 1 | 5 |
+| 5 | 10.6 | 1027 | -127 | 1 | 3 |
+| 6 | 13.6 | 1071 | -116 | 3 | 1 |
+| 7 | 10.5 | 1033 | -47 | 3 | 4 |
+| 8 | 16.5 | 1074 | -85 | 5 | 0 |
+| 9 | 12.4 | 1031 | -158 | 1 | 2 |
+| 10 | 9.6 | 1033 | -44 | 1 | 3 |
+
+All ten won, median year 11.05, with the caravan 13.05: at the quick end of the band 11 to 14.
+
+- **Grain is not what holds the town at 1,000 to 1,100 people.** With 900 units on offer the towns are no larger than with 180, and from about year 12 on rings and stores pile up. The settler says `noStreetLeft`: its plan has eleven streets and
+  they are full. Whether the ground holds 1,200 or 1,500 people with more streets is not known; that has to be tried before the real goal is chosen.
+- **Found on the way:** in a first run two towns of ten stood still with a full purse. The stage of the musicians, which no home could use yet, held back every line of the plan behind it, wells among them. A line with `nearHomes` no longer does.
+- The halved quota of the second thin year is not built.

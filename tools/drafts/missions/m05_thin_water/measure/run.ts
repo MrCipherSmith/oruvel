@@ -49,7 +49,7 @@ for (const [moved, other] of Object.entries(before)) {
 const lined = { ...basePlan, chains };
 const plan = parsePlan(over(over(lined, changes), JSON.parse(values.plan)));
 const visitors = read.start.mission.visitors;
-const smaller = values.load === undefined || visitors === undefined ? {} : { visitors: { ...visitors, wares: visitors.wares.map((ware) => ({ ...ware, load: Number(values.load) })) } };
+const smaller = values.load === undefined || visitors === undefined || visitors === null ? {} : { visitors: { ...visitors, wares: visitors.wares.map((ware) => ({ ...ware, load: Number(values.load) })) } };
 const world = { plan, start: { ...read.start, mission: { ...read.start.mission, ...smaller, ...(JSON.parse(values.mission) as Json) } } };
 const floods = Object.entries(JSON.parse(values.floods) as Record<string, string>).map(([year, id]) => ({ year: Number(year), strength: id }));
 const perYear = content.calendar.daysPerMonth * content.calendar.months.length;

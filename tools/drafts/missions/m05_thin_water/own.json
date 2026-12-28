@@ -1,5 +1,5 @@
 {
-  "_note": "Three things of this mission's own. sesame_bed: a stand-in producer, because a flood plot of today grows only its kind's first crop (barley) and the oil press needs sesame; 6 tiles, 4 hands, 32 rings, 48 sesame a year at full staff, less than half a press; it stands at the edge of the plain or a marsh. changes.carrier_station: the river may be 10 tiles away instead of 6, because the plain here is 17 tiles wide and the station would otherwise stand among the fields' edge only at the bend; see core-needs.md, section 11. changes.date_grove: the grove by its real rule (FR-FARM-05) in place of the shared stand-in that bears at once: 36 dates a year from its third year on, one hand while it is young, and only where groundwater lies; months, age and hands are those of core-needs.md, section 1, the month of the picking is the PRD's. The reasons stand in reasons.md.",
+  "_note": "Three things of this mission's own. sesame_bed: a stand-in producer, because a flood plot of today grows only its kind's first crop (barley) and the oil press needs sesame; 6 tiles, 4 hands, 32 rings, 48 sesame a year at full staff, less than half a press; it stands at the edge of the plain or a marsh. changes.carrier_station: the river may be 10 tiles away instead of 6, because the plain here is 17 tiles wide and the station would otherwise stand among the fields' edge only at the bend; see core-needs.md, section 11. changes.date_grove: the grove by its real rule (FR-FARM-05) in place of the shared stand-in that bears at once: 36 dates a year from its third year on, one hand while it is young, and only where groundwater lies; months, age and hands are those of core-needs.md, section 1, the month of the picking is the PRD's. changes.river_dock: room for two loads of 450 in place of two of 150, because Upper Nabet comes only twice a year. The reasons stand in reasons.md.",
   "buildings": [
     {
       "id": "sesame_bed",
@@ -81,6 +81,22 @@
           "picksInMonth": "sickle",
           "youngWorkers": 1
         }
+      }
+    },
+    "river_dock": {
+      "storage": {
+        "capacity": 900,
+        "accepts": [
+          "food",
+          "material",
+          "block",
+          "crafted",
+          "luxury"
+        ],
+        "carter": "carter",
+        "carters": 3,
+        "trades": "river",
+        "caller": "river_boat"
       }
     }
   },

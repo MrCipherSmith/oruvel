@@ -846,8 +846,8 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     const { width, height, layers } = view.grid;
     const maxStep = content.roads.find((entry) => entry.id === plan.road)?.maxStep ?? 0;
     const keep = reserved();
-    // In a town with a monument the river lies far from the terrace: whatever must stand by it is reached over the plain.
-    const shore = content.works !== null && def.site !== null;
+    // In a town with a monument the river lies far from the terrace: whatever must stand by it is reached over the plain. So is a dock in every town.
+    const shore = def.site !== null && (content.works !== null || def.storage?.trades === "river");
     // And what needs no river keeps off the few places on the terrace that are near enough to it.
     const inland = content.works !== null && def.site === null && !byFields ? site.x0 + SHORE_COLUMNS : 0;
     // The way along the terrace keeps to its edge, so that the ground beside it stays free for the next one.
@@ -906,7 +906,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
   /**
    * The buildings that make, keep and sell goods, one rule for each line of the plan. A line
    * waits until one building of each line before it stands: a weaver without reeds only costs
-   * wages. The hands of the fields count as free, because workshops may rest while grain is sown
+   * wages. It does not wait for a service that is built only once homes lack it. The hands of the fields count as free, because workshops may rest while grain is sown
    * and cut; what they make lies in store.
    */
   function chain(view: SimView, town: Town, entry: (typeof chains)[number]): Wish {
@@ -914,7 +914,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     if (people < entry.atResidents) return NOTHING;
     const built = have(town, entry.kind);
     if (built >= Math.min(entry.most, Math.ceil(people / entry.residentsEach))) return NOTHING;
-    if (chains.slice(0, chains.indexOf(entry)).some((before) => before.keeps === undefined && have(town, before.kind) === 0)) return NOTHING;
+    if (chains.slice(0, chains.indexOf(entry)).some((before) => before.keeps === undefined && before.nearHomes !== true && have(town, before.kind) === 0)) return NOTHING;
     const def = kindDef(entry.kind);
     const price = view.placementCost(entry.building);
     if (price > onDebt(view, entry.building) || (entry.keeps !== undefined && view.funds - price < entry.keeps)) return blocked("settler.reserve");
