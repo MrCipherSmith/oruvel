@@ -449,3 +449,19 @@ The plan and the goals of section 17, "before" being its towns. Now the pair com
 **A town that never reconciles its Keepers** (`--silent`: no cord at the start, no share of homes is enough, no feasts; the toll of 5 % and the mood last for the whole run). The bound of `keepers.md` 2.4 is that no such town is lost.
 
 All ten towns live through 17 years, some ten of them with silent Keepers. From year 10 on none has fewer than 860 people. Six of the ten still win (years 12.4 to 17.5); in the other four the goals are not met in time. So the bound holds with 5 %, and the silence is felt.
+
+## 20. Which goals can be reached (2026-12-28)
+
+The towns of section 19 again, with other goals laid over the mission (`--mission`). The core knows every kind of goal the plan names; what is open is the numbers.
+
+| goals | towns won in 17 years |
+|---|---|
+| 1,100 residents, 60 in painted houses or better, 900 food in store (today's) | 10 of 10, median year 13.65 |
+| 1,100 residents, 100 in painted houses or better, the knot Year in Store tied | 6 of 10, in years 14.0 to 16.1 |
+| 1,500 residents, 200 in garden residences or better, Year in Store, three knots of Memory (PRD) | none: see below |
+
+- **1,500 residents:** the largest numbers of people in the towns of section 19 are 1,197 to 1,307, in one 1,134.
+- **Garden residences:** seven towns of ten never have anybody in one; the best has 88 people. They ask for two Keepers since Nehiru came, but there was nobody in them before either.
+- **Memory:** the mission has two knots of that strand, Heard and Feast Days, so three cannot be tied before more knots exist.
+- **Year in Store** is tied in eight towns, between years 11.8 and 14.7, and never in seeds 5 and 8. In seed 4 it is tied but not at the same time as the other two, in seed 10 the painted houses stop at 94.
+- The settler does not store on purpose for the knot. A person who does should reach it sooner; this is a guess.
