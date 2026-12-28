@@ -20,7 +20,7 @@ The diary of the work for the owner is kept in a repository of its own. The game
 
 ## 2. Finished and live
 
-`main` holds, and the site shows: missions 1 to 4 (`D_mission_3`, `D_mission_4`; each opens after the victory in the one before), save version 21, the messages that go into the bell
+`main` holds, and the site shows: missions 1 to 5 (`D_mission_3`, `D_mission_4`, `D_mission_5`; each opens after the victory in the one before), save version 21, the messages that go into the bell
 (`D_messages_into_the_bell`), models that got lost asked for again (`D_models_try_again`), the people of
 mission 2, families and ages deliveries A and B (`D_families_and_ages`, `D_families_street`), fairer caravan prices, a level as a folder,
 the Keepers, deliveries A to D (`D_keepers`, `D_keepers_day`, `D_keepers_page`, `D_keepers_feast`), seen in mission 3, a second caravan in mission 2 (`D_imrel_in_mission_2`),
@@ -34,7 +34,6 @@ of merging: `main` is at 21, the next change of the save takes 22.
 
 | Branch | State | Next step |
 |---|---|---|
-| `fix-/project-thread-cipn09` | mission 5: its core rules are in `main` (pull request 81), the mission is joined into the game (`D_mission_5`) in a pull request of its own | the owner's word on opening it to players, then the merge |
 | `fix-/project-thread-icbzc0`, `feat/m06-kurem-dovar` | mission 6, **set aside by the owner**; the first branch goes on from the draft and holds rules of its own | nothing for now |
 
 Every other branch is a leftover: its content was reworked and is in `main`. Git still calls some of them
@@ -59,7 +58,7 @@ Each draft is in `tools/drafts/missions/<id>/` on its own branch; read its `hand
 |---|---|---|---|---|
 | 3, Tehal | seed 229 | the real rules, `D_mission_3` | **joined**; its papers are in `docs/planning/mission-3/` | a person's play; the goal is 800 residents since `D_stair_gets_its_bricks` |
 | 4, Dalmuth | seed 37 | the real rules, `D_mission_4` | **joined**; its papers are in `docs/planning/mission-4/` | a person's play |
-| 5, Orrin Marsh | seed 47 | the real rules, `D_mission_5` | **joined**; its papers are in `docs/planning/mission-5/` | opening it to players; a person's play |
+| 5, Orrin Marsh | seed 47 | the real rules, `D_mission_5` | **joined**; its papers are in `docs/planning/mission-5/` | a person's play |
 | 6, Kurem-Dovar | seed 85 | `45b3e56`; a newer `main` was being merged when this was written, see its handoff | routes, monuments in stages, a source that runs out, upkeep | seven questions, each with a recommendation |
 
 On 2026-12-26 git joins each of the four with the branch of pull request 64 without a conflict. Nothing was built or tested joined.
