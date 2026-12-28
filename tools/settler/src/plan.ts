@@ -124,6 +124,8 @@ export interface SettlerPlan {
     readonly keeps?: number;
     /** True: near the far end of the field roads instead of near the town, for the yard whose blocks the crews carry to a monument there. */
     readonly byFields?: boolean;
+    /** True: once the civic strip is full, beside the path from which most homes without its service are within a round, instead of as near the middle of the town as it fits. */
+    readonly nearHomes?: boolean;
   }[];
   /**
    * The hall and the reckoners of a town that pays its own way (mission 2; decision D_m2_purse),
@@ -419,8 +421,10 @@ export function parsePlan(doc: unknown): SettlerPlan {
     if (!Array.isArray(chains)) throw new Error("settler plan: chains must be a list");
     chains.forEach((entry: unknown, k) => {
       if (typeof read(entry, "building") !== "string") throw new Error(`settler plan: chains[${String(k)}].building must be an id`);
-      const byFields = read(entry, "byFields");
-      if (byFields !== undefined && typeof byFields !== "boolean") throw new Error(`settler plan: chains[${String(k)}].byFields must be true or false`);
+      for (const key of ["byFields", "nearHomes"]) {
+        const value = read(entry, key);
+        if (value !== undefined && typeof value !== "boolean") throw new Error(`settler plan: chains[${String(k)}].${key} must be true or false`);
+      }
       for (const key of ["atResidents", "residentsEach", "most"]) {
         const value = read(entry, key);
         if (typeof value !== "number" || !Number.isInteger(value) || value < 1) throw new Error(`settler plan: chains[${String(k)}].${key} must be a whole number from 1`);

@@ -756,27 +756,42 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
 
   /**
    * A building too large for the civic strip: beside any path of the town or of the road to it,
-   * off the ground kept for streets and lots, as near the middle of the town as it fits.
+   * off the ground kept for streets and lots, as near the middle of the town as it fits. With
+   * `nearHomes` the place comes first that has most homes without its service within half a round.
    */
-  function beside(view: SimView, kind: number, id: string): Wish {
+  function beside(view: SimView, kind: number, id: string, town: Town | null = null): Wish {
     if (site === null) return NOTHING;
     const def = kindDef(kind);
     const { width, height, layers } = view.grid;
     const keep = reserved();
     const [c0] = civicSpan(site, plan.streets.civicColumns);
-    const places: { x: number; y: number; far: number }[] = [];
+    const b = view.buildings;
+    // A home counts when its tier or the next asks for the service, and no building of this kind that stands already has it within its round.
+    const reach = (def.patrol?.stepBudget ?? 0) >> 1;
+    const steps = (slot: number, x: number, y: number): number => Math.abs((b.x[slot] as number) - x) + Math.abs((b.y[slot] as number) - y);
+    const peers = town?.slots.get(kind) ?? [];
+    const lacking = town === null || def.service < 0 ? [] : (town.slots.get(kinds.house) ?? []).filter((slot) => {
+      if ((b.residents[slot] as number) === 0 || peers.some((peer) => steps(slot, b.x[peer] as number, b.y[peer] as number) <= reach)) return false;
+      const house = view.house(slot);
+      return [...(house?.needs ?? []), ...(house?.nextNeeds ?? [])].some((line) => line.service === def.service && !line.met);
+    });
+    const homes = (x: number, y: number): number => lacking.filter((slot) => steps(slot, x, y) <= reach).length;
+    const places: { x: number; y: number; far: number; homes: number }[] = [];
     for (let y = 1; y + def.h < height; y++) {
       for (let x = 1; x + def.w < width; x++) {
         const rect: Rect = { x0: x, y0: y, x1: x + def.w - 1, y1: y + def.h - 1 };
         let touches = false;
         for (let k = 0; k < def.w && !touches; k++) touches = layers.road[(y - 1) * width + x + k] !== 0 || layers.road[(y + def.h) * width + x + k] !== 0;
         for (let k = 0; k < def.h && !touches; k++) touches = layers.road[(y + k) * width + x - 1] !== 0 || layers.road[(y + k) * width + x + def.w] !== 0;
-        if (touches && !keep.some((strip) => overlaps(strip, rect))) places.push({ x, y, far: Math.max(Math.abs(x - c0), Math.abs(y - site.row)) });
+        if (touches && !keep.some((strip) => overlaps(strip, rect))) places.push({ x, y, far: Math.max(Math.abs(x - c0), Math.abs(y - site.row)), homes: homes(x, y) });
       }
     }
-    places.sort((p, q) => p.far - q.far || p.y - q.y || p.x - q.x);
+    // One that would reach nobody only takes hands from the others.
+    if (town !== null && def.service >= 0 && !places.some((place) => place.homes > 0)) return NOTHING;
+    places.sort((p, q) => q.homes - p.homes || p.far - q.far || p.y - q.y || p.x - q.x);
     let reason = "settler.noPlace";
-    for (const { x, y } of places) {
+    for (const { x, y, homes: served } of places) {
+      if (town !== null && def.service >= 0 && served === 0) break;
       const answer = noted(view.canPlaceBuilding(id, x, y), id, x, y);
       if (answer === null) return order({ kind: "placeBuilding", building: id, x, y });
       reason = answer;
@@ -910,7 +925,7 @@ export function createSettler(content: ContentDb, mission: MissionSpec, plan: Se
     if (def.service >= 0 && def.service === content.townRisk?.wear.service) return beside(view, entry.kind, entry.building);
     const wish = civic(view, entry.kind, entry.building, false, town, false, onDebt(view, entry.building));
     // The civic strip fills up; then any other place beside a path will do.
-    return wish.want && wish.command === null && wish.blocked !== "settler.reserve" ? beside(view, entry.kind, entry.building) : wish;
+    return wish.want && wish.command === null && wish.blocked !== "settler.reserve" ? beside(view, entry.kind, entry.building, entry.nearHomes === true ? town : null) : wish;
   }
 
   /** Houses of the town with what they get now: the lots the best tier is wanted on come first. */

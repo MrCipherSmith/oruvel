@@ -57,6 +57,7 @@ describe("the plan of a town that makes things", () => {
     const line = plan.chains?.[0];
     expect(() => parsePlan({ ...plan, chains: [{ ...line, residentsEach: 0 }] })).toThrow(/chains/);
     expect(() => parsePlan({ ...plan, chains: "all" })).toThrow(/chains/);
+    expect(() => parsePlan({ ...plan, chains: [{ ...line, nearHomes: "yes" }] })).toThrow(/nearHomes/);
     expect(() => parsePlan({ ...plan, sectors: { ...plan.sectors, whenShort: undefined } })).toThrow(/sectors\.whenShort/);
     expect(() => parsePlan({ ...plan, plots: { ...plan.plots, shapes: [[4]] } })).toThrow(/plots\.shapes/);
     expect(() => parsePlan({ ...plan, plots: { ...plan.plots, leastWater: 1001 } })).toThrow(/plots\.leastWater/);
