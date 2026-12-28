@@ -101,10 +101,10 @@ export async function walkMessages({ page, at, fail, shoot, pause, waitFor, gran
   await sleep((cardSeconds + 1) * 1000);
   if ((await count(cardOf(topic))) !== 1) fail("the card went although the focus is in it");
   await apart("1280 x 800");
-  await pressInPage("dock-category-water_food");
+  await pressInPage("dock-category-stores_trade");
   await sleep(500);
   await apart("1280 x 800, a tray open", ["build-tray"]);
-  await pressInPage("dock-category-water_food");
+  await pressInPage("dock-category-stores_trade");
   for (const [mark, size] of OTHERS) {
     await page.setViewportSize(size);
     await focus();
@@ -164,6 +164,8 @@ export async function walkMessages({ page, at, fail, shoot, pause, waitFor, gran
 
   // ---- The houses go: nothing is open, and the bell says nothing of a trouble. ----
   // Each press waits until the tool has the house in its light, and then until the house is gone: a busy machine is slow in both.
+  // The panel of what the journal showed would lie over the last houses.
+  if ((await count(id("inspector-close"))) > 0) await page.locator(id("inspector-close")).click({ timeout: 15_000 });
   await page.locator(id("dock-demolish")).click({ timeout: 15_000 });
   for (let i = 0; i < 3; i++) {
     const p = await at({ x: house.x + 0.5 + i * 2, y: house.y + 0.5 });

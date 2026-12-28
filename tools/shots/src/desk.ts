@@ -427,11 +427,11 @@ export async function runDeskShots(args: ReadonlyMap<string, string>): Promise<s
       await clear(`${name} open`);
       await shoot(`${name}-open`);
       // The tray over the dock and the overview at once: neither lies over the other.
-      await click(id("dock-category-water_food"));
+      await click(id("dock-category-stores_trade"));
       await sleep(400);
       await clear(`${name} open with the tray`);
       await shoot(`${name}-tray`);
-      await click(id("dock-category-water_food"));
+      await click(id("dock-category-stores_trade"));
       await sleep(200);
       await click(id("overview-fold"));
       await sleep(200);

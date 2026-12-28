@@ -37,16 +37,17 @@ export function CheckGlyph() {
   );
 }
 
-// One shape per dock category (PRD 9.1), drawn for this game: a path, a hut, a drop, stacked
-// bricks, a jar, a shield, a four-point star, a flame and a stepped mound.
+// One shape per dock category (PRD 9.1), drawn for this game: a path, a hut, a drop, an ear
+// of barley, stacked bricks, a jar, a shield, a flame and a stepped mound.
+const EAR_SHAPE = "M8 .8c1.3 1.2 1.3 2.6 0 3.8-1.3-1.2-1.3-2.6 0-3.8ZM7.4 7.6C5.3 7.4 4.2 6.3 4.1 4.3c2.1.2 3.2 1.3 3.3 3.3ZM8.6 7.6c.1-2 1.2-3.1 3.3-3.3-.1 2-1.2 3.1-3.3 3.3ZM7.4 11C5.3 10.8 4.2 9.7 4.1 7.7c2.1.2 3.2 1.3 3.3 3.3ZM8.6 11c.1-2 1.2-3.1 3.3-3.3-.1 2-1.2 3.1-3.3 3.3ZM7.2 11.4h1.6v3.9H7.2Z";
 const CATEGORY_SHAPES: Readonly<Record<BuildCategoryId, string>> = {
   roads: "M6.5 1h3l3 14h-9ZM7.6 3h.8v2.5h-.8ZM7.5 7h1v3h-1ZM7.4 11.5h1.2V14H7.4Z",
   homes: "M8 1.5 15 8h-2v6.5H9.5V10h-3v4.5H3V8H1Z",
   water_food: "M8 1.5c2.5 3.3 4.5 5.8 4.5 8.3a4.5 4.5 0 0 1-9 0c0-2.5 2-5 4.5-8.3Z",
+  fields: EAR_SHAPE,
   materials_workshops: "M1 10h6v4.5H1ZM9 10h6v4.5H9ZM5 3.5h6V8H5Z",
   stores_trade: "M5 1.5h6v2l2 3v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-6l2-3Z",
   care: "M8 1 14 3.5v4c0 3.5-2.5 6-6 7.5-3.5-1.5-6-4-6-7.5v-4Z",
-  mind: "M8 1 10 6l5 2-5 2-2 5-2-5-5-2 5-2Z",
   worship: "M8 1c1 3 4 4.5 4 8.5a4 4 0 0 1-8 0c0-1.8.8-3 1.8-4 .2 1.5.9 2.2 1.6 2.4C7.2 6 7 3.5 8 1Z",
   works: "M1 14.5V11h3V7.5h3V4h2v3.5h3V11h3v3.5Z",
 };
@@ -81,7 +82,7 @@ export function RingsGlyph() {
 export function EarGlyph() {
   return (
     <svg class={plate.glyph} viewBox="0 0 16 16" aria-hidden="true" data-glyph="ear">
-      <path d="M8 .8c1.3 1.2 1.3 2.6 0 3.8-1.3-1.2-1.3-2.6 0-3.8ZM7.4 7.6C5.3 7.4 4.2 6.3 4.1 4.3c2.1.2 3.2 1.3 3.3 3.3ZM8.6 7.6c.1-2 1.2-3.1 3.3-3.3-.1 2-1.2 3.1-3.3 3.3ZM7.4 11C5.3 10.8 4.2 9.7 4.1 7.7c2.1.2 3.2 1.3 3.3 3.3ZM8.6 11c.1-2 1.2-3.1 3.3-3.3-.1 2-1.2 3.1-3.3 3.3ZM7.2 11.4h1.6v3.9H7.2Z" />
+      <path d={EAR_SHAPE} />
     </svg>
   );
 }

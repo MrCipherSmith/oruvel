@@ -360,14 +360,14 @@ export async function runPlayShots(args: ReadonlyMap<string, string>): Promise<b
       await shoot("play-building");
     });
     await expectPlaced("four more house lots", (now) => kinds(now, "house_lot") === ALL_HOUSES);
-    await choose("water_food", "flood_plot");
+    await choose("fields", "flood_plot");
     await drag({ x: 41, y: 7 }, { x: 44, y: 10 });
     await expectPlaced("flood plot", (now) => kinds(now, "flood_plot") === 1);
 
     // The last placement can be taken back with the keyboard, and drawn again.
     await page.keyboard.press("Control+KeyZ");
     if (!(await waitFor("the undo", (now) => kinds(now, "flood_plot") === 0))) throw new Error("the undo did not work");
-    await choose("water_food", "flood_plot");
+    await choose("fields", "flood_plot");
     await drag({ x: 41, y: 7 }, { x: 44, y: 10 });
     await expectPlaced("flood plot again", (now) => kinds(now, "flood_plot") === 1);
 

@@ -263,7 +263,7 @@ export async function runKeysWalk(args: ReadonlyMap<string, string>): Promise<st
       };
       await panel("herald-bell", "herald-log");
       await panel("town-treasury", "council");
-      await panel("dock-category-water_food", "build-tray");
+      await panel("dock-category-stores_trade", "build-tray");
       await panel("book-button", "ref-book", { modal: true });
       await panel("menu-button", "game-menu", {
         modal: true,
@@ -313,7 +313,7 @@ export async function runKeysWalk(args: ReadonlyMap<string, string>): Promise<st
         if ((await v.focused()) !== null) fail(`after ${name} the focus is not on the map again`);
       }
       // One Escape, one thing: the tool first, then the tray it came from.
-      await v.goTo("dock-category-water_food");
+      await v.goTo("dock-category-stores_trade");
       await v.key("Enter", 400);
       await v.key("Enter", 400);
       const held = await v.there("hand-chip");
@@ -463,7 +463,7 @@ export async function runKeysWalk(args: ReadonlyMap<string, string>): Promise<st
           return true;
         };
         await judge("town");
-        for (const [name, stop] of [["dock-category-water_food", "tray"], ["town-treasury", "council"], ["herald-bell", "log"], ["book-button", "book"]] as const) {
+        for (const [name, stop] of [["dock-category-stores_trade", "tray"], ["town-treasury", "council"], ["herald-bell", "log"], ["book-button", "book"]] as const) {
           if (!(await press(name))) continue;
           await judge(stop);
           await v.key("Escape", 400);
@@ -600,7 +600,7 @@ export async function runKeysWalk(args: ReadonlyMap<string, string>): Promise<st
           if (touch) await v.page.touchscreen.tap(built.x, built.y);
           await judge("undo");
           if (!touch) {
-            await press("dock-category-water_food");
+            await press("dock-category-stores_trade");
             await judge("undo-tray");
           }
         }

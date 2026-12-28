@@ -47,11 +47,13 @@ const FREE = { x0: 60, y0: 130, x1: WIDTH - 60, y1: HEIGHT - 150 };
 /** The town of play.ts: the road's corner and end, the lots south of the road, the well that reaches them. */
 const ROAD_ROW = 8;
 const ROAD_END = { x: 45, y: ROAD_ROW };
-const TOWN_VIEW: readonly Point[] = [{ x: 44, y: 5 }, { x: 59, y: 12 }];
+const TOWN_VIEW: readonly Point[] = [{ x: 44, y: 5 }, { x: 59, y: 15 }];
 const LOTS = { from: { x: 52, y: 9 }, to: { x: 57, y: 10 }, houses: 3 };
 const WELL = { x: 52, y: 5 };
-/** Places for a granary with at least one free row between it and the road, tried in turn. */
-const OFF_ROAD: readonly Point[] = [{ x: 60, y: 10 }, { x: 60, y: 11 }, { x: 46, y: 11 }, { x: 50, y: 12 }, { x: 62, y: 3 }];
+/** Places for a granary so near the road that it brings its path along (D_no_traps_in_building), tried in turn. */
+const PATH_OFF_ROAD: readonly Point[] = [48, 46, 52, 54, 56, 58, 60].flatMap((x) => [{ x, y: 12 }, { x, y: 11 }]);
+/** Places for a granary farther from the road than the path it brings along (D_no_traps_in_building), tried in turn. */
+const OFF_ROAD: readonly Point[] = [{ x: 48, y: 14 }, { x: 46, y: 14 }, { x: 50, y: 14 }, { x: 44, y: 14 }, { x: 60, y: 14 }];
 
 interface Point { readonly x: number; readonly y: number }
 
@@ -281,7 +283,7 @@ async function runIn(language: "ru" | "en", args: ReadonlyMap<string, string>, r
 
     // ---- The same marks where the town belongs, by the edge of the plain: each tool's own ground. ----
     await bringIntoView(...TOWN_VIEW);
-    for (const [category, tool, picture] of [["water_food", "well", "first-marks-well"], ["homes", "house_lot", "first-marks-lot"], ["water_food", "flood_plot", "first-marks-plot"]] as const) {
+    for (const [category, tool, picture] of [["water_food", "well", "first-marks-well"], ["homes", "house_lot", "first-marks-lot"], ["fields", "flood_plot", "first-marks-plot"]] as const) {
       await choose(category, tool);
       await page.mouse.move(WIDTH - 30, HEIGHT / 2);
       await sleep(500);
@@ -339,6 +341,17 @@ async function runIn(language: "ru" | "en", args: ReadonlyMap<string, string>, r
     await choose("stores_trade", "granary");
     await hover({ x: 50, y: ROAD_ROW + 1 });
     if ((await attribute(hint, "verdict")) !== "allowed") fail(`a granary right by the road reads "${String(await attribute(hint, "verdict"))}": ${await textOf(hint)}`);
+    // Nearer it settles right by the road; with two or three free rows between, the price holds the path that comes along.
+    let withPath = "";
+    for (const place of PATH_OFF_ROAD) {
+      await hover(place);
+      if ((await attribute(hint, "verdict")) !== "allowed" || (await count(`${hint} [data-value="note"]`)) !== 1) continue;
+      withPath = (await textOf(hint)).replace(/\s+/g, " ");
+      console.log(`  a granary held at ${String(place.x)},${String(place.y)} brings its path: "${withPath}"`);
+      await shoot("first-own-path");
+      break;
+    }
+    if (withPath === "") fail(`a granary a few tiles off the road brings no path; the last hint was "${await textOf(hint)}"`);
     let offRoad: Point | null = null;
     for (const place of OFF_ROAD) {
       await hover(place);
@@ -366,7 +379,7 @@ async function runIn(language: "ru" | "en", args: ReadonlyMap<string, string>, r
     if ((await attribute(hint, "reason")) !== "ui.refuse.tooFarFromRoad" || !/\d/.test(tooFar)) fail(`D-10: a lot far from the road reads "${tooFar}"`);
     await shoot("first-too-far");
     await putDown();
-    await choose("water_food", "flood_plot");
+    await choose("fields", "flood_plot");
     await drag({ x: 53, y: 3 }, { x: 55, y: 5 }, async () => {
       await sleep(500);
       const ground = await textOf(hint);

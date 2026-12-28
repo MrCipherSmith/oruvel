@@ -87,18 +87,19 @@ export async function runTabletWalk(): Promise<string[]> {
     if (size.height > size.width ? pause < 0.8 : pause > 0.2) fail(`the pause stands at ${String(Math.round(pause * 100))} % of the height`);
     await judge();
     stop = "tray";
-    await tap(id("dock-category-water_food"));
+    await tap(id("dock-category-stores_trade"));
     await judge();
     stop = "draft";
-    await tap(id("build-card-well"));
+    // The well is the one thing of its category: the press gives it at once.
+    await tap(id("dock-category-water_food"));
     await page.touchscreen.tap(Math.round(size.width * 0.6), Math.round(size.height * 0.45));
     await sleep(600);
     if (!(await ask<boolean>(`document.querySelector('${id("draft-bar")}') !== null`))) fail("a tap with the well in hand leaves no draft");
     await judge();
     stop = "panel";
     await tap(id("draft-discard"));
-    await tap(id("dock-category-water_food"));
-    if (await ask<boolean>(`document.querySelector('${id("build-tray")}') !== null`)) await tap(id("dock-category-water_food"));
+    await tap(id("dock-category-stores_trade"));
+    if (await ask<boolean>(`document.querySelector('${id("build-tray")}') !== null`)) await tap(id("dock-category-stores_trade"));
     // Somewhere in the middle of the town there is a building; bare ground has a panel without actions.
     const building = `document.querySelector('${id("inspector")} [data-testid^="inspector-action-"]') !== null`;
     for (const [dx, dy] of [[0, -40], [40, -110], [-60, -100], [-130, 40], [40, 80], [90, -30], [-190, -10], [-20, -150]] as const) {

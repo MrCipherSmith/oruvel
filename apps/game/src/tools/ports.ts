@@ -117,6 +117,12 @@ export interface ToolWorld {
    * it stands there (no road beside a building that needs one), or null. A text key.
    */
   warnBuilding(id: string, x: number, y: number, turn?: number): ReasonCode | null;
+  /**
+   * The shortest path that would join a building on this rectangle to a road, from the building
+   * to the road, in at most `most` new tiles; null when there is none. A shell without it leaves
+   * the warning.
+   */
+  pathToRoad?(rect: TileRect, most: number): { readonly road: string; readonly tiles: readonly Tile[] } | null;
   /** The heading a building on this rectangle is shown with while the player has chosen none: 0 to 3 quarter turns. */
   facing(rect: TileRect): number;
   /** Null when a drawn plot may cover the rectangle, else the reason. */
@@ -151,7 +157,7 @@ export interface Placement {
   readonly nameKey: string;
   /** The pieces that were accepted: one rectangle per building, the tiles of a road as its path. */
   readonly pieces: readonly TileRect[];
-  /** A road's path as x,y pairs; empty otherwise. */
+  /** A road's path as x,y pairs, or that of the path a building brought along; empty otherwise. */
   readonly path: readonly number[];
 }
 
@@ -205,6 +211,8 @@ export interface ToolPreview {
   /** A valid preview only: what is placed would not work as it stands, and why (a text key). */
   readonly warning?: ReasonCode;
   readonly warningParams?: TextParams;
+  /** One building only: the path it brings along to a road near by, from the building on; its price is in `cost`. */
+  readonly ownPath?: { readonly road: string; readonly tiles: readonly Tile[]; readonly cost: number };
   /** Demolish only: what would go. */
   readonly demolish?: DemolishCount;
 }

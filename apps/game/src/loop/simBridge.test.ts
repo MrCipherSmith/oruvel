@@ -192,7 +192,7 @@ describe("bridge build list (UI-S2)", () => {
     const { last } = setup();
     const build = last().build;
     expect(build?.categories.map((category) => category.id)).toEqual([
-      "roads", "homes", "water_food", "materials_workshops", "stores_trade", "care", "mind", "worship", "works",
+      "roads", "homes", "water_food", "fields", "materials_workshops", "stores_trade", "care", "worship", "works",
     ]);
     expect(ids(last(), "roads")).toEqual(mission.allowedRoads.map((index) => content.roads[index]?.id));
     const listed = build?.categories.flatMap((category) => category.entries).filter((entry) => entry.choice.kind === "building").map((entry) => entry.choice.id).sort();

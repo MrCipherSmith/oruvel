@@ -575,15 +575,39 @@ describe("what the first-time player found (docs/playtest/browser-round-1/first-
   const catalogues: readonly Readonly<Record<string, string>>[] = [ru, en];
   const granaryCost = content.buildings.find((kind) => kind.id === "granary")?.cost;
 
-  it("D-1: a granary away from a road shows its price AND a warning with the remedy; beside a road only the price", () => {
-    const { bridge, controller, sample, sim, drag } = setup();
+  it("D-1: a granary beside a road shows only the price; one a few tiles off brings the missing path along, at one price, and one undo takes both back (D_no_traps_in_building)", () => {
+    const { bridge, controller, sample, sim, drag, preview, road } = setup();
+    const roadCost = content.roads[0]?.cost ?? 0;
     bridge.chooseTool?.({ kind: "road", id: "road_dirt" });
     drag(1, 4, 10, 4);
     bridge.chooseTool?.({ kind: "building", id: "granary" });
     controller.hover({ x: 3, y: 5 }, PLAIN);
     bridge.sampleNow();
     expect(sample().hint).toEqual({ x: 640, y: 360, reasonKey: null, cost: granaryCost });
-    // One free row between the granary and the road: the old preview showed the price alone.
+    // One free row between the granary and the road.
+    controller.hover({ x: 3, y: 0 }, PLAIN);
+    bridge.sampleNow();
+    expect(preview()?.ownPath).toEqual({ road: "road_dirt", tiles: [{ x: 3, y: 3 }], cost: roadCost });
+    expect(sample().hint).toEqual({
+      x: 640, y: 360, reasonKey: null, cost: (granaryCost ?? 0) + roadCost,
+      noteKey: "ui.hint.ownPath", noteParams: { path: { key: "ui.hint.ownPath.tiles", count: 1 }, rings: { key: "ui.status.rings", count: roadCost } },
+    });
+    const before = Array.from(sim.view.grid.layers.road);
+    controller.press({ x: 3, y: 0 }, PLAIN);
+    controller.release({ x: 3, y: 0 }, PLAIN);
+    const slot = sim.view.buildings.slotOf(sim.view.grid.layers.occupant[3] ?? -1);
+    expect(road(3, 3)).not.toBe(0);
+    expect(sim.view.buildings.hasRoadAccess(slot)).toBe(true);
+    expect(sim.view.buildings.report(slot)).not.toBe("report.noRoad");
+    expect(sample().refusal).toBeNull();
+    bridge.undoLast?.();
+    expect(sim.view.grid.layers.occupant[3]).toBe(-1);
+    expect(Array.from(sim.view.grid.layers.road)).toEqual(before);
+  });
+
+  it("where no short path reaches a road the granary shows its price AND the warning with the remedy, and may still be placed (PRD FR-ROAD-03)", () => {
+    const { bridge, controller, sample, sim } = setup();
+    bridge.chooseTool?.({ kind: "building", id: "granary" });
     controller.hover({ x: 3, y: 0 }, PLAIN);
     bridge.sampleNow();
     expect(sim.view.canPlaceBuilding("granary", 3, 0)).toBeNull();
@@ -592,12 +616,29 @@ describe("what the first-time player found (docs/playtest/browser-round-1/first-
       warningKey: "warn.building.noRoadBeside", warningParams: { building: { key: "building.granary.name" } },
     });
     for (const catalogue of catalogues) expect(catalogue["warn.building.noRoadBeside"]).toContain("{building}");
-    // It may still be placed (PRD FR-ROAD-03), and then says "no road" itself.
     controller.press({ x: 3, y: 0 }, PLAIN);
     controller.release({ x: 3, y: 0 }, PLAIN);
     const slot = sim.view.buildings.slotOf(sim.view.grid.layers.occupant[3] ?? -1);
     expect(sim.view.buildings.report(slot)).toBe("report.noRoad");
     expect(sample().refusal).toBeNull();
+  });
+
+  it("the path goes round what stands in its way, never through it, and no farther than the tunable says", () => {
+    const { sim, bridge, drag } = setup();
+    bridge.chooseTool?.({ kind: "road", id: "road_dirt" });
+    drag(0, 6, 10, 6);
+    const world = createSimToolWorld(sim.view, content);
+    const house = { x: 4, y: 2, w: 1, h: 1 };
+    expect(world.pathToRoad?.(house, 4)?.tiles).toEqual([{ x: 4, y: 3 }, { x: 4, y: 4 }, { x: 4, y: 5 }]);
+    expect(world.pathToRoad?.(house, 2)).toBeNull();
+    // A well on the straight way: one step aside, and one more tile.
+    bridge.chooseTool?.({ kind: "building", id: "well" });
+    drag(4, 4, 4, 4);
+    if (sim.view.grid.layers.occupant[4 * sim.view.grid.width + 4] !== -1) {
+      const round = world.pathToRoad?.(house, 6)?.tiles ?? [];
+      expect(round.some(({ x, y }) => x === 4 && y === 4)).toBe(false);
+      expect(round.length).toBeGreaterThan(3);
+    }
   });
 
   it("D-10: 'too far from a road' says how near is near enough for this kind, in both languages", () => {

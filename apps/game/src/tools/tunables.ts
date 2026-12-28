@@ -10,6 +10,8 @@ export interface ToolTunables {
    * lives these ticks again in one frame when it is.
    */
   readonly undoClearingTicks: number;
+  /** The longest path, in new tiles, that a building placed off the road brings along to work (D_no_traps_in_building). */
+  readonly ownPathTiles: number;
 }
 
 export const TOOL_TUNABLES: ToolTunables = {
@@ -25,6 +27,10 @@ export const TOOL_TUNABLES: ToolTunables = {
   // at all for the usual "oh no" within two seconds. The copy of the town kept for it takes
   // 0.1 ms at the clearing. Provisional.
   undoClearingTicks: 800,
+  // The traps seen in play were one and two tiles wide: a stall set beside a street and not at it.
+  // Four covers those with room for a bend round a neighbour, and costs less than a stall; what
+  // lies farther off is a street of its own, which the player should draw. Provisional.
+  ownPathTiles: 4,
 };
 
 /**

@@ -36,14 +36,15 @@ const FREE = { x0: 380, y0: 150, x1: WIDTH - 60, y1: HEIGHT - 170 };
 const WAIT_MS = 6 * 60_000;
 
 // The town of play.ts: the road from the entry to the plain, lots south of it, and a granary
-// with a free row between it and the road. Without a well and with a granary off the road it
+// farther from the road than the path it would bring along. Without a well and with a granary off the road it
 // has three things to tell within a game month: the first family, the houses without water
 // and food, the granary without a road.
 const ROAD_ROW = 8;
 const ROAD_END = { x: 45, y: ROAD_ROW };
-const TOWN_VIEW: readonly Point[] = [{ x: 46, y: 5 }, { x: 60, y: 12 }];
+const TOWN_VIEW: readonly Point[] = [{ x: 46, y: 5 }, { x: 60, y: 15 }];
 const LOTS = { from: { x: 52, y: 9 }, to: { x: 57, y: 10 }, houses: 3 };
-const OFF_ROAD: readonly Point[] = [{ x: 60, y: 10 }, { x: 60, y: 11 }, { x: 46, y: 11 }, { x: 50, y: 12 }, { x: 62, y: 3 }];
+// Farther from the road than the path a building brings along (D_no_traps_in_building).
+const OFF_ROAD: readonly Point[] = [{ x: 48, y: 14 }, { x: 46, y: 14 }, { x: 50, y: 14 }, { x: 44, y: 14 }, { x: 60, y: 14 }];
 
 interface Point { readonly x: number; readonly y: number }
 interface Box { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }
@@ -202,7 +203,7 @@ export async function runHandsFreeShots(args: ReadonlyMap<string, string>): Prom
     await settle();
     if ((await facts()).pose.zoomStep !== start.pose.zoomStep + 1) fail("a notch of the wheel did not zoom one step out with nothing in hand");
     await bringIntoView(entry, corner, ROAD_END);
-    await click(id("dock-category-water_food"));
+    await click(id("dock-category-stores_trade"));
     if ((await count(id("build-tray"))) !== 1) fail("a press on a category did not open its tray");
     // Roads have one kind: the press takes it in hand, and no tray opens (D_one_press_tools).
     await click(id("dock-category-roads"));
@@ -334,18 +335,18 @@ export async function runHandsFreeShots(args: ReadonlyMap<string, string>): Prom
     }
     console.log(`  one level at a time: a road given up twice with the tool kept; the tool put away${panelStays ? ", then the panel closed" : " (taking the tool had closed the panel)"}`);
     // A tray alone is one level; the lit category leads back to its tray, or puts the only thing it has away.
-    await click(id("dock-category-water_food"));
+    await click(id("dock-category-stores_trade"));
     await rightClick();
     if ((await count(id("build-tray"))) !== 0) fail("a right click did not close the open tray");
     await choose("roads", "road_dirt");
     await click(id("dock-category-roads"));
     await sleep(200);
     if ((await facts()).tool !== "inspect" || (await count(id("build-tray"))) !== 0) fail("a press on the lit roads did not put the road away, or opened a tray");
-    await choose("water_food", "well");
-    await click(id("dock-category-water_food"));
+    await choose("stores_trade", "food_stall");
+    await click(id("dock-category-stores_trade"));
     await sleep(200);
     if ((await facts()).tool !== "inspect" || (await count(id("build-tray"))) !== 1) fail("a press on the lit category did not lead back to its tray");
-    await click(id("dock-category-water_food"));
+    await click(id("dock-category-stores_trade"));
     if ((await count(id("hand-bar"))) !== 0) fail("the bar above the dock stayed after the tool was put away");
 
     // ---- The setting for what scrolling does. ----

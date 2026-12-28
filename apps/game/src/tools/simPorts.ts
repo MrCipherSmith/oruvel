@@ -65,6 +65,9 @@ const MARKS_SCREEN_MARGIN = 0.1;
 const FUNDS_SHORT: ReasonCode = "reject.funds.short";
 const ROAD_THERE: ReasonCode = "reject.road.nothingToDo";
 
+/** The four sides of a tile. */
+const NEIGHBOURS = [[0, -1], [1, 0], [0, 1], [-1, 0]] as const;
+
 /** A reason in words: the key to show and what fills its gaps. */
 export interface Explained {
   readonly key: ReasonCode;
@@ -143,6 +146,39 @@ export function createSimToolWorld(view: SimView, content: ContentDb): ToolWorld
     },
     checkBuilding: (id, x, y, turn) => ground(view.canPlaceBuilding(id, x, y, turn)),
     warnBuilding: (id, x, y, turn) => view.placementWarning(id, x, y, turn),
+    pathToRoad(rect, most) {
+      const road = content.roads.find((kind) => kind.bridge === null && kind.paving === null);
+      if (road === undefined) return null;
+      const covered = (x: number, y: number): boolean => x >= rect.x && x < rect.x + rect.w && y >= rect.y && y < rect.y + rect.h;
+      const joins = (from: Tile, to: Tile): boolean => {
+        const reason = ground(view.canPlaceRoad(road.id, [from.x, from.y, to.x, to.y]).reason);
+        return reason === null || reason === ROAD_THERE;
+      };
+      // Breadth first from the sides of the footprint, in a fixed order: the shortest path, and the same one every time.
+      let edge: { readonly at: Tile; readonly path: readonly Tile[] }[] = [];
+      const seen = new Set<number>();
+      const reach = (x: number, y: number, from: { readonly at: Tile; readonly path: readonly Tile[] } | null, into: typeof edge): void => {
+        if (!inside(x, y) || covered(x, y) || seen.has(y * grid.width + x) || ground(view.canPlaceRoad(road.id, [x, y]).reason) !== null) return;
+        const at = { x, y };
+        if (from !== null && !joins(from.at, at)) return;
+        seen.add(y * grid.width + x);
+        into.push({ at, path: [...(from?.path ?? []), at] });
+      };
+      for (let x = rect.x; x < rect.x + rect.w; x++) for (const y of [rect.y - 1, rect.y + rect.h]) reach(x, y, null, edge);
+      for (let y = rect.y; y < rect.y + rect.h; y++) for (const x of [rect.x - 1, rect.x + rect.w]) reach(x, y, null, edge);
+      for (let length = 1; length <= most && edge.length > 0; length++) {
+        const next: typeof edge = [];
+        for (const { at, path } of edge) {
+          for (const [dx, dy] of NEIGHBOURS) {
+            const to = { x: at.x + dx, y: at.y + dy };
+            if (inside(to.x, to.y) && !covered(to.x, to.y) && (grid.layers.road[to.y * grid.width + to.x] ?? 0) !== 0 && joins(at, to)) return { road: road.id, tiles: path };
+          }
+        }
+        for (const from of edge) for (const [dx, dy] of NEIGHBOURS) reach(from.at.x + dx, from.at.y + dy, from, next);
+        edge = next;
+      }
+      return null;
+    },
     // The renderer's own answer, so that the first press goes on from what is seen.
     facing: ({ x, y, w, h }) => buildingFacing(grid, x, y, w, h),
     checkPlot: (id, rect) => ground(view.canPlacePlot(id, rect.x, rect.y, rect.x + rect.w - 1, rect.y + rect.h - 1).reason),
@@ -196,7 +232,11 @@ export function createSimToolCommands(): ToolCommands {
     placeLots: (building, _lots, area) => [{ kind: "placeLots", building, ...corners(area) }],
     placePlot: (building, rect) => ({ kind: "placePlot", building, ...corners(rect) }),
     demolish: (rect, monument) => ({ kind: "demolishArea", ...corners(rect), ...(monument === true ? { monument } : {}) }),
-    undo: () => [{ kind: "undoLastPlacement" }],
+    // The path a building brought along was laid by a command of its own: it is cleared tile by tile, and new tiles pay all of their price back.
+    undo: ({ kind, path }) => [
+      { kind: "undoLastPlacement" },
+      ...(kind === "building" ? path.flatMap((x, i): Command[] => (i % 2 === 1 ? [] : [{ kind: "demolishArea", x0: x, y0: path[i + 1] ?? 0, x1: x, y1: path[i + 1] ?? 0 }])) : []),
+    ],
   };
 }
 
@@ -365,7 +405,9 @@ const choiceOf = (tool: ToolState): ToolChoice | null =>
 /** Builds the tool controller and connects it to the loop, the bridge and the view. */
 export function createSimTools(options: SimToolsOptions): SimTools {
   const { view, content, loop, bridge } = options;
-  const commands: ToolCommands = { ...createSimToolCommands(), ...options.commands };
+  const plain: ToolCommands = { ...createSimToolCommands(), ...options.commands };
+  // A building that can no longer be taken back keeps the path it came with: the core's refusal is the only answer then.
+  const commands: ToolCommands = { ...plain, undo: (placement) => (view.canUndo() === null ? plain.undo(placement) : (plain.undo(placement)?.slice(0, 1) ?? null)) };
   const canUndo = (placement: Placement): boolean => (commands.undo(placement)?.length ?? 0) > 0 && view.canUndo() === null;
   /** The tool in hand; the sink speaks before the controller exists. */
   let inHand: ToolState = { kind: "inspect", id: "" };
@@ -527,7 +569,9 @@ export function createSimTools(options: SimToolsOptions): SimTools {
       const rect = preview !== null && preview.tool === "plot" && preview.valid && plotKind(preview.id) ? preview.pieces[0] : undefined;
       const spoils = content !== undefined && preview !== null && preview.valid && preview.tool === "building" && preview.pieces[0] !== undefined ? neighbourLines(view, content, preview.id, preview.pieces[0]) : [];
       const lots = preview !== null && preview.valid && (preview.tool === "lots" || preview.tool === "building") && houseKind(preview.id) ? lotLines(preview) : [];
-      const crew = preview !== null && preview.valid && preview.tool === "building" ? crewLines(preview.id) : [];
+      const own = preview?.valid === true ? preview.ownPath : undefined;
+      const path: FloodLine[] = own === undefined ? [] : [{ key: "ui.hint.ownPath", params: { path: { key: "ui.hint.ownPath.tiles", count: own.tiles.length }, rings: { key: "ui.status.rings", count: own.cost } }, warn: false }];
+      const crew = preview !== null && preview.valid && preview.tool === "building" ? [...path, ...crewLines(preview.id)] : [];
       bridge.setHint(hintOf(preview, ghostAt, content, {
         // A loan beyond the limit (`lentWhenNone`) is told as one: what is left is counted to the town's own limit.
         purse: hasPurse ? { funds: view.funds, debtLimit: Math.max(view.funds - view.spendable(inHand.kind === "road" ? null : inHand.id), view.city().debtLimit) } : null,

@@ -6,7 +6,8 @@
 //   road       a drag lays an L-shaped path; the bend with fewer new tiles, Alt flips it.
 //   lots       a drag fills a rectangle with a grid of lots; those that fit are placed.
 //   plot       a drag draws the plot; a click places the smallest one.
-//   building   the ghost follows the pointer; a click places one.
+//   building   the ghost follows the pointer; a click places one. One that needs a road beside
+//              it and stands a few tiles off brings the missing path along, at one price.
 //   demolish   a drag clears a rectangle; it asks first when houses with residents, buildings
 //              with goods or workers, many buildings or a long stretch of road would go.
 //
@@ -281,8 +282,15 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
     const preview: ToolPreview = turn === null ? priceTag : { ...priceTag, turn };
     // Allowed, but it would stand idle: the preview says so before the rings are spent.
     const warning = preview.valid ? world.warnBuilding(tool.id, at.x, at.y, chosen) : null;
+    // A road near by: the building brings the missing path along (D_no_traps_in_building). A purse
+    // that pays for the building alone leaves the warning as it was.
+    const found = warning === null ? null : (world.pathToRoad?.(rect, tunables.ownPathTiles) ?? null);
+    const pathCost = found === null ? 0 : found.tiles.length * (world.road(found.road)?.cost ?? 0);
+    const [forBuilding, forRoad] = [world.spendable(tool.id), world.spendable(null)];
+    const ownPath = found !== null && (forRoad === null || pathCost <= forRoad) && (forBuilding === null || facts.cost + pathCost <= forBuilding) ? { ...found, cost: pathCost } : null;
     shownTile = tile;
     shownTurn = facts.turns ? (turn ?? world.facing(rect)) : 0;
+    if (ownPath !== null) return { preview: { ...preview, cost: preview.cost + pathCost, ownPath }, at };
     return { preview: warning === null ? preview : { ...preview, warning }, at };
   };
 
@@ -440,7 +448,8 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
       case "building": {
         const facts = world.building(tool.id);
         if (facts === null) return false;
-        const batch = newBatch("place", { kind: tool.kind, id: tool.id, nameKey: facts.nameKey, pieces: sent, path: [] });
+        const { ownPath } = preview;
+        const batch = newBatch("place", { kind: tool.kind, id: tool.id, nameKey: facts.nameKey, pieces: sent, path: ownPath === undefined ? [] : pathPairs(ownPath.tiles) });
         if (tool.kind === "plot") {
           const command = planned.rect === undefined ? null : commands.placePlot(tool.id, planned.rect);
           if (command === null) {
@@ -454,6 +463,8 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
           // One command per lot names its lot; one command for the whole rectangle names them all.
           lotCommands.forEach((command, index) => track(batch, command, lotCommands.length === lots.length ? (sent[index] ?? null) : null));
         } else {
+          // The path first: the building then looks at it, and is the placement the core can take back.
+          if (ownPath !== undefined) track(batch, commands.placeRoad(ownPath.road, batch.placement?.path ?? []), null);
           track(batch, commands.placeBuilding(tool.id, planned.at?.x ?? 0, planned.at?.y ?? 0, turn ?? undefined), null);
         }
         return batch.waiting > 0;

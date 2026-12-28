@@ -141,7 +141,7 @@ function setup(options: { funds?: number; withPlot?: boolean; withUndo?: boolean
     for (; answered < sent.length; answered++) results.push({ ticket: answered, rejection: refusals[answered] ?? null });
     tools.commandResults(results);
   };
-  return { tools, town, sent, out, preview, dragOver, dragAndDrop, answer };
+  return { tools, town, world, commands, sink, sent, out, preview, dragOver, dragAndDrop, answer };
 }
 
 const cells = (preview: ToolPreview | null): string =>
@@ -1024,5 +1024,30 @@ describe("choosing tools", () => {
     tools.hover(at(1, 1), PLAIN);
     tools.hover(null, PLAIN);
     expect(preview()).toBeNull();
+  });
+
+  it("a path of the building's own is paid from the same purse: without the rings for both the warning stays, and nothing but the building is sent", () => {
+    const plan = (funds: number) => {
+      const t = setup({ funds });
+      t.town.offRoad.add("3,3");
+      const world: ToolWorld = { ...t.world, pathToRoad: () => ({ road: "road_dirt", tiles: [{ x: 6, y: 4 }, { x: 7, y: 4 }] }) };
+      const previews: (ToolPreview | null)[] = [];
+      const sent: AnyCommand[] = [];
+      const tools = createToolController({ world, commands: t.commands, sink: { ...t.sink, preview: (preview) => void previews.push(preview), send: (command) => sent.push(command as AnyCommand) - 1 } });
+      tools.choose({ kind: "building", id: "granary" });
+      tools.hover({ x: 3, y: 3 }, { flipBend: false });
+      const seen = previews[previews.length - 1];
+      tools.press({ x: 3, y: 3 }, { flipBend: false });
+      tools.release({ x: 3, y: 3 }, { flipBend: false });
+      return { seen, sent };
+    };
+    const both = plan(124);
+    expect(both.seen).toMatchObject({ valid: true, cost: 124, ownPath: { cost: 4 } });
+    expect(both.seen?.warning).toBeUndefined();
+    expect(both.sent).toEqual([{ kind: "placeRoad", road: "road_dirt", path: [6, 4, 7, 4] }, { kind: "placeBuilding", building: "granary", x: 3, y: 3 }]);
+    const short = plan(123);
+    expect(short.seen).toMatchObject({ valid: true, cost: 120, warning: "warn.building.noRoadBeside" });
+    expect(short.seen?.ownPath).toBeUndefined();
+    expect(short.sent).toHaveLength(1);
   });
 });

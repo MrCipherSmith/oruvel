@@ -178,7 +178,8 @@ describe("a mark keeps its promise (D_round_3_first_player)", () => {
         expect([command.x ?? command.x0, command.y ?? command.y0], name).toEqual([ghost?.x, ghost?.y]);
       });
       expect(clicks, id).toBeGreaterThan(0);
-      expect(sent, id).toHaveLength(clicks);
+      // A building off the road brings its path along by a command of its own.
+      expect(sent.filter((command) => command.kind !== "placeRoad"), id).toHaveLength(clicks);
     }
   });
 });

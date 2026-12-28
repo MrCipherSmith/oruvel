@@ -135,7 +135,7 @@ export const TOOLS = {
   road_dirt: "roads",
   house_lot: "homes",
   well: "water_food",
-  flood_plot: "water_food",
+  flood_plot: "fields",
   granary: "stores_trade",
   food_stall: "stores_trade",
   watch_post: "care",

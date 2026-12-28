@@ -223,7 +223,7 @@ function steps(facts: GuideFacts): StepLine[] {
         },
     // With plots, but none where the flood surely comes, the step is open again and says why.
     town.plots > 0 && facts.plotsOnSureGround === 0
-      ? { id: "plot", nameKey: "guide.step.plot.name", done: false, lineKey: "guide.step.plot.high", lineParams: { count: town.plots, reach: span("tiles", facts.plotReach ?? 0) }, category: "water_food" }
+      ? { id: "plot", nameKey: "guide.step.plot.name", done: false, lineKey: "guide.step.plot.high", lineParams: { count: town.plots, reach: span("tiles", facts.plotReach ?? 0) }, category: "fields" }
       : facts.own?.otherBank != null && town.plots > 0 && facts.own.fields.have < facts.own.fields.need
         ? {
             id: "plot", nameKey: "guide.step.plot.name", done: false, category: "roads", lineKey: "guide.step.plot.otherBank",
@@ -231,13 +231,13 @@ function steps(facts: GuideFacts): StepLine[] {
           }
       : facts.own !== undefined && town.plots > 0
         ? {
-            id: "plot", nameKey: "guide.step.plot.name", done: facts.own.fields.have >= facts.own.fields.need, category: "water_food",
+            id: "plot", nameKey: "guide.step.plot.name", done: facts.own.fields.have >= facts.own.fields.need, category: "fields",
             lineKey: facts.own.tooLate === true ? "guide.step.plot.more.late" : "guide.step.plot.more",
             lineParams: { feeds: facts.own.fields.feeds, here: facts.own.fields.people, have: facts.own.fields.have, need: facts.own.fields.need, ...month, ...facts.own.fields.goal },
           }
       : facts.own !== undefined
-        ? { id: "plot", nameKey: "guide.step.plot.name", done: false, lineKey: "guide.step.plot.own", lineParams: { ...month, reach: span("tiles", facts.plotReach ?? 0), ...facts.own.fields.goal }, category: "water_food" }
-      : { id: "plot", nameKey: "guide.step.plot.name", done: town.plots > 0, lineKey: (facts.goalPeople ?? 0) > 0 ? "guide.step.plot.goal" : "guide.step.plot", lineParams: { ...month, reach: span("tiles", facts.plotReach ?? 0), ...((facts.goalPeople ?? 0) > 0 ? { people: facts.goalPeople ?? 0, fields: goalFields(facts.goalPeople ?? 0) } : {}) }, category: "water_food" },
+        ? { id: "plot", nameKey: "guide.step.plot.name", done: false, lineKey: "guide.step.plot.own", lineParams: { ...month, reach: span("tiles", facts.plotReach ?? 0), ...facts.own.fields.goal }, category: "fields" }
+      : { id: "plot", nameKey: "guide.step.plot.name", done: town.plots > 0, lineKey: (facts.goalPeople ?? 0) > 0 ? "guide.step.plot.goal" : "guide.step.plot", lineParams: { ...month, reach: span("tiles", facts.plotReach ?? 0), ...((facts.goalPeople ?? 0) > 0 ? { people: facts.goalPeople ?? 0, fields: goalFields(facts.goalPeople ?? 0) } : {}) }, category: "fields" },
     {
       id: "store", nameKey: "guide.step.store.name", done: !noGranary && !noStall, category: "stores_trade",
       // The Council's grain waits for a granary: both lines that ask for one say so.

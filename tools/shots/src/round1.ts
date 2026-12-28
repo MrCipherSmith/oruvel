@@ -204,7 +204,7 @@ export async function runRound1Shots(args: ReadonlyMap<string, string>): Promise
     const plot = await open("r1-plot");
     await pause(true);
     await settle();
-    await choose("water_food", "flood_plot");
+    await choose("fields", "flood_plot");
     await hover(plot["ghost"] ?? { x: 43, y: 40 });
     console.log(`  the hint: "${await textOf('[data-testid="pointer-hint"]')}"`);
     if ((await count('[data-testid="pointer-hint"] [data-value="warning"]')) + (await count('[data-testid="pointer-hint"] [data-value="note"]')) === 0) problems.push("the plot tool's hint says nothing about the flood");

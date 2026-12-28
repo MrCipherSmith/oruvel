@@ -206,7 +206,7 @@ export type SampleGap = "funds" | "fundsMonthlyChange" | "population" | "vacancy
 
 /** The nine dock categories, in dock order. */
 export const BUILD_CATEGORIES = [
-  "roads", "homes", "water_food", "materials_workshops", "stores_trade", "care", "mind", "worship", "works",
+  "roads", "homes", "water_food", "fields", "materials_workshops", "stores_trade", "care", "worship", "works",
 ] as const;
 export type BuildCategoryId = (typeof BUILD_CATEGORIES)[number];
 

@@ -491,13 +491,16 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
 
     // ---- A card is taken: the tray folds at once, and the bar above the dock names the tool. ----
     stop = "tray";
-    await tap(id("dock-category-water_food"));
+    await tap(id("dock-category-stores_trade"));
     await reachable(["tray", ...row]);
     await shoot();
     stop = "in hand";
-    await tap(id("build-card-well"));
+    await tap(id("build-card-food_stall"));
     if ((await count(id("build-tray"))) !== 0) fail("the tray stayed open after a card was taken by touch");
-    if ((await facts()).tool === "inspect") fail("the well's card was tapped and no tool is in hand");
+    if ((await facts()).tool === "inspect") fail("the stall's card was tapped and no tool is in hand");
+    // The well is the one thing of its category: the press gives it at once.
+    await tap(id("dock-category-water_food"));
+    if ((await count(`${id("hand-chip")}[data-id="well"]`)) !== 1) fail("a tap on the water put no well in hand");
     await reachable(["hand bar", "in hand", "in hand: put away", ...bar, ...row]);
     await apart(["hand bar", ...bar, ...row]);
     if ((await call<string>(`${one(id("dock-category-water_food"))}?.getAttribute("data-selected") ?? ""`)) !== "yes") fail("the category of the tool in hand is not lit in the dock");
@@ -518,19 +521,23 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
     stop = "refusal";
     await refusalAboveDock([...bar, ...row]);
 
-    // ---- A press on the lit category leads back to its tray; the next press closes the tray. ----
+    // ---- A press on the lit category puts its one thing away; one with more things leads back to its tray, and the next press closes that. ----
     stop = "put away";
     await tap(id("dock-category-water_food"));
     if ((await facts()).tool !== "inspect") fail(`a tap on the lit category did not put the tool away ("${(await facts()).tool}")`);
+    if ((await count(id("build-tray"))) !== 0) fail("a tray opened for a category with one thing to build");
+    await tap(id("dock-category-stores_trade"));
+    await tap(id("build-card-food_stall"));
+    await tap(id("dock-category-stores_trade"));
     if ((await count(id("build-tray"))) !== 1) fail("a tap on the lit category did not lead back to its tray");
-    await tap(id("dock-category-water_food"));
+    await tap(id("dock-category-stores_trade"));
     if ((await count(id("build-tray"))) !== 0) fail("the second tap on the category did not close its tray");
     if ((await count(id("hand-bar"))) !== 0) fail("the bar above the dock stayed after the tool was put away");
     // With a mouse the tray folds as well (D_hands_free_and_folding_notices), and the bar names the tool in its
     // compact form: the name and the price in one line, without the words on tapping.
     await page.mouse.move(middle.x, middle.y);
-    await page.locator(id("dock-category-water_food")).click({ timeout: 15_000 });
-    await page.locator(id("build-card-well")).click({ timeout: 15_000 });
+    await page.locator(id("dock-category-stores_trade")).click({ timeout: 15_000 });
+    await page.locator(id("build-card-food_stall")).click({ timeout: 15_000 });
     await sleep(300);
     if ((await count(id("build-tray"))) !== 0) fail("the tray stayed open after a card was taken with the mouse");
     if ((await call<string>(`${one(id("hand-chip"))}?.getAttribute("data-form") ?? ""`)) !== "compact") fail("a mouse player is not shown the compact \"in hand\" bar");
@@ -683,7 +690,7 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
 
     // ---- A tray of the dock: over the dock, the row of controls over it. ----
     stop = "tray";
-    await tap(id("dock-category-water_food"));
+    await tap(id("dock-category-stores_trade"));
     await reachable(["tray", ...BOTTOM]);
     await apart(["tray", ...TOP, ...BOTTOM]);
     await reachableInside("the tray's cards", `${id("build-tray")} button`, 1, [150, 52]);
@@ -767,7 +774,6 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
     // ---- A well: one tap, "build". Then a draft that would be refused: it says so and builds nothing. ----
     stop = "well";
     await tap(id("dock-category-water_food"));
-    await tap(id("build-card-well"));
     await bringToFree(WELL);
     await tapAt(await at(WELL));
     const wellDraft = await facts();
@@ -792,12 +798,11 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
     // A refusal with no draft standing (staged with a mouse's click) stands above the dock too.
     stop = "refusal";
     await refusalAboveDock([...TOP_BUILDING, ...BOTTOM]);
-    // The tool is put away at its lit category in the dock, which opens the tray; and at the bar's own button.
+    // The tool is put away at its lit category in the dock, and at the bar's own button.
     stop = "put away";
     await tap(id("dock-category-water_food"));
     if ((await facts()).tool !== "inspect") fail(`a tap on the lit category did not put the tool away ("${(await facts()).tool}")`);
-    if ((await count(id("build-tray"))) !== 1) fail("a tap on the lit category did not lead back to its tray");
-    await tap(id("build-card-well"));
+    await tap(id("dock-category-water_food"));
     await tap(id("hand-put-away"));
     if ((await facts()).tool !== "inspect" || (await count(id("hand-chip"))) !== 0) fail("the strip's button did not put the tool away");
     // The row of goals and buttons is back at once, and "undo" stands in the row of controls without moving it.

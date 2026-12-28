@@ -59,6 +59,7 @@ function CategoryButton({ category }: { readonly category: BuildCategorySample }
       onClick={() => toggleCategory(category.id)}
     >
       <CategoryGlyph category={category.id} />
+      <span class={styles.word} aria-hidden="true">{t(`ui.dock.word.${category.id}`)}</span>
       <KeyCap hotkey={category.hotkey} />
     </button>
   );
@@ -85,6 +86,7 @@ export function BuildDock() {
         onClick={() => toggleTool(DEMOLISH)}
       >
         <DemolishGlyph />
+        <span class={styles.word} aria-hidden="true">{t("ui.dock.demolish")}</span>
       </button>
     </nav>
   );

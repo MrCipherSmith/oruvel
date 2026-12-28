@@ -377,7 +377,7 @@ async function walk(window: TouchWindow, args: ReadonlyMap<string, string>): Pro
 
     // ---- A tray of the dock. ----
     stop = "tray";
-    await click(id("dock-category-water_food"));
+    await click(id("dock-category-stores_trade"));
     await reachable(["tray", "dock"]);
     await apart(["tray", "dock", "status", "goals", "time control", "bell", "letter chip", "menu button"]);
     await reachableInside("the tray's cards", `${id("build-tray")} button`, 1);
@@ -420,7 +420,7 @@ async function walk(window: TouchWindow, args: ReadonlyMap<string, string>): Pro
       await reachable(["voice strip: put away", "dock", "voice button", "pause"]);
       await apart(["voice strip", "dock", "undo chip", "voice button", "guide switch", "status", "goals", "time control", "bell", "letter chip", "menu button"]);
       // With a tray open as well, the three rows of the bottom still end inside the window.
-      await click(id("dock-category-water_food"));
+      await click(id("dock-category-stores_trade"));
       await reachable(["voice strip"], false);
       await reachable(["tray", "dock"]);
       await apart(["voice strip", "tray", "dock", "status", "goals", "time control", "bell", "letter chip", "menu button"]);

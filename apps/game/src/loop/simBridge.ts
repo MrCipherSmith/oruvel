@@ -148,7 +148,7 @@ export interface SimBridge extends UiBridge {
 const ROLE_CATEGORY: Readonly<Record<BuildingRole, BuildCategoryId>> = {
   house: "homes",
   water_source: "water_food",
-  farm_plot: "water_food",
+  farm_plot: "fields",
   storage: "stores_trade",
   vendor: "stores_trade",
   service_post: "care",

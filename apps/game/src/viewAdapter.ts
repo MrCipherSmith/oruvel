@@ -70,7 +70,8 @@ export function drawPreview(view: Pick<GameView, "setGhost" | "setArea">, previe
     view.setGhost(null);
     view.setArea(marked.length === 0 ? null : marked);
   } else if (only !== undefined && (preview.tool === "building" || preview.tool === "lots")) {
-    view.setGhost({ building: preview.id, x: only.x, y: only.y, ...(preview.turn === undefined ? {} : { turn: preview.turn }) });
+    const path = preview.ownPath?.tiles.map(({ x, y }) => ({ x, y, w: 1, h: 1, allowed: true }));
+    view.setGhost({ building: preview.id, x: only.x, y: only.y, ...(preview.turn === undefined ? {} : { turn: preview.turn }), ...(path === undefined ? {} : { path }) });
   } else {
     // What cannot be paid for is refused as a whole; every other refusal is about its tiles.
     const affordable = preview.reason !== SHELL_REASONS.cannotAfford;

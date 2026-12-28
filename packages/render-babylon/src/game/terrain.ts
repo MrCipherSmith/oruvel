@@ -167,7 +167,10 @@ void main(void) {
     rim = mix(rim, barRim, poor);
     float strength = 1.0 - 0.5 * roadFirst;
     vec3 signColor = mix(okColor, warnColor, poor);
-    lit = mix(lit, okColor, 0.24 * (1.0 - 0.6 * roadFirst) * (1.0 - poor) * (1.0 - fair));
+    // The tile's own tone says the same as the shape (D_no_traps_in_building): lightened where it
+    // will work, darkened where something is still to come or it will not work well.
+    lit = mix(lit, okColor, 0.4 * (1.0 - 0.6 * roadFirst) * (1.0 - poor) * (1.0 - fair));
+    lit = mix(lit, lineDark, 0.2 * (1.0 - 0.6 * roadFirst) * max(poor, fair));
     // The edge of ground that takes the tool now (not of ground that waits for a road).
     float edgeOut = 0.0;
     float edgeIn = 0.0;

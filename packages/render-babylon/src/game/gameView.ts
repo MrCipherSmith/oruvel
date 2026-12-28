@@ -156,6 +156,8 @@ export interface GhostRequest {
   readonly y: number;
   /** The heading the player chose, 0 to 3 quarter turns; left out, it looks at the road. An odd one swaps the footprint's sides. */
   readonly turn?: number;
+  /** Tiles highlighted beside the ghost: the path the building brings along. */
+  readonly path?: readonly AreaPiece[];
 }
 
 export type { StagedCaravan } from "./packAnimals.js";
@@ -1005,7 +1007,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
       return { x: bounds.left + ((projected.x + 1) / 2) * bounds.width, y: bounds.top + ((1 - projected.y) / 2) * bounds.height };
     },
     setGhost(request: GhostRequest | null): string | null {
-      if (request !== null) showArea([]);
+      if (request !== null) showArea(request.path ?? []);
       ghostRequest = request === null ? null : { building: request.building, x: request.x | 0, y: request.y | 0, ...(request.turn === undefined ? {} : { turn: request.turn & 3 }) };
       showGhost();
       return ghostReason;

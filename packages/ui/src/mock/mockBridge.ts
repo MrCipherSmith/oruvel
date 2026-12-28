@@ -93,7 +93,7 @@ const entry = (
   choice: { kind, id }, nameKey, purposeKey: `${nameKey.slice(0, -".name".length)}.purpose`, cost, costPer: "each", unmet: [], hotkey, ...more,
 });
 
-/** A dock like the first mission's: five categories hold something, four are still locked. */
+/** A dock like the first mission's: five categories hold something, four are still locked. The plot stands beside the well, so that there are two trays of two cards. */
 export function mockBuildList(): BuildListSample {
   const entries: Partial<Record<BuildCategoryId, BuildEntrySample[]>> = {
     roads: [entry("road", "road_dirt", "road.road_dirt.name", 3, "F", { costPer: "tile" })],

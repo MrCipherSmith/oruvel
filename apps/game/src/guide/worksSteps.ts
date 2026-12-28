@@ -53,7 +53,7 @@ export function worksSteps(view: SimView, content: ContentDb, mission: MissionSp
     choice ||= crop.choices.includes(good);
     sown ||= crop.now === good || crop.next === good;
   }
-  if (choice) steps.push({ id: "lentils", nameKey: "guide.works.lentils.name", done: sown, lineKey: "guide.works.lentils", category: "water_food" });
+  if (choice) steps.push({ id: "lentils", nameKey: "guide.works.lentils.name", done: sown, lineKey: "guide.works.lentils", category: "fields" });
 
   const stone = STONE.filter(({ id }) => allowed(id));
   const missing = stone.find(({ id }) => !stands(id));

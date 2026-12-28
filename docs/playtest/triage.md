@@ -42,7 +42,7 @@ A finding told by several players is one row; the ids in the first column are th
 | H F-8 | S4* | Homes far from the plain can never have a well | declined: D_food_and_fields (ground rules kept; the player is told) | |
 | 1V D-5, 2F D-3, 1E c. | S3 | "Two levels" refusals; steps of the ground are hard to see | declined as a rule: D_food_and_fields (c); shown by D_view_tells_state and marks | |
 | 3F D-3 | S3 | A click on a mark is refused | in work | |
-| 3F D-4 | S3 | Filled and framed marks look alike | in work | |
+| 3F D-4 | S3 | Filled and framed marks look alike | fixed: D_no_traps_in_building | |
 | 1F D-6 | S3 | Red warning at the pointer right after a good placement | fixed: quiet tile in `tools/toolMachine.ts` | |
 | 1F D-10, 1B c. | S3 | "Cannot build here" does not name the ground or the floodplain | fixed: D_food_and_fields (refusal texts) | |
 | 2F D-7, 3F D-9 | S4 | Refusal says "sand" for land that looks like sand | in work | |

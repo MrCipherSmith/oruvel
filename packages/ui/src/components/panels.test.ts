@@ -71,9 +71,11 @@ describe("build dock and tray", () => {
     expect(find("dock-category-roads").getAttribute("aria-label")).toBe("Дороги");
     // Roads have one kind: no tray opens, so the hover text says what its card would.
     expect(find("dock-category-roads").title).toBe("Дороги — клавиша 1\nТропа: 3 кольца за клетку. По тропам ходят жители и возят грузы");
-    expect(find("dock-category-stores_trade").title).toBe("Склады и торговля — клавиша 5");
+    expect(find("dock-category-stores_trade").title).toBe("Склады и торговля — клавиша 6");
     expect(find("dock-category-roads").getAttribute("aria-disabled")).toBe("false");
     expect(find("dock-category-worship").getAttribute("aria-disabled")).toBe("true");
+    // Every sign has its word under it, for those who do not read signs (D_no_traps_in_building).
+    expect(all('[data-testid="build-dock"] button').map((button) => button.querySelector("span")?.textContent)).toEqual(["Дороги", "Дома", "Вода", "Поля", "Сырьё", "Склады", "Забота", "Святыни", "Стройки", "Снос"]);
     expect(find("dock-category-worship").title).toBe("Почитание: здесь пока нечего строить");
     expect(maybe("build-tray")).toBeNull();
     click("dock-category-worship");
@@ -196,7 +198,7 @@ describe("build dock and tray", () => {
     act(() => void handle.chooseCardAt(1));
     expect(bridge.current().tool?.choice.id).toBe("flood_plot");
     // Another category's key puts the tool down and opens that tray.
-    act(() => handle.toggleCategoryAt(4));
+    act(() => handle.toggleCategoryAt(5));
     expect(bridge.current().tool).toBeNull();
     expect(chosen()).toEqual(["dock-category-stores_trade"]);
     // Escape steps back one level at a time: the tray alone, ...
@@ -205,7 +207,7 @@ describe("build dock and tray", () => {
     expect(closed).toBe(true);
     expect(handle.openCategory()).toBeNull();
     // ... a tool alone, and with an inspector open the tool first and the panel after it.
-    act(() => handle.toggleCategoryAt(4));
+    act(() => handle.toggleCategoryAt(5));
     act(() => void handle.chooseCardAt(0));
     set({ selection: { kind: "tile", x: 3, y: 4 } });
     act(() => void (closed = handle.closeTopLayer()));
@@ -223,7 +225,7 @@ describe("build dock and tray", () => {
     click("dock-category-stores_trade");
     expect(find("dock-category-stores_trade").title).toBe("");
     click("dock-category-stores_trade");
-    expect(find("dock-category-stores_trade").title).toBe("Склады и торговля — клавиша 5");
+    expect(find("dock-category-stores_trade").title).toBe("Склады и торговля — клавиша 6");
   });
 
   it("answers the router's category and card hotkeys through the handle", () => {

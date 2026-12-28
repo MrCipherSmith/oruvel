@@ -198,7 +198,7 @@ async function walk(page: BrowserPage, name: string, window: (typeof WINDOWS)[nu
   await tap(id("inspector-close"));
   stop = "danger-tool";
   await stillThere();
-  await tap(id("dock-category-water_food"));
+  await tap(id("dock-category-stores_trade"));
   if ((await count(id("news-line"))) !== 1) fail("the open tray hides the fire's line");
   // One thing to build: the category gives it at once.
   await tap(id("dock-category-care"));
@@ -296,7 +296,7 @@ async function walk(page: BrowserPage, name: string, window: (typeof WINDOWS)[nu
   await tap(id("herald-log-close"));
 
   stop = "tray";
-  await tap(id("dock-category-water_food"));
+  await tap(id("dock-category-stores_trade"));
   await look();
   stop = "tool";
   await tap(id("dock-category-homes"));
@@ -360,7 +360,6 @@ async function walk(page: BrowserPage, name: string, window: (typeof WINDOWS)[nu
   stop = "safe-areas";
   await ask(`(() => { const s = document.documentElement.style; s.setProperty("--rc-safe-top", "${String(SAFE.top)}px"); s.setProperty("--rc-safe-bottom", "${String(SAFE.bottom)}px"); })()`);
   await tap(id("dock-category-water_food"));
-  await tap(id("build-card-well"));
   await look();
   // The interface one size larger, with a tool in hand, and at rest.
   stop = "larger-tool";
