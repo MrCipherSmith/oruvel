@@ -13,7 +13,7 @@ import type { LayerStep } from "./overview";
 import type { TextParams } from "./text/format";
 import type { ShrineSample } from "./keepers";
 import type { CropSample, GatheringSample, LodgeSample, RecipeSample, SeasonSample, SiteSample, SpreadSample } from "./works";
-import type { CouncilPage, MakingSample, StoreSample, SwitchSample, TownSample } from "./town";
+import type { CouncilPage, FoodOutlookSample, MakingSample, StoreSample, SwitchSample, TownSample } from "./town";
 
 /** The running speeds the time control offers; pause is separate (FR-TIME-01). */
 export type SpeedStep = 1 | 2 | 4;
@@ -69,8 +69,25 @@ export interface RiverSample {
   readonly harvestDay: number | null;
 }
 
+/** The food of the whole town against the way to the harvest, for its cell in the top bar (D_food_seen_ahead). */
+export interface FoodCellSample {
+  readonly state: FoodOutlookSample["state"];
+  /** Whole months the food lasts; null while nobody lives here. */
+  readonly months: number | null;
+  /** Whole months to the harvest, 0 for less than one; null during it, and in a town without people or fields. */
+  readonly harvestMonths: number | null;
+  /** There is no food at all, in the stores, at the stalls or in the houses. */
+  readonly gone: boolean;
+  readonly line: ReasonLine;
+  readonly fields: ReasonLine | null;
+  /** How many fields the mission's goal of residents asks for; absent without such a goal, and once it is reached. */
+  readonly goalFields?: ReasonLine;
+}
+
 export interface MoodSample {
   readonly nameKey: TextKey;
+  /** Why the word is lower than the number behind it: the food falls short. */
+  readonly heldKey?: TextKey;
   /** Step from 1 (worst) to `steps`. */
   readonly step: number;
   readonly steps: number;
@@ -87,6 +104,8 @@ export interface UiSample {
   /** Free places in houses. */
   readonly vacancy: number;
   readonly mood: MoodSample;
+  /** How long the food lasts; null or absent where the shell cannot tell. */
+  readonly food?: FoodCellSample | null;
   readonly river: RiverSample;
   readonly paused: boolean;
   readonly speed: SpeedStep;

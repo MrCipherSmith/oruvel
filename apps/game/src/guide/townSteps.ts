@@ -111,6 +111,12 @@ export function fieldFacts(town: Pick<TownFacts, "fieldTiles" | "fieldFeeds" | "
   };
 }
 
+/** Fields of the usual size for the people a mission asks for, as a text: one number, or the fewest and the most. */
+export function goalFields(people: number): { readonly key: string; readonly count?: number; readonly params?: { readonly from: number; readonly to: number } } {
+  const [from, to] = [fieldsFor(people, FEEDS_MOST), fieldsFor(people, FEEDS_LEAST)];
+  return from === to ? { key: "guide.span.fields", count: from } : { key: "guide.fields.range", params: { from, to } };
+}
+
 /** The next building the step asks for, or null when all stand. */
 export const missingOf = (step: TownStep, town: Pick<TownFacts, "standing">): TownStep["kinds"][number] | null => step.kinds.find(({ id }) => (town.standing.get(id) ?? 0) === 0) ?? null;
 

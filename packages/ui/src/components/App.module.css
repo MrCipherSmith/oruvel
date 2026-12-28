@@ -373,6 +373,14 @@
   inline-size: auto;
 }
 
+/* With 62 px less for a notch the bar is still one line (D_food_seen_ahead). */
+@media (max-width: 50rem) {
+  :global(html[data-rc-window="low"]) .top,
+  :global(html[data-rc-window="low"]) .buttons {
+    column-gap: 0.375rem;
+  }
+}
+
 /* The overview in the corner and the Herald's cards beside it: the row is too low for both. */
 :global(html[data-rc-window="low"]) .sideStart {
   flex: 1 1 auto;

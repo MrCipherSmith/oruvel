@@ -111,6 +111,33 @@ export const populationLines = computed((): string[] => [
   ...peopleLines.value,
 ]);
 
+/** How long the food lasts, in the few letters the cell has. */
+export const foodText = computed(() => {
+  const food = store.food.value;
+  if (food === null || food.months === null) return NO_VALUE;
+  return food.gone ? t("ui.status.food.none") : food.months === 0 ? t("ui.status.food.under") : t("ui.status.food.months", { count: food.months });
+});
+/** Under it: the way to the harvest. */
+export const harvestText = computed(() => {
+  const food = store.food.value;
+  if (food === null) return "";
+  if (food.state === "harvest") return t("ui.status.food.harvest.now");
+  return food.harvestMonths === null ? "" : food.harvestMonths === 0 ? t("ui.status.food.harvest.soon") : t("ui.status.food.harvest", { count: food.harvestMonths });
+});
+/** The food in lines: how long it lasts, whether that is enough, what the fields will bring, and how many the goal asks for. */
+export const foodLines = computed((): string[] => {
+  const food = store.food.value;
+  if (food === null) return [];
+  const months = (count: number): { key: string; count: number } => ({ key: "guide.span.months", count });
+  return [
+    ...(food.months === null || food.gone ? [] : [food.months === 0 ? t("ui.status.food.tip.under") : t("ui.status.food.tip", { months: months(food.months) })]),
+    t(food.line.key, food.line.params),
+    ...(food.harvestMonths === null || food.harvestMonths === 0 ? [] : [t("ui.status.food.tip.harvest", { months: months(food.harvestMonths) })]),
+    ...(food.fields === null ? [] : [t(food.fields.key, food.fields.params)]),
+    ...(food.goalFields === undefined ? [] : [t(food.goalFields.key, food.goalFields.params)]),
+  ];
+});
+
 /** The mood with its name and its step, then what it does: it sets how many families come. */
 export const moodLines = computed((): string[] => {
   const mood = store.mood.value;
@@ -119,6 +146,7 @@ export const moodLines = computed((): string[] => {
   return [
     t("ui.status.mood.tip", { mood: { key: mood.nameKey } }),
     t("ui.status.mood.step", { step: mood.step, steps: mood.steps }),
+    ...(mood.heldKey === undefined ? [] : [t(mood.heldKey)]),
     ...(people?.treatDays === undefined ? [] : [t("ui.people.treat", { days: { key: "guide.span.days", count: people.treatDays } })]),
     ...(people?.guestDays === undefined ? [] : [t("ui.people.guests", { days: { key: "guide.span.days", count: people.guestDays } })]),
     ...(people === null ? [] : [t("ui.people.rule", { min: people.minMood, max: people.maxFamilies, mood: people.mood, families: people.familiesIfMonthBegan }), t(people.raiseKey, people.raiseParams)]),
@@ -128,6 +156,7 @@ export const moodLines = computed((): string[] => {
 const tip = (lines: readonly string[]): string => lines.join("\n");
 export const purseTip = computed(() => tip(purseLines.value));
 export const populationTip = computed(() => tip(populationLines.value));
+export const foodTip = computed(() => tip(foodLines.value));
 export const moodTip = computed(() => tip(moodLines.value));
 
 // What a screen reader says of a cell: its name in words, its figure and its second line. The
@@ -135,6 +164,7 @@ export const moodTip = computed(() => tip(moodLines.value));
 const spoken = (...parts: readonly string[]): string => parts.filter((part) => part !== "").join(". ");
 export const fundsSpoken = computed(() => spoken(fundsNamed.value, debtText.value === "" ? fundsChangeText.value : debtText.value));
 export const populationSpoken = computed(() => spoken(t("ui.status.population.tip", { count: populationText.value }), vacancyText.value));
+export const foodSpoken = computed(() => spoken(t("ui.status.food.label"), ...foodLines.value.slice(0, 3)));
 export const moodSpoken = computed(() => spoken(...moodLines.value.slice(0, 2)));
 
 /** The date in words, days to the next season, and the forecast with its confidence (PRD 9.2). */

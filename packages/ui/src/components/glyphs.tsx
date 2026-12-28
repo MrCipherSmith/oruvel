@@ -77,6 +77,15 @@ export function RingsGlyph() {
   );
 }
 
+/** An ear of barley: a stalk with three pairs of grains and one at the tip. */
+export function EarGlyph() {
+  return (
+    <svg class={plate.glyph} viewBox="0 0 16 16" aria-hidden="true" data-glyph="ear">
+      <path d="M8 .8c1.3 1.2 1.3 2.6 0 3.8-1.3-1.2-1.3-2.6 0-3.8ZM7.4 7.6C5.3 7.4 4.2 6.3 4.1 4.3c2.1.2 3.2 1.3 3.3 3.3ZM8.6 7.6c.1-2 1.2-3.1 3.3-3.3-.1 2-1.2 3.1-3.3 3.3ZM7.4 11C5.3 10.8 4.2 9.7 4.1 7.7c2.1.2 3.2 1.3 3.3 3.3ZM8.6 11c.1-2 1.2-3.1 3.3-3.3-.1 2-1.2 3.1-3.3 3.3ZM7.2 11.4h1.6v3.9H7.2Z" />
+    </svg>
+  );
+}
+
 /** A cord tied in a loop, its two ends hanging: a promise kept. */
 export function TiedCordGlyph() {
   return (
@@ -128,7 +137,7 @@ export function WarnGlyph({ label }: { readonly label?: string }) {
 export function TurnBuildingGlyph() {
   return (
     <svg class={plate.glyph} viewBox="0 0 16 16" aria-hidden="true" fill-rule="evenodd" data-glyph="turn-building">
-      <path d="M5.300 5.800 10.400 10.200H9V15H1.600V10.200H.2ZM4.300 11.200H6.300V15H4.300ZM7 1.200A7.200 7.200 0 0 1 14.200 8.400H16L13.200 12 10.400 8.400H12.200A5.200 5.200 0 0 0 7 3.200Z" />
+      <path d="M5.3 5.8 10.4 10.2H9V15H1.6V10.2H.2ZM4.3 11.2H6.3V15H4.3ZM7 1.2A7.2 7.2 0 0 1 14.2 8.4H16L13.2 12 10.4 8.4H12.2A5.2 5.2 0 0 0 7 3.2Z" />
     </svg>
   );
 }

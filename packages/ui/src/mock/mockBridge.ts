@@ -68,6 +68,7 @@ export function mockSample(calendar: CalendarDef): UiSample {
     population: 312,
     vacancy: 18,
     mood: { nameKey: "mood.step.3", step: 4, steps: 5 },
+    food: { state: "lasts", months: 7, harvestMonths: 3, gone: false, line: { key: "council.stores.food.lasts" }, fields: { key: "council.stores.fields", params: { feeds: { key: "council.span.people", count: 330 }, people: 312 } } },
     river: {
       levels: mockLevels(calendar, 4),
       levelMax: MOCK_LEVEL_MAX,

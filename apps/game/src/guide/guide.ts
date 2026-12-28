@@ -39,7 +39,7 @@ import type { ThriftStep } from "./thriftSteps";
 import type { TradeStep } from "./tradeSteps";
 import type { WorksStep } from "./worksSteps";
 import { span, type TownFacts } from "./townFacts";
-import { TOWN_STEPS, cutOffOf, missingOf, orderWords, wordsOf, type FieldFacts } from "./townSteps";
+import { goalFields, TOWN_STEPS, cutOffOf, missingOf, orderWords, wordsOf, type FieldFacts } from "./townSteps";
 
 export interface GuideTunables {
   /** Fire risk, in percent of the fire mark (`risk.markerAt`), at which the guide asks for a watch post ahead of every other step. */
@@ -112,6 +112,8 @@ export interface GuideFacts {
    * watch post while the town starved).
    */
   readonly lack?: { readonly step: string; readonly key: TextKey; readonly params?: TextParams };
+  /** Residents the mission asks for: the step of the plot then says how many fields they need. */
+  readonly goalPeople?: number;
   /** Tiles a plot may lie from its road. */
   readonly plotReach?: number;
   /**
@@ -235,7 +237,7 @@ function steps(facts: GuideFacts): StepLine[] {
           }
       : facts.own !== undefined
         ? { id: "plot", nameKey: "guide.step.plot.name", done: false, lineKey: "guide.step.plot.own", lineParams: { ...month, reach: span("tiles", facts.plotReach ?? 0), ...facts.own.fields.goal }, category: "water_food" }
-      : { id: "plot", nameKey: "guide.step.plot.name", done: town.plots > 0, lineKey: "guide.step.plot", lineParams: { ...month, reach: span("tiles", facts.plotReach ?? 0) }, category: "water_food" },
+      : { id: "plot", nameKey: "guide.step.plot.name", done: town.plots > 0, lineKey: (facts.goalPeople ?? 0) > 0 ? "guide.step.plot.goal" : "guide.step.plot", lineParams: { ...month, reach: span("tiles", facts.plotReach ?? 0), ...((facts.goalPeople ?? 0) > 0 ? { people: facts.goalPeople ?? 0, fields: goalFields(facts.goalPeople ?? 0) } : {}) }, category: "water_food" },
     {
       id: "store", nameKey: "guide.step.store.name", done: !noGranary && !noStall, category: "stores_trade",
       // The Council's grain waits for a granary: both lines that ask for one say so.

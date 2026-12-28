@@ -769,6 +769,35 @@ describe("what browser round 1 asked of the top bar, the hint and the plot's pan
     expect(takeMissingKeys()).toEqual([]);
   });
 
+  it("the food's cell says for how long it lasts and how far the harvest is, warns while it falls short, and explains itself when pressed (D_food_seen_ahead)", () => {
+    mount();
+    const line = { key: "council.stores.food.short", params: { month: { key: "calendar.month.ebb" } } };
+    const goalFields = { key: "ui.status.food.goal", params: { people: 250, fields: { key: "guide.span.fields", count: 5 } } };
+    set({ food: { state: "short", months: 4, harvestMonths: 7, gone: false, line, fields: { key: "council.stores.fields.none" }, goalFields } });
+    expect(cluster("food")?.textContent).toBe("4 мес.");
+    expect(cluster("harvest")?.textContent).toBe("до жатвы 7");
+    const button = cluster("food")?.closest("button");
+    expect(button?.dataset["short"]).toBe("true");
+    expect(button?.getAttribute("aria-label")).toContain("Еда. Всей еды в городе хватит на 4 месяца");
+    act(() => button?.click());
+    expect(find("status-note").dataset["note"]).toBe("food");
+    expect(text("status-note")).toContain("Еды до жатвы не хватит.");
+    expect(text("status-note")).toContain("На город в 250 жителей нужно 5 наделов 4×4.");
+    set({ food: { state: "short", months: 0, harvestMonths: 3, gone: true, line: { key: "council.stores.food.gone" }, fields: null } });
+    expect(cluster("food")?.textContent).toBe("нет");
+    expect(text("status-note")).toContain("Еды в городе нет.");
+    set({ food: { state: "lasts", months: 9, harvestMonths: 0, gone: false, line: { key: "council.stores.food.lasts" }, fields: null } });
+    expect(button?.dataset["short"]).toBe("false");
+    expect(cluster("harvest")?.textContent).toBe("скоро жатва");
+    set({ food: null });
+    expect(cluster("food")).toBeNull();
+    // The mood says why its word is lower than its number.
+    set({ mood: { nameKey: "mood.step.2", step: 3, steps: 5, heldKey: "ui.status.mood.held.short" } });
+    act(() => cluster("mood")?.closest("button")?.click());
+    expect(text("status-note")).toContain("настроение не поднимется выше слова «Покой»");
+    expect(takeMissingKeys()).toEqual([]);
+  });
+
   it("the ring says the date and the forecast in words when pressed, in every window", () => {
     mount();
     set({ funds: 40, purse: { owed: 0, limit: 2000, left: 2040, gift: 1500 } });

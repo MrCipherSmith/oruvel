@@ -11,7 +11,7 @@
 // the dock category of a building (from its role) and the text key of a card's purpose line
 // (`<name key without ".name">.purpose`).
 
-import { MOST_CORDS, type BuildingKindDef, type BuildingRole, type ContentDb, type MissionSpec, type TextKey } from "@rc/content";
+import { MOST_CORDS, loadTownSheet, type BuildingKindDef, type BuildingRole, type ContentDb, type MissionSpec, type TextKey } from "@rc/content";
 import { RUIN_RUBBLE, WALKER_TASKS, type Command, type NeedLine as SimNeedLine, type SimView } from "@rc/sim-core";
 import {
   BUILD_CATEGORIES,
@@ -33,7 +33,9 @@ import type { GameLoop, LoopClock } from "./gameLoop";
 import { createTownBuildings } from "./townBuildings";
 import { createTownWorks } from "./townWorks";
 import type { ValleyPlaces } from "./townValley";
+import { foodCell, foodOutlook } from "./foodOutlook";
 import { createTownReader } from "./townSample";
+import { livedHomes } from "./townStores";
 import { careCause, careService } from "../refbook/careFacts";
 import { handsLine, keeperOfKind, keepersHere, outcomeOf, shrinePreview, tendedPercent } from "../refbook/keeperFacts";
 import { BRIDGE_TUNABLES, type BridgeTunables } from "./tunables";
@@ -203,6 +205,9 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
   const readTown = createTownReader({ view, content, mission, picture, ...(options.valley === undefined ? {} : { valley: options.valley }) });
   const town = content.town === null ? null : createTownBuildings(view, content, mission, picture);
   const works = createTownWorks(view, content, picture);
+
+  const { harvestSpareTenths } = loadTownSheet();
+  const goalPeople = mission?.goals.reduce((most, goal) => (goal.kind === "population" ? Math.max(most, goal.atLeast) : most), 0) ?? 0;
 
   const floodOutlook = createFloodOutlook(view);
 
@@ -446,6 +451,9 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     const date = view.date();
     const city = view.city();
     const change = monthlyChange.note(date, view.ledger().thisYearTotal);
+    const townNow = readTown();
+    // The page of the stores has the same reading: it is not taken twice.
+    const food = foodCell(townNow?.stores.food ?? foodOutlook(view, content, livedHomes(view, content), harvestSpareTenths), goalPeople, city.population);
     return {
       year: date.yearIndex + 1,
       dayOfYear: date.dayOfYear,
@@ -453,7 +461,8 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       fundsMonthlyChange: readings.fundsMonthlyChange?.() ?? change,
       population: readings.population?.() ?? city.population,
       vacancy: readings.vacancy?.() ?? city.vacancy,
-      mood: readings.mood?.() ?? moodSample(city.mood, view.trouble.stood && !(view.trouble.hasFood() && view.trouble.hasWater())),
+      mood: readings.mood?.() ?? moodSample(city.mood, view.trouble.stood && !(view.trouble.hasFood() && view.trouble.hasWater()), food),
+      food,
       river: sampleRiver(date.yearIndex),
       paused: loop.paused,
       speed: loop.speed,
@@ -472,7 +481,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       victory: victorySample(),
       purse: purseSample(city),
       people: peopleSample(city),
-      town: readTown(),
+      town: townNow,
       // One text at the pointer is enough: a refusal says more than the hint.
       hint: refusal === null ? hint : null,
       draft,

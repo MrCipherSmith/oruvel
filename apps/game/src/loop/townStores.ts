@@ -13,11 +13,11 @@
 
 import type { ContentDb, MissionSpec, TownSheetDef } from "@rc/content";
 import { RUIN_RUBBLE, type AnnalMonth, type GoodFlowAnswer, type HouseAnswer, type SimView } from "@rc/sim-core";
-import type { FoodOutlookSample, GoodRowSample, ReasonLine, StoresSample } from "@rc/ui";
+import type { GoodRowSample, ReasonLine, StoresSample } from "@rc/ui";
 
 import { stallGoods, tenthsToHarvest } from "../guide/townFacts";
-import { fieldFeeds } from "../guide/townSteps";
 import type { GoodPicture } from "./cityReadings";
+import { foodOutlook } from "./foodOutlook";
 import { highestTier, homeRole, makesGood, sellsGood, storesGood, usesGood } from "./goodChain";
 
 export interface StoresReaderOptions {
@@ -97,34 +97,6 @@ export function createStoresReader({ view, content, mission, picture, tuning }: 
     return room;
   };
 
-  const foodOf = (homes: readonly Home[], stored: number, people: number): FoodOutlookSample => {
-    const perUnit = housing.foodResidentsPerUnitMonth;
-    const tenths = (residentMonths: number): number => Math.floor((residentMonths * 10) / people);
-    let atHome = 0;
-    for (const { slot } of homes) for (let good = 0; good < content.goods.length; good++) if (isFood(good)) atHome += buildings.stock(slot, good);
-    const stalls = stallGoods(view, content, -1);
-    const feeds = fieldFeeds(view, content);
-    const fields: ReasonLine = feeds === 0 ? { key: "council.stores.fields.none" } : { key: feeds < people ? "council.stores.fields.short" : "council.stores.fields", params: { feeds: { key: "council.span.people", count: feeds }, people } };
-    if (people === 0) return { state: "nobody", line: { key: "council.stores.food.nobody" }, storesTenths: 0, allTenths: 0, harvestTenths: null, fields: null, fieldsShort: false };
-    const storesTenths = tenths(stored * perUnit);
-    const allTenths = tenths((stored + stalls) * perUnit + atHome);
-    const until = tenthsToHarvest(content, view.date());
-    const more = { storesTenths, allTenths, harvestTenths: until, fields, fieldsShort: feeds < people };
-    if (until === 0) {
-      const year = calendar.months.length;
-      const lasts = storesTenths >= year * 10;
-      return { state: "harvest", line: { key: lasts ? "council.stores.food.harvest.enough" : "council.stores.food.harvest", params: { need: Math.ceil((people * year) / perUnit), have: stored } }, ...more };
-    }
-    if (until === null || allTenths >= until + tuning.harvestSpareTenths) return { state: "lasts", line: { key: "council.stores.food.lasts" }, ...more };
-    if (allTenths >= until) return { state: "close", line: { key: "council.stores.food.close" }, ...more };
-    const { monthIndex, dayIndex } = view.date();
-    const ends = Math.floor((monthIndex * 10 + (dayIndex * 10) / calendar.daysPerMonth + allTenths) / 10) % calendar.months.length;
-    return {
-      state: "short",
-      line: allTenths === 0 ? { key: "council.stores.food.gone" } : { key: "council.stores.food.short", params: { month: { key: calendar.months[ends]?.nameKey ?? "" } } }, ...more,
-    };
-  };
-
   const rowOf = (good: number, flow: Omit<GoodFlowAnswer, "good">, homes: readonly Home[], people: number, harvest: number | null): GoodRowSample => {
     const def = content.goods[good];
     const room = roomFor(good);
@@ -173,8 +145,7 @@ export function createStoresReader({ view, content, mission, picture, tuning }: 
     const { yearIndex } = view.date();
     const running = goods.reduce((sum, good) => sum + (yearly(good) ? (book.get(good)?.madeNow ?? 0) : 0), 0);
     const { last } = lastHarvests(view.annals(), calendar.months.length, yearIndex, inHarvest() ? running : 0);
-    const stored = goods.reduce((sum, good) => sum + (isFood(good) ? (book.get(good)?.stored ?? 0) : 0), 0);
-    return { food: foodOf(homes, stored, people), goods: goods.map((good) => rowOf(good, book.get(good) ?? NO_FLOW, homes, people, last)), reserves: view.works.reserves(), fieldsFirst: view.works.fieldsFirst };
+    return { food: foodOutlook(view, content, homes, tuning.harvestSpareTenths), goods: goods.map((good) => rowOf(good, book.get(good) ?? NO_FLOW, homes, people, last)), reserves: view.works.reserves(), fieldsFirst: view.works.fieldsFirst };
   };
 
   function inHarvest(): boolean {

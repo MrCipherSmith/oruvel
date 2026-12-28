@@ -14,7 +14,7 @@ import { councilPage, councilTabs, openKnot, town } from "./town";
 import { windowClass } from "./windowClass";
 
 import type {
-  BuildCategoryId, BuildListSample, ConfirmSample, DraftSample, GoalSample, HintSample, InspectorData, MissionDoneSample, MoodSample, PeopleSample, PurseSample, RefusalSample, RiverSample,
+  BuildCategoryId, BuildListSample, ConfirmSample, DraftSample, FoodCellSample, GoalSample, HintSample, InspectorData, MissionDoneSample, MoodSample, PeopleSample, PurseSample, RefusalSample, RiverSample,
   SampleGap, SelectionRef, SpeedStep, ToolSample, UiSample, UndoSample, VictorySample,
 } from "./bridge";
 
@@ -23,7 +23,7 @@ export type UiScale = 100 | 115 | 130;
 export const UI_SCALES: readonly UiScale[] = [100, 115, 130];
 
 /** The notes of the top bar; one is open at a time. */
-export type StatusNoteId = "date" | "funds" | "people" | "mood" | "goals";
+export type StatusNoteId = "date" | "funds" | "people" | "food" | "mood" | "goals";
 
 const EMPTY_CALENDAR: CalendarDef = { tickMs: 0, ticksPerDay: 1, daysPerMonth: 1, seasons: [], months: [] };
 const EMPTY_RIVER: RiverSample = { levels: [], levelMax: 1, forecast: null, sowingDay: null, harvestDay: null };
@@ -37,6 +37,7 @@ export const fundsMonthlyChange = signal(0);
 export const population = signal(0);
 export const vacancy = signal(0);
 export const mood = signal<MoodSample | null>(null);
+export const food = signal<FoodCellSample | null>(null);
 export const river = signal<RiverSample>(EMPTY_RIVER);
 export const paused = signal(false);
 export const speed = signal<SpeedStep>(1);
@@ -106,7 +107,7 @@ export const lensRequest = signal<string | null>(null);
 export const sameData = (a: unknown, b: unknown): boolean => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 const sameMood = (a: MoodSample | null, b: MoodSample): boolean =>
-  a !== null && a.nameKey === b.nameKey && a.step === b.step && a.steps === b.steps;
+  a !== null && a.nameKey === b.nameKey && a.step === b.step && a.steps === b.steps && a.heldKey === b.heldKey;
 
 const sameRiver = (a: RiverSample, b: RiverSample): boolean =>
   a.levels === b.levels && a.levelMax === b.levelMax && a.sowingDay === b.sowingDay && a.harvestDay === b.harvestDay &&
@@ -161,6 +162,8 @@ export function applySample(sample: UiSample): void {
     if (!sameData(victory.value, nextVictory)) victory.value = nextVictory;
     const nextDone = sample.missionDone ?? null;
     if (!sameData(missionDone.value, nextDone)) missionDone.value = nextDone;
+    const nextFood = sample.food ?? null;
+    if (!sameData(food.value, nextFood)) food.value = nextFood;
     const nextPurse = sample.purse ?? null;
     if (!sameData(purse.value, nextPurse)) purse.value = nextPurse;
     const nextPeople = sample.people ?? null;
@@ -187,6 +190,7 @@ export function resetPanels(): void {
     confirm.value = null;
     victory.value = null;
     missionDone.value = null;
+    food.value = null;
     purse.value = null;
     people.value = null;
     town.value = null;

@@ -19,6 +19,17 @@ describe("moodSample", () => {
     expect(moodSample(70, true)).toEqual({ nameKey: "mood.step.1", step: 2, steps: 5 });
     expect(moodSample(10, true).step).toBe(1);
   });
+  it("hears the granary: 'Calm' at best while the food falls short of the harvest, 'Uneasy' at best without any, and says why", () => {
+    const food = (state: "short" | "lasts" | "harvest" | "close", gone = false) => ({ state, gone });
+    expect(moodSample(95, false, food("short"))).toEqual({ nameKey: "mood.step.2", step: 3, steps: 5, heldKey: "ui.status.mood.held.short" });
+    expect(moodSample(95, false, food("short", true))).toEqual({ nameKey: "mood.step.1", step: 2, steps: 5, heldKey: "ui.status.mood.held.gone" });
+    // A harvest that lies on the plots does not feed a town without a crumb.
+    expect(moodSample(95, false, food("harvest", true)).step).toBe(2);
+    for (const state of ["lasts", "close", "harvest"] as const) expect(moodSample(95, false, food(state))).toEqual(moodSample(95));
+    // A mood that is low for reasons of its own is left as it is, and so is the word of famine.
+    expect(moodSample(45, false, food("short"))).toEqual(moodSample(45));
+    expect(moodSample(95, true, food("short"))).toEqual(moodSample(95, true));
+  });
 });
 
 describe("createMonthlyChange", () => {

@@ -300,6 +300,17 @@
   min-block-size: 2.5rem;
 }
 
+/* A phone whose notch takes a part of the width: less air in the cells, so that the bar stays one line. */
+@media (max-width: 50rem) {
+  :global(html[data-rc-window="low"]) .box {
+    min-inline-size: 11.25rem;
+  }
+
+  :global(html[data-rc-window="low"]) .goal {
+    padding-inline: 0.3125rem;
+  }
+}
+
 /* The note keeps to the window: under the bar, and it scrolls inside before it leaves. */
 :global(html[data-rc-window="low"]) .note {
   inset-block-start: 100%;

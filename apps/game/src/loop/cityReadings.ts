@@ -4,7 +4,7 @@
 
 import type { ContentDb, MissionSpec } from "@rc/content";
 import type { GoalAnswer, SimView } from "@rc/sim-core";
-import type { DoneFigure, GoalSample, MissionDoneSample, MoodSample } from "@rc/ui";
+import type { DoneFigure, FoodCellSample, GoalSample, MissionDoneSample, MoodSample } from "@rc/ui";
 
 import { stallGoods } from "../guide/townFacts";
 
@@ -13,18 +13,27 @@ const MOOD_STEPS = 5;
 /** The core's mood runs from 0 to this. */
 const MOOD_MAX = 100;
 
-/** The best word for a town that food or water does not reach: "Uneasy". */
+/** The best word for a town that food or water does not reach, or that has no food at all: "Uneasy". */
 const WANT_STEP = 1;
+/** The best word while the food will not last until the harvest: "Calm". */
+const SHORT_STEP = 2;
 
 /**
  * The city's mood, 0 to 100, as one of five named steps of equal width. `want`: food or water
  * does not reach the town, by the core's own rule of famine and thirst. Work alone lifts the
  * number of a starving town to 70, and the top bar called it content (D_round_3_first_player):
  * the word is then "Uneasy" at best. The number and the rules that use it stay what they are.
+ *
+ * `food`: how the town's food stands (foodOutlook.ts). Six sessions of play read "Joyful" over an
+ * empty granary (D_food_seen_ahead): the word goes no higher than "Calm" while the food falls
+ * short of the harvest, and "Uneasy" once there is none; `heldKey` says so in the mood's note.
  */
-export function moodSample(mood: number, want = false): MoodSample {
-  const index = Math.min(want ? WANT_STEP : MOOD_STEPS - 1, Math.max(0, Math.floor((mood * MOOD_STEPS) / MOOD_MAX)));
-  return { nameKey: `mood.step.${String(index)}`, step: index + 1, steps: MOOD_STEPS };
+export function moodSample(mood: number, want = false, food: Pick<FoodCellSample, "state" | "gone"> | null = null): MoodSample {
+  const own = Math.min(MOOD_STEPS - 1, Math.max(0, Math.floor((mood * MOOD_STEPS) / MOOD_MAX)));
+  const byFood = food?.gone === true ? WANT_STEP : food?.state === "short" ? SHORT_STEP : MOOD_STEPS - 1;
+  const index = Math.min(own, want ? WANT_STEP : MOOD_STEPS - 1, byFood);
+  const held = index < own && index === byFood ? { heldKey: food?.gone === true ? "ui.status.mood.held.gone" : "ui.status.mood.held.short" } : {};
+  return { nameKey: `mood.step.${String(index)}`, step: index + 1, steps: MOOD_STEPS, ...held };
 }
 
 /** Follows the yearly ledger through the months: what this month has added to it so far. */

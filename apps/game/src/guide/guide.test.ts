@@ -7,6 +7,7 @@ import en from "../../../../packages/content/text/en.json";
 import ru from "../../../../packages/content/text/ru.json";
 import { content, mapFromRows, rowPath, testSim } from "../loop/testSupport";
 import { createDoneFold, GUIDE_TUNABLES, postAsked, missionGuide, type GuideFacts } from "./guide";
+import { goalFields } from "./townSteps";
 import { createGroundwater, harvestMonthKey, townFacts, waterReach, type TownFacts } from "./townFacts";
 
 const catalogue: Readonly<Record<string, string>> = ru;
@@ -52,7 +53,10 @@ describe("the guide's steps", () => {
     expect(missionGuide(facts(town), false).steps.find((step) => step.id === "plot")?.done).toBe(true);
     // The step says how near a path must be, and both catalogues name the marks the plot tool lays.
     expect(missionGuide({ ...facts({ roadTiles: 9, houses: 4, wells: 1 }), plotReach: 2 }, false)).toMatchObject({ lineKey: "guide.step.plot", lineParams: { reach: { key: "guide.span.tiles", count: 2 } } });
-    for (const key of ["guide.step.plot", "guide.step.plot.high"]) {
+    // With the residents the mission asks for, the step says how many fields they need: 250 want five, 700 want 12 to 14.
+    expect(missionGuide({ ...facts({ roadTiles: 9, houses: 4, wells: 1 }), goalPeople: 250 }, false)).toMatchObject({ lineKey: "guide.step.plot.goal", lineParams: { people: 250, fields: { key: "guide.span.fields", count: 5 } } });
+    expect(goalFields(700)).toEqual({ key: "guide.fields.range", params: { from: 12, to: 14 } });
+    for (const key of ["guide.step.plot", "guide.step.plot.goal", "guide.step.plot.high"]) {
       expect(catalogue[key], key).toMatch(/сплошн\S+( бел\S+)? метк/);
       expect((en as Record<string, string>)[key], key).toMatch(/filled( white)? marks/);
     }

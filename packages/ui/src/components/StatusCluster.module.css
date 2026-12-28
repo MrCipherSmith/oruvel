@@ -50,6 +50,21 @@
   min-inline-size: 6.5rem;
 }
 
+.food {
+  min-inline-size: 6.5rem;
+}
+
+.item[data-short="true"] .value {
+  color: var(--rc-falling);
+}
+
+/* The warning sign at the cell's end: short food is told by a shape as well. */
+.short {
+  display: flex;
+  margin-inline-start: auto;
+  font-size: var(--rc-sign-s);
+}
+
 .lines {
   display: flex;
   flex-direction: column;
@@ -185,6 +200,7 @@
   }
 
   .people,
+  .food,
   .mood {
     min-inline-size: 5.875rem;
   }
@@ -200,7 +216,7 @@
 }
 
 :global(html[data-rc-window="low"]) .date {
-  padding: 0 0.25rem;
+  padding: 0 0.125rem;
 }
 
 :global(html[data-rc-window="low"]) .caption,
@@ -216,15 +232,32 @@
 }
 
 :global(html[data-rc-window="low"]) .item {
+  position: relative;
   gap: 0;
   padding: 0.125rem 0.375rem;
 }
 
+/*
+ * The arrow of the purse and the sign of short food stand in the caption's line: beside the
+ * value they took the width that the goals need to be read (D_food_seen_ahead).
+ */
+:global(html[data-rc-window="low"]) .value svg[data-trend],
+:global(html[data-rc-window="low"]) .short {
+  position: absolute;
+  inset-block-start: 0.1875rem;
+  inset-inline-end: 0.25rem;
+  font-size: var(--rc-text-s);
+}
+
 :global(html[data-rc-window="low"]) .funds {
-  min-inline-size: 5.5rem;
+  min-inline-size: 4.75rem;
 }
 
 :global(html[data-rc-window="low"]) .people {
+  min-inline-size: 3.75rem;
+}
+
+:global(html[data-rc-window="low"]) .food {
   min-inline-size: 3.75rem;
 }
 
@@ -243,8 +276,27 @@
   font-size: var(--rc-text-figure);
 }
 
+:global(html[data-rc-window="low"]) .food .value {
+  font-size: var(--rc-text-m);
+}
+
 :global(html[data-rc-window="low"]) .mood .value {
   font-size: var(--rc-text-s);
+}
+
+/* A phone whose notch or rounded corners take a part of the width: the bar stays one line. */
+@media (max-width: 50rem) {
+  :global(html[data-rc-window="low"]) .item {
+    padding-inline: 0.25rem;
+  }
+
+  :global(html[data-rc-window="low"]) .funds {
+    min-inline-size: 4.5rem;
+  }
+
+  :global(html[data-rc-window="low"]) .mood {
+    min-inline-size: 5rem;
+  }
 }
 
 /* The note never leaves the window: it scrolls inside when the window is lower than its lines. */

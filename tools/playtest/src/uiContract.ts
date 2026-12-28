@@ -44,6 +44,8 @@ export const CONTROLS = {
   funds: '[data-value="funds"]',
   population: '[data-value="population"]',
   vacancy: '[data-value="vacancy"]',
+  food: '[data-value="food"]',
+  harvest: '[data-value="harvest"]',
   mood: '[data-value="mood"]',
   // The goals are buttons; in a narrow window one summary stands for all of them.
   goalPopulation: '[data-goal="population-0"]',

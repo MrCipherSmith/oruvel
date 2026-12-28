@@ -5,6 +5,8 @@
 //  - the date: the season and the year;
 //  - the purse (two rings): the month's change, or on debt, in words, what is left to the limit;
 //  - the people (a head and shoulders): the free places;
+//  - the food (an ear): for how many months it lasts, over the months to the harvest
+//    (D_food_seen_ahead); a warning sign stands beside it while the food falls short;
 //  - the mood: its steps as a bar.
 //
 // The people's cell stands only in a town without a goal about residents (D_residents_once):
@@ -24,11 +26,11 @@
 import * as store from "../store";
 import { t } from "../text/runtime";
 import {
-  dateLine, dateShort, debtText, fundsChangeText, fundsSpoken, fundsText, moodLines, moodSpoken, moodTip, populationSpoken, populationText, populationTip, purseLines, purseTip,
+  dateLine, dateShort, debtText, foodLines, foodSpoken, foodText, foodTip, fundsChangeText, fundsSpoken, fundsText, harvestText, moodLines, moodSpoken, moodTip, populationSpoken, populationText, populationTip, purseLines, purseTip,
   ringTip, seasonLine, vacancyText,
 } from "../view";
 import { windowClass } from "../windowClass";
-import { PersonGlyph, RingsGlyph, TrendGlyph, type Trend } from "./glyphs";
+import { EarGlyph, PersonGlyph, RingsGlyph, TrendGlyph, WarnGlyph, type Trend } from "./glyphs";
 import plate from "./plate.module.css";
 import { CouncilLink } from "./CouncilLink";
 import { NoteClose } from "./NoteClose";
@@ -110,6 +112,29 @@ function PopulationItem() {
   );
 }
 
+function FoodItem() {
+  const food = store.food.value;
+  if (food === null) return null;
+  const short = food.state === "short";
+  return (
+    <button
+      type="button" class={`${item} ${styles.food}`} title={foodTip} aria-label={foodSpoken} aria-expanded={store.statusNote.value === "food"}
+      data-state={food.state} data-short={short ? "true" : "false"}
+      onClick={() => toggleNote("food")}
+    >
+      <span class={styles.caption}>{t("ui.status.food.label")}</span>
+      <span class={styles.value}>
+        <span class={styles.sign}>
+          <EarGlyph />
+        </span>
+        <span data-value="food">{foodText}</span>
+        {short ? <span class={styles.short}><WarnGlyph /></span> : null}
+      </span>
+      <span class={styles.sub} data-value="harvest">{harvestText}</span>
+    </button>
+  );
+}
+
 function MoodItem() {
   const mood = store.mood.value;
   if (mood === null || store.missing.value.includes("mood")) return null;
@@ -137,6 +162,7 @@ function StatusNote() {
   const open = store.statusNote.value;
   // The goals' note stands under the goals (GoalPills.tsx).
   const lines = open === "funds" ? purseLines.value
+      : open === "food" ? foodLines.value
       : open === "mood" ? moodLines.value
         : open === "date" ? ringTip.value.split("\n").filter((line) => line !== "") : [];
   if (open === "people") return store.peopleAmongGoals.value ? null : <PeopleNote class={styles.note ?? ""} />;
@@ -149,6 +175,8 @@ function StatusNote() {
       ))}
       {open === "funds" ? <CouncilLink page="treasury" /> : null}
       {open === "funds" ? <BookLink topic="treasury" testId="status-book" /> : null}
+      {open === "food" ? <CouncilLink page="stores" /> : null}
+      {open === "food" ? <BookLink topic="food" testId="status-book" /> : null}
       {open === "mood" ? <BookLink topic="arrivals" testId="status-book" /> : null}
     </div>
   );
@@ -160,6 +188,7 @@ export function StatusCluster() {
       <DateItem />
       <FundsItem />
       {store.peopleAmongGoals.value ? null : <PopulationItem />}
+      <FoodItem />
       <MoodItem />
       <StatusNote />
     </section>

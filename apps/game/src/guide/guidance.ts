@@ -439,7 +439,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
     hasGuide && view.mission.status === "playing"
       ? doneFold.fold(missionGuide({
           town: town(nowMs), lotReach, wellReach, harvestMonth, moveHint: !viewWasMoved, groundwaterNear: content.flood.groundwaterDistance, carriersWaterLots: carriersWaterLots(view, content),
-          plotReach, roadByPlain: roadByPlain(nowMs), ...pressing(),
+          plotReach, goalPeople, roadByPlain: roadByPlain(nowMs), ...pressing(),
           ...(ownWay ? { own: { content, ...ownFields(nowMs), tooLate: sownTooLate(view, content), idleHall: hallWithoutHands(view, content), founders: foundersWaiting(), ...ringsFacts(nowMs), shrine: shrineStep(view, content, mission), works: worksSteps(view, content, mission, town(nowMs)), thrift: thriftSteps(view, content, mission, town(nowMs)), trade: tradeSteps(view, content, mission, town(nowMs)), word: wordStep(view, mission) } } : {}),
           ...(view.flood.active ? { plotsOnSureGround: surePlots(nowMs) } : {}),
           ...(postAsked(town(nowMs), content.risk.markerAt) ? { fire: { risk: town(nowMs).fireRiskTop, cap: content.risk.eventAt } } : {}),

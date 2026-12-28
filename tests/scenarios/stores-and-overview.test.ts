@@ -2,6 +2,7 @@
 // map (D_stores_and_overview), held to the core in towns that the rules themselves brought there.
 import { describe, expect, it } from "vitest";
 import { createTownReader } from "../../apps/game/src/loop/townSample";
+import { storedFood } from "../../apps/game/src/loop/foodOutlook";
 import { lastHarvests } from "../../apps/game/src/loop/townStores";
 import { CHAIN_ROLES } from "../../apps/game/src/loop/goodChain";
 import { chainPicture } from "../../apps/game/src/overview/chain";
@@ -57,6 +58,10 @@ describe("the food on the stores' page", () => {
     expect(monthIndex).not.toBe(harvest);
     expect(food.harvestTenths).toBe(Math.ceil((((harvest - monthIndex + months) % months) * content2.calendar.daysPerMonth - dayIndex) * 10 / content2.calendar.daysPerMonth));
     expect(food.state).toBe("lasts");
+  });
+
+  it("counts the stores as the core's book does", () => {
+    expect(storedFood(town.view, content2)).toBe(content2.goods.reduce((sum, one) => sum + (one.category === "food" ? bookRow(town.view, one.id).stored : 0), 0));
   });
 
   it("says that it will not last, when, and by how much, once the granary is gone; the overview then opens at the stores", () => {
