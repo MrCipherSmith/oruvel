@@ -236,6 +236,10 @@ export async function runHandsFreeShots(args: ReadonlyMap<string, string>): Prom
     }
     now = await kept("two fingers back", now, { moved: true });
     await sleep(400);
+    // The mission opens at the farthest step in a low window (D_first_view_on_the_river): one notch nearer first, so that there is a way out.
+    await page.mouse.wheel(0, -120);
+    await sleep(400);
+    now = await facts();
     await page.mouse.wheel(0, 120);
     now = await kept("a notch of the mouse wheel", now, { zoom: 1 });
     await sleep(400);
