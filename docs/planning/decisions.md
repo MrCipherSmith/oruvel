@@ -1586,3 +1586,8 @@
   - **Too little silt** goes tile by tile from the north-west corner. A load that comes too late goes on to the next taker.
   - **Where.** Data (`plot.spread`), so far in Orrin Marsh alone.
 - **Neither rule takes a save version.** Their numbers stand in the section of the works, which saves names beside values (`D_works`); a town saved before reads them as 0, which is "nothing kept back" and "workshops first". The hashes of towns of missions 3 and 4 change because the section is wider; everything else in them was compared and is equal.
+- **D_dry_season** (2026-12-28), the rule of `core-needs.md` 2 of mission 5. A workshop may have working months (`producer.months`, until now only for the silt yard). Outside them it takes in nothing, makes nothing and needs no hands; what lies in it stays, and what it made is carted away. The drying floor of Orrin Marsh dries from Stalk to Dust.
+  - **It never takes the last fish.** A workshop may leave a food to the stalls (`producer.leaves`): it asks for fish only while the stores have so many to give, 20 at the start, which is one buyer's load. The steward names another number at the building, 0 to 200. What a granary keeps back for a lean year does not count.
+  - **A gate and no share.** A load that was asked for in time comes, even if the stalls have since emptied the store.
+  - **No save version**, as for `D_granary_reserve`: the number stands in the section of the works. The hashes of missions 3 and 4 change by its width alone; with the column taken out both replays ran to the hashes recorded before.
+  - **Not built:** the month beside the price in the list of buildings.

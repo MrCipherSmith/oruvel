@@ -378,3 +378,25 @@ granary and opens the reserves when a tenth of the people have less than a month
 - **A town of 1,200** is reached at the moment of victory or later by nine of ten, against six of ten without.
 - **The reserve is hardly tested by this.** The years with empty stores are almost the same: they lie early, before a granary has 300 units to begin a reserve with. The lean years this rule is for come with the scripted pair (`core-needs.md`, 5).
 - Not tried: another size of the reserve, silt without a reserve, a person's choices.
+
+## 17. The drying season (2026-12-28)
+
+The plan and the goals of section 16, "before" being its column "with". Now the floors work from Stalk to Dust, at 4 days a cycle, so that a season still gives 60 dried fish, and ask for fish only while the stores have 20 to give.
+
+| seed | won, all year | won, five months | all goals at once with 1,200 people, before | after |
+|---|---|---|---|---|
+| 1 | 12.5 | 12.4 | 12.5 | 12.7 |
+| 2 | 12.5 | 10.6 | 12.5 | 11.6 |
+| 3 | 12.4 | 10.6 | 12.4 | 10.6 |
+| 4 | 11.6 | 13.0 | never | never |
+| 5 | 10.6 | 11.6 | 13.8 | 14.0 |
+| 6 | 15.6 | 14.0 | 15.7 | 14.1 |
+| 7 | 11.6 | 11.7 | 11.7 | never |
+| 8 | 13.6 | 12.6 | 13.6 | 14.6 |
+| 9 | 13.1 | 12.5 | 14.1 | 15.2 |
+| 10 | 10.4 | 10.5 | 10.9 | 15.9 |
+
+- **Ten of ten are won**, median year 12.05 against 12.45. Four towns are earlier by a year or more, two later by as much: chance, not the rule.
+- **1,200 people** with all goals: eight of ten against nine.
+- The harvest of the fields is the same, as it should be.
+- The settler builds its floors from 800 people on, so the thin early years do not test them. Tried and dropped: 8 days a cycle, which halves the dried fish of a floor; that run was stopped before it was read.
