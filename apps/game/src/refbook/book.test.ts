@@ -459,3 +459,16 @@ describe("the Almanac of mission 3 (D_mission_3, D_works)", async () => {
     expect(entries(bookOf()).some((entry) => entry.id === "buildings.works" || entry.id === "river.crops")).toBe(false);
   });
 });
+
+describe("the Almanac of mission 4", () => {
+  it("says everything in both catalogues, the great feast's months of mood too", async () => {
+    const own = await loadContentFor("m04_road_keepers_port");
+    const texts = await loadAllTexts();
+    const book = bookOf(own, own.missions[0] as MissionSpec);
+    for (const language of ["ru", "en"] as const) {
+      const missing: string[] = [];
+      for (const [id, text] of words(book, language, missing, texts)) expect(text, `${language} ${id}`).not.toMatch(/\{[A-Za-z0-9]+\}/);
+      expect(missing, language).toEqual([]);
+    }
+  });
+});

@@ -1119,7 +1119,7 @@ export function buildBook(inputs: BookInputs): BookSample {
             figure("book.fig.feast.great", "book.val.feast.great", { rings: rings(greatFeast.rings), food: measures(greatFeast.food) }),
             ...greatFeast.goods.map(({ good, units }) => plain("book.fig.feast.great.good", measures(units), { good: name(content.goods[good]?.nameKey ?? "") })),
             plain("book.fig.feast.great.prep", days(greatFeast.prepDays)),
-            plain("book.fig.feast.greatFeast.mood", days(greatFeast.moodDays)),
+            plain("book.fig.feast.great.mood", days(greatFeast.moodDays)),
           ]),
           ...arrived.map(({ nameKey, feastPlace: place }) => figure(
             "book.fig.feast.place", place.at === "water" ? "book.val.feast.water" : "book.val.feast.building",
