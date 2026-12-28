@@ -2473,7 +2473,7 @@
   "ui.settings.language.en": "English",
   "ui.settings.home": "Icon of the game",
   "ui.settings.home.share.about": "When the game is not opened for some days, the browser may clear your towns. A game opened from an icon on the Home Screen keeps them, and it has more room on the screen.",
-  "ui.settings.home.step.copy": "Keep a copy of your town: “Load game”, then “Keep a copy”. The game behind the icon keeps its towns apart, and these will not be there.",
+  "ui.settings.home.step.copy": "Keep a copy of your town: open it and choose “Keep a copy of the town” in the menu. The game behind the icon keeps its towns apart, and these will not be there.",
   "ui.settings.home.step.share": "In Safari, press Share: the square with an arrow pointing up. If you do not see it, press the button with three dots first.",
   "ui.settings.home.step.add": "Scroll down the list and choose “Add to Home Screen”. If it asks about opening as a web app, leave that on.",
   "ui.settings.home.step.open": "From then on, open the game from the icon.",
