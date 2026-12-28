@@ -42,6 +42,17 @@
   inline-size: 2.9rem;
 }
 
+/* Narrower still (a page enlarged twice in a small window): the signs alone, as wide as a finger needs; the tip has the name. */
+@container (max-width: 41rem) {
+  :global(html[data-rc-window="low"]) .category {
+    inline-size: 2.75rem;
+  }
+
+  :global(html[data-rc-window="low"]) .word {
+    display: none;
+  }
+}
+
 .category:hover {
   background: color-mix(in srgb, var(--rc-plate-raised) 86%, var(--rc-slot-mud-brick-light));
 }
