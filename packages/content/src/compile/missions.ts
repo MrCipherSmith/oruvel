@@ -374,7 +374,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
   const knots = doc["knots"] === undefined ? [] : refIndices(refs.strands?.knots ?? [], doc["knots"], `${path}.knots`, "knot", 1);
   const allowedKinds = allowedBuildings.map((index) => refs.buildings[index] as BuildingKindDef);
   const startYear = asInt(start["year"], `${path}.start.year`, 1, 100000);
-  const { arrived: keepers, coming: keepersComing } = compileArrived(doc["keepers"], `${path}.keepers`, refs.keepers, allowedKinds, refs.calendar, startYear);
+  const { arrived: keepers, coming: keepersComing, toll: silentToll } = compileArrived(doc["keepers"], `${path}.keepers`, refs.keepers, allowedKinds, refs.calendar, startYear);
   // The most a Keeper can add to what partners pay (`prices`): with it, too, nothing may be bought here and sold there at a gain.
   const dearer = Math.max(0, ...[...keepers, ...keepersComing.map((row) => row.keeper)].flatMap((keeper) => (refs.keepers?.keepers[keeper]?.boons ?? []).filter((boon) => boon.what === "prices").map((boon) => boon.amount)));
   const trade = doc["trade"] === undefined ? null : compileTrade(doc["trade"], `${path}.trade`, refs, allowedKinds, startYear, dearer);
@@ -469,6 +469,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     keepers, keepersComing,
     families: doc["families"] === undefined ? null : compileMissionFamilies(doc["families"], `${path}.families`, refs.families),
     lowYear: doc["lowYear"] === undefined ? null : lowYearOf(doc["lowYear"], `${path}.lowYear`, refs),
+    ...(silentToll === 0 ? {} : { silentToll }),
     ...(doc["thinPair"] === undefined ? {} : { thinPair: thinPairOf(doc, path, refs, trade?.routes.map((route) => route.partner) ?? []) }),
     ...(hallFrom === undefined ? {} : { hallFrom }),
     familyWave: doc["familyWave"] === undefined ? null : compileFamilyWave(doc["familyWave"], `${path}.familyWave`),

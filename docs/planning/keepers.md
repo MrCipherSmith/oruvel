@@ -4,7 +4,7 @@ Design of the next common mechanic: shrines, the yearly Reckoning, feasts, the f
 mission 3 and every later mission uses it. The rule is PRD 7.7; section 9 and the marks **[changed]** say where this
 document departs from it and why. The owner has taken the design (`D_keepers`; section 11). Deliveries A and B of section 8 are built, with
 their numbers measured (2.10, 2.11), and so are C, the page and the messages (2.12), and D, the feast (2.13). Dovar and the
-great feast came with mission 4 (`D_dovar_and_great_feasts`). The vow, the toll and Nehiru are not built. Every number is a provisional tunable, reckoned by hand from the data of missions 1
+great feast came with mission 4 (`D_dovar_and_great_feasts`). Nehiru and the toll are built for mission 5 (`D_nehiru`). The vow is not built. Every number is a provisional tunable, reckoned by hand from the data of missions 1
 and 2 where 2.10, 2.11 and 2.13 do not name it. Text in quotation marks is a proposal.
 
 Mission 3 uses them since `D_mission_3`; the boons were not measured apart in its town yet.
@@ -71,7 +71,7 @@ has been lived to its end. No two fall together.
 | Ummelu | end of Ebb | Firstwater to Ebb | reed baskets | nearest road tile on a river bank |
 | Kesti | end of Ear | Mudfoot to Ear | lentils | nearest granary |
 | Dovar | end of Dust | Sickle to Dust | pottery | nearest trading court |
-| Nehiru | first day of Dust, after the river is read | the whole year | lamp oil | nearest standing stone, building site of a monument or monument |
+| Nehiru | first day of Dust, after the river is read; the first time not before 192 days after the first shrine, where the others wait 120 | Dust to Thresh, ten months | lamp oil | nearest standing stone, within 2 tiles of a road. A monument or its site as a place is not built |
 
 ### 2.4 What the cords bring
 
@@ -83,7 +83,7 @@ used, as the guests' harvest gift is today.
 | Ummelu | fishing +30% **[changed]**; the river's Reading right 80 times in 100 instead of 70 | the Reading is always right **[changed]** |
 | Kesti | flooded plots +15% **[changed]** | sickness lasts half as long |
 | Dovar | workshops +10% speed | goods sent out pay +10% |
-| Nehiru | crews of monuments +15% labour | a house waits 4 months instead of 3 before it falls a tier |
+| Nehiru | crews of monuments +15% labour; a house waits 4 months instead of 3 before it falls a tier **[changed]** | it waits 5 months |
 
 The amounts of the third cord were 20 and 10 at first and went up by half, because at that the shrines did not earn what they cost (2.11).
 Kesti's day comes just before Sickle, so a third cord tied then already counts for the harvest of that year. **0 cords: silent.** No boon, and
@@ -495,7 +495,7 @@ Each delivery can be merged alone and leaves a game that works. Until mission 3 
 | **C** | Page, inspector, preview before building, notices, bell, guide step, Almanac, voiced lines | played by hand at 402x874 and in a full window; the page and the core say the same numbers |
 | **D** | Feast, procession, mood, knot *Feast Days* | a feast ordered on the day of the notice counts; each refusal comes before payment |
 | **E** | Founding vow | kept, rested, not judged; Kept Word untouched |
-| **F** | Dovar with great feast (mission 4, **built**: `D_dovar_and_great_feasts`), Nehiru (mission 5), strong boons | each with the mission that brings it |
+| **F** | Dovar with great feast (mission 4, **built**: `D_dovar_and_great_feasts`), Nehiru with the toll (mission 5, **built**: `D_nehiru`), strong boons | each with the mission that brings it |
 
 **Side by side.** Pictures from the first day. After A: B and the page of C on made-up samples. After B: D and E, which share no file but the
 state section and the letter. Texts of C and D at any time. F waits for its missions. Mission 3 can open to players with A to D; E can follow.

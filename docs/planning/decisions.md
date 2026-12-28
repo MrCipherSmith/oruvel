@@ -1598,3 +1598,11 @@
   - **The draws of other years do not depend on the script.** A wrong word of the Reading takes one number less from the stream for the weakest and the strongest flood; the word is therefore drawn for the flood chance gave and moved to the one that comes.
   - **No save version:** four numbers in the section of the works. The hashes of missions 3 and 4 change by its width alone; without the four numbers both replays ran to the hashes recorded before.
   - **Its words** are moments of the voice (`pair.*`, `letter.pair.*`). They stand in the draft (`own.json`, `voice`) until the mission joins the game.
+- **D_nehiru** (2026-12-28), the fourth Keeper and the toll of silence, for mission 5 on (PRD 7.7, `keepers.md` 2.3 and 2.4). In Orrin Marsh all four Keepers are there from the first day.
+  - **The day** is the first of Dust, after the river was read. Nehiru looks at the ten months from Dust to Thresh, so the first answer is asked 192 days after the first shrine and not after 120: with 120 a shrine opened in summer lost a cord whatever the steward did.
+  - **What the cords bring.** From three cords a house that lacks something waits a month longer before it falls a tier, from five two months; crews of great works do 15 % more from three. The PRD gives the month at five cords only; Orrin Marsh has no great work, and there the third cord would have brought nothing. **The owner has been asked** and may still choose the PRD's way; it is data alone.
+  - **The feast** goes to a standing stone. A stone needs no road, so the procession stops on a road tile within 2 of it.
+  - **The toll** (`silentToll`, 5 in this mission, absent in missions 1 to 4): a silent Keeper's own work yields 5 % less until a cord is tied again. Crews pay none. Ten towns whose Keepers could never be reconciled all lived through 17 years, and six of them won.
+  - **Upper Nabet sells resin** (42 rings, 4 a year), without which no great feast could be held there.
+  - **No save version**, and the replays of all missions keep their hashes.
+  - **Found on the way:** the Almanac's entry of the great feast in mission 4 named a text that does not exist; it now shows the mood it brings.

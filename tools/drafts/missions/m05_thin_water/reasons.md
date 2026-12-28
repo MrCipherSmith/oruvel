@@ -422,3 +422,30 @@ The plan and the goals of section 17, "before" being its towns. Now the pair com
 - **Half of the towns come through the second year** with nine tenths of the people fed, half do not. All four towns whose pair ends in year 8, when they have 800 to 1,000 people, miss it, and one of the six earlier ones. Nobody loses the town by it.
 - **The settler does nothing about the news.** It keeps its 200 units in a granary and puts silt on the fields as in any year; it neither stores more nor stops inviting neighbours. A person who listens should do better. This is a guess: nobody has played it.
 - 1,200 people with all goals: nine of ten against eight.
+
+## 19. Nehiru and all four Keepers (2026-12-28)
+
+"Before" are the towns of section 18, which had no Keepers at all. Now four shrines may be built, homes from the painted house up ask for them, and the plan builds them, brings their offerings and holds feasts.
+
+| seed | won, before | won, with the Keepers | the second thin year, before | after | all goals at once with 1,200 people |
+|---|---|---|---|---|---|
+| 1 | 13.7 | 13.4 | met | met | 14.2 |
+| 2 | 10.6 | 11.6 | met | met | 11.6 |
+| 3 | 11.6 | 15.1 | missed | missed | never |
+| 4 | 11.5 | 15.5 | missed | met | never |
+| 5 | 11.6 | 14.6 | missed | met | 14.6 |
+| 6 | 12.5 | 13.0 | met | met | 13.0 |
+| 7 | 11.6 | 13.5 | met | met | 14.3 |
+| 8 | 13.5 | 17.4 | missed | met | 17.4 |
+| 9 | 11.4 | 13.8 | missed | met | 15.2 |
+| 10 | 10.9 | 12.2 | met | missed | never |
+
+- **Ten of ten are won in 17 years, but later:** median year 13.65 against 11.6. Nine towns are later, by 0.5 to 4 years. The Keepers cost hands, rings and food, and what they give back does not make up for it in the settler's hands. Seed 8 wins only in year 17.
+- 1,200 people with all goals: seven of ten against nine.
+- **The second thin year** is met by eight of ten against five. One run a seed; it may be chance as well as the later growth.
+- **When the shrines come matters.** A first plan built them from 200 people on, with a field of lentils from 330 and feasts from a purse of 150: eight of ten won. In seed 8 the lentils took the place of a grain field, the harvest of year 5 was 171 instead of 300, and the town stayed in debt with 440 people. Now Ummelu's comes at 400, Kesti's at 450, Dovar's at 550, Nehiru's at 650, the lentils at 700, and a feast needs 800 rings.
+- Nehiru is the last and is often neglected: in most towns the first answers cost cords, up to silence. In four towns Nehiru ends with five cords, in one with four.
+
+**A town that never reconciles its Keepers** (`--silent`: no cord at the start, no share of homes is enough, no feasts; the toll of 5 % and the mood last for the whole run). The bound of `keepers.md` 2.4 is that no such town is lost.
+
+All ten towns live through 17 years, some ten of them with silent Keepers. From year 10 on none has fewer than 860 people. Six of the ten still win (years 12.4 to 17.5); in the other four the goals are not met in time. So the bound holds with 5 %, and the silence is felt.

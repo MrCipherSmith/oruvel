@@ -46,7 +46,7 @@ deleting them is the owner's decision. The branch `voice/more-lines-ru` keeps th
 Deliveries A to D are built (`docs/planning/keepers.md`, 2.10 to 2.13). D is the feast (`D_keepers_feast`).
 Not drawn yet: baskets afloat and a table with bowls at the place of the feast.
 
-Next: E (vow), F (toll from mission 5 on, chosen by the owner). Known from the measurement of B: a town with
+Next: E (vow). F, the toll and Nehiru, is built on the branch of mission 5 (`D_nehiru`). Known from the measurement of B: a town with
 shrines is level with one without, where 3 to 10 percent better was wanted; measure again in the town of mission 3
 before changing numbers. Five cords hold too easily after year 8.
 

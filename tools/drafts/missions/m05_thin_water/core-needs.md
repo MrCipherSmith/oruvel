@@ -186,7 +186,9 @@ What is left belongs to the mission and comes when it joins the game:
 
 **Test.** Given food for 4 months in Dust and 8 months to the harvest, then the line comes once, and not again in Firstwater.
 
-## 8. Nehiru (must for the real goals)
+## 8. Nehiru (**built**)
+
+*Built as `D_nehiru`.* It differs from the text below in three points: houses wait one month longer from three cords and two from five; the first day of answer comes 192 days after the shrine at the earliest; a feast goes to a standing stone only, not to a monument.
 
 As FR-RELG-01 to -12. The values that touch this mission: Reckoning on the first day of Dust, *after* the marker is read; offering lamp oil, `relg.offeringPer100` a year; feast place the nearest standing stone (`statue_small`) or monument.
 Boon: work crews +15 % labour. Strong boon: houses wait one month longer before they fall (3 to 4). In this town the strong boon is worth more than anywhere else, and it is earned *before* the thin pair, not in it.

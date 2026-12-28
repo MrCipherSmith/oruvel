@@ -1,0 +1,11 @@
+{
+  "_note": "The shrine of Nehiru (PRD 8.3; decision D_nehiru). In every number the shrine of data/buildings/keepers.json, where the reasons stand: a Keeper differs by what it asks and gives, not by what it costs to honour.",
+  "kinds": [
+    {
+      "id": "shrine_nehiru", "nameKey": "building.shrine_nehiru.name", "footprint": { "w": 1, "h": 2 }, "role": "service_post",
+      "service": "worship_nehiru", "patrol": { "walker": "shrine_keeper", "intervalDays": 15, "stepBudget": 28 },
+      "cost": 50, "workers": 2, "sector": "worship", "roadAccess": { "rule": "adjacent" }, "placeOn": ["land"],
+      "fireRisePerMonth": 2, "desirability": { "amount": 4, "reach": 3 }
+    }
+  ]
+}

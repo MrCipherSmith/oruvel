@@ -3,7 +3,7 @@
   "id": "shrine",
   "category": "buildings",
   "footprint": [1, 2],
-  "note": "Shrine (PRD 8.3, missions 3, 4 and 5). One recipe for every Keeper: a small lime-washed cell on a chalkstone step, an offering slab before it and a tall white mast. Only the emblem on the mast and the gifts on the slab change with the variant: three stacked waves and reed baskets for Ummelu, a sheaf in a basket and lentils for Kesti, an open hand over a round jar and pots for Dovar. A further Keeper needs one more emblem and one more gift. Silhouette cues: the tall white mast with gold (worship).",
+  "note": "Shrine (PRD 8.3, missions 3, 4 and 5). One recipe for every Keeper: a small lime-washed cell on a chalkstone step, an offering slab before it and a tall white mast. Only the emblem on the mast and the gifts on the slab change with the variant: three stacked waves and reed baskets for Ummelu, a sheaf in a basket and lentils for Kesti, an open hand over a round jar and pots for Dovar, a slanted slab with seven notches and oil lamps for Nehiru. A further Keeper needs one more emblem and one more gift. Silhouette cues: the tall white mast with gold (worship).",
   "variants": [
     {
       "id": "ummelu",
@@ -16,6 +16,10 @@
     {
       "id": "dovar",
       "note": "Emblem: an open hand, palm down, over a round jar; gifts: pots"
+    },
+    {
+      "id": "nehiru",
+      "note": "Emblem: an upright slab, its top cut slantwise, seven notches down its left edge; gifts: oil lamps"
     }
   ],
   "icon": {
@@ -58,6 +62,21 @@
     {"part": "block", "at": [0.375, 2.02, -0.03], "params": {"w": 0.13, "d": 0.045, "h": 0.06}, "slots": {"side": "gold_leaf", "top": "gold_leaf"}, "only": ["dovar"], "note": "finger"},
     {"part": "basket", "at": [-0.04, 0.24, 0.42], "params": {"r": 0.09, "h": 0.15, "segs": 6}, "slots": {"body": "terracotta", "rim": "mud_brick_dark", "load": "mud_brick_dark"}, "only": ["dovar"], "note": "pot"},
     {"part": "basket", "at": [0.22, 0.24, 0.42], "params": {"r": 0.08, "h": 0.11, "segs": 6}, "slots": {"body": "terracotta", "rim": "mud_brick_dark", "load": "mud_brick_dark"}, "only": ["dovar"], "note": "pot"},
-    {"part": "basket", "at": [-0.3, 0.04, 0.72], "params": {"r": 0.11, "h": 0.3, "segs": 7, "rim": 0.03}, "slots": {"body": "terracotta", "rim": "lime_wash", "load": "mud_brick_dark"}, "only": ["dovar"], "note": "a jar as high as a knee, to be filled"}
+    {"part": "basket", "at": [-0.3, 0.04, 0.72], "params": {"r": 0.11, "h": 0.3, "segs": 7, "rim": 0.03}, "slots": {"body": "terracotta", "rim": "lime_wash", "load": "mud_brick_dark"}, "only": ["dovar"], "note": "a jar as high as a knee, to be filled"},
+    {"part": "block", "at": [0.21, 1.64, -0.12], "params": {"w": 0.08, "d": 0.09, "h": 0.58}, "slots": {"side": "gold_leaf", "top": "accent_white"}, "only": ["nehiru"], "note": "slab of the emblem, strip 1: its top is cut slantwise"},
+    {"part": "block", "at": [0.29, 1.64, -0.12], "params": {"w": 0.08, "d": 0.09, "h": 0.64}, "slots": {"side": "gold_leaf", "top": "accent_white"}, "only": ["nehiru"], "note": "slab of the emblem, strip 2: its top is cut slantwise"},
+    {"part": "block", "at": [0.37, 1.64, -0.12], "params": {"w": 0.08, "d": 0.09, "h": 0.7}, "slots": {"side": "gold_leaf", "top": "accent_white"}, "only": ["nehiru"], "note": "slab of the emblem, strip 3: its top is cut slantwise"},
+    {"part": "block", "at": [0.45, 1.64, -0.12], "params": {"w": 0.08, "d": 0.09, "h": 0.76}, "slots": {"side": "gold_leaf", "top": "accent_white"}, "only": ["nehiru"], "note": "slab of the emblem, strip 4: its top is cut slantwise"},
+    {"part": "block", "at": [0.15, 1.66, -0.12], "params": {"w": 0.06, "d": 0.09, "h": 0.042}, "slots": {"side": "gold_leaf", "top": "accent_white"}, "only": ["nehiru"], "note": "notch 1 of seven, the topmost fresh"},
+    {"part": "block", "at": [0.15, 1.738, -0.12], "params": {"w": 0.06, "d": 0.09, "h": 0.042}, "slots": {"side": "gold_leaf", "top": "accent_white"}, "only": ["nehiru"], "note": "notch 2 of seven, the topmost fresh"},
+    {"part": "block", "at": [0.15, 1.816, -0.12], "params": {"w": 0.06, "d": 0.09, "h": 0.042}, "slots": {"side": "gold_leaf", "top": "accent_white"}, "only": ["nehiru"], "note": "notch 3 of seven, the topmost fresh"},
+    {"part": "block", "at": [0.15, 1.894, -0.12], "params": {"w": 0.06, "d": 0.09, "h": 0.042}, "slots": {"side": "gold_leaf", "top": "accent_white"}, "only": ["nehiru"], "note": "notch 4 of seven, the topmost fresh"},
+    {"part": "block", "at": [0.15, 1.972, -0.12], "params": {"w": 0.06, "d": 0.09, "h": 0.042}, "slots": {"side": "gold_leaf", "top": "accent_white"}, "only": ["nehiru"], "note": "notch 5 of seven, the topmost fresh"},
+    {"part": "block", "at": [0.15, 2.05, -0.12], "params": {"w": 0.06, "d": 0.09, "h": 0.042}, "slots": {"side": "gold_leaf", "top": "accent_white"}, "only": ["nehiru"], "note": "notch 6 of seven, the topmost fresh"},
+    {"part": "block", "at": [0.15, 2.128, -0.12], "params": {"w": 0.06, "d": 0.09, "h": 0.042}, "slots": {"side": "accent_white", "top": "accent_white"}, "only": ["nehiru"], "note": "notch 7 of seven, the topmost fresh"},
+    {"part": "basket", "at": [-0.04, 0.24, 0.42], "params": {"r": 0.08, "h": 0.06, "segs": 6}, "slots": {"body": "terracotta", "rim": "mud_brick_dark", "load": "ember_glow"}, "only": ["nehiru"], "note": "oil lamp, burning"},
+    {"part": "basket", "at": [0.22, 0.24, 0.42], "params": {"r": 0.08, "h": 0.06, "segs": 6}, "slots": {"body": "terracotta", "rim": "mud_brick_dark", "load": "ember_glow"}, "only": ["nehiru"], "note": "oil lamp, burning"},
+    {"part": "block", "at": [-0.3, 0.04, 0.72], "params": {"w": 0.14, "d": 0.14, "h": 0.42}, "slots": {"side": "chalkstone_pale", "top": "chalkstone_pale"}, "only": ["nehiru"], "note": "a standing stone as high as a knee"},
+    {"part": "block", "at": [-0.3, 0.46, 0.72], "params": {"w": 0.09, "d": 0.09, "h": 0.06}, "slots": {"side": "terracotta", "top": "ember_glow"}, "only": ["nehiru"], "note": "the lamp on it"}
   ]
 }

@@ -15,7 +15,7 @@
 // A shrine takes it without hands of its own, a road is enough: a year in which every hand is in the fields can still be
 // answered with an offering.
 //
-// THE FIRST DAY. A Keeper asks for the first time on the first of its days that comes `firstAskAfterDays` after the town's first
+// THE FIRST DAY. A Keeper asks for the first time on the first of its days that comes `firstAskAfterDays` (its own, or the table's) after the town's first
 // shrine of it was built, and from then on every year, with a shrine or without.
 import type { OfferingDef } from "@rc/content";
 import type { SetOfferingCommand } from "../../api/commands";
@@ -98,7 +98,7 @@ export function firstShrineDay(ctx: SimContext, row: KeeperRow): number {
 export function asksOn(ctx: SimContext, row: KeeperRow, day: number): boolean {
   if (row.asked > 0) return true;
   const built = firstShrineDay(ctx, row);
-  return built >= 0 && day - built >= (ctx.content.keepers?.firstAskAfterDays ?? 0);
+  return built >= 0 && day - built >= (keeperOf(ctx, row).firstAskAfterDays ?? ctx.content.keepers?.firstAskAfterDays ?? 0);
 }
 
 /** The next day of answer that begins at a tick or after it, counted from tick 0; -1 for a Keeper who asks nothing because no shrine was ever built. */

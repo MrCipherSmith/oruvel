@@ -176,15 +176,23 @@ function placesOf(ctx: SimContext, { feastPlace: place }: KeeperDef): { isPlace:
     return { isPlace, any };
   }
   const b = state.buildings;
-  const doors: number[] = [];
+  const doors = new Uint8Array(state.grid.width * state.grid.height);
   let any = false;
   for (let i = 0; i < b.highWater; i++) {
     if (b.alive[i] !== 1 || b.ruin[i] === RUIN_RUBBLE || kindOf(content, b, i) !== content.buildings[place.building]) continue;
     any = true;
+    if (place.reach !== undefined) {
+      const { width, height } = state.grid;
+      const [x, y] = [b.x[i] as number, b.y[i] as number];
+      for (let ty = Math.max(0, y - place.reach); ty < Math.min(height, y + (b.h[i] as number) + place.reach); ty++) {
+        for (let tx = Math.max(0, x - place.reach); tx < Math.min(width, x + (b.w[i] as number) + place.reach); tx++) doors[ty * width + tx] = 1;
+      }
+      continue;
+    }
     const door = accessTileOf(ctx, i);
-    if (door >= 0) doors.push(door);
+    if (door >= 0) doors[door] = 1;
   }
-  return { isPlace: (tile) => doors.includes(tile), any };
+  return { isPlace: (tile) => doors[tile] === 1, any };
 }
 
 /** The way a procession of a Keeper would take now, or null. */

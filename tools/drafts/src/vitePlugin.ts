@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { resolve } from "node:path";
-import { REPO_ROOT, STAND_IN, hasKeepers, hasRoutes, hasWorks, overlayOf, readDraft, withMoreInSource } from "./draft";
+import { REPO_ROOT, STAND_IN, layersOf, overlayOf, readDraft, withMoreInSource } from "./draft";
 
 const LAYERS_PATH = "/draft/layers.bin";
 const CONTENT = `${resolve(REPO_ROOT, "packages/content").split("\\").join("/")}/`;
@@ -38,7 +38,7 @@ export function draftPlugin(draftId: string): DraftPlugin {
       if (query !== "" && !/^(t|v)=/.test(query)) return null;
       if (name === "src/mission2.ts") {
         const draft = readDraft(draftId);
-        return withMoreInSource(readFileSync(path, "utf8"), { keepers: hasKeepers(draft), works: hasWorks(draft), routes: hasRoutes(draft) });
+        return withMoreInSource(readFileSync(path, "utf8"), layersOf(draft).map(({ name: layer }) => layer));
       }
       // Read anew each time: a page that is loaded again shows what was changed meanwhile.
       const document = overlayOf(readDraft(draftId))[name];

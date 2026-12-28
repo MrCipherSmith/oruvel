@@ -8,9 +8,11 @@ import type { TextKey } from "./types";
  *   harvest   percent more units from every plot when it is cut;
  *   sickness  percent of the days of a sickness that a house is spared;
  *   workshops percent more work from every building that makes one good out of others;
- *   prices    percent more rings for all that partner towns buy (never more units).
+ *   prices    percent more rings for all that partner towns buy (never more units);
+ *   crews     percent more labour from every crew at a great work;
+ *   grace     months more that a house waits for what it lacks before it falls a tier.
  */
-export const BOON_KINDS = ["output", "reading", "harvest", "sickness", "workshops", "prices"] as const;
+export const BOON_KINDS = ["output", "reading", "harvest", "sickness", "workshops", "prices", "crews", "grace"] as const;
 export type BoonKind = (typeof BOON_KINDS)[number];
 
 export interface BoonDef {
@@ -33,14 +35,16 @@ export interface KeeperDef {
   readonly offering: number;
   readonly boons: readonly BoonDef[];
   readonly feastPlace: FeastPlaceDef;
+  /** Days between the first shrine and the first day of answer, where they are not those of the table: for a Keeper who looks at more than a season. */
+  readonly firstAskAfterDays?: number;
 }
 
 /** Where the procession of a Keeper's feast goes: the nearest such place by road. */
 export type FeastPlaceDef =
   /** A road tile with that terrain, or ground under flood, within `reach` tiles. */
   | { readonly at: "water"; /** Index into ContentDb.terrain. */ readonly terrain: number; readonly reach: number }
-  /** The door of a building of a kind. */
-  | { readonly at: "building"; /** Index into ContentDb.buildings. */ readonly building: number };
+  /** The door of a building of a kind; with `reach`, any road tile within so many tiles of it, for a kind that needs no road. */
+  | { readonly at: "building"; /** Index into ContentDb.buildings. */ readonly building: number; readonly reach?: number };
 
 export interface FeastDef {
   /** Index into WalkersDef.kinds: the procession. */

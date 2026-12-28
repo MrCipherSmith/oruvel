@@ -1,0 +1,20 @@
+{
+  "service.worship_nehiru.name": "Honouring Nehiru",
+  "building.shrine_nehiru.name": "Shrine of Nehiru",
+  "building.shrine_nehiru.purpose": "Its keeper walks by the houses and remembers the years gone by",
+  "keeper.nehiru.name": "Nehiru",
+  "keeper.nehiru.about": "Nehiru keeps what is remembered: the years, the stone and those who were here before us.",
+  "council.keepers.boon.crews": "The crews of great works are {amount}% faster.",
+  "council.keepers.boon.grace": "A house that lacks something waits {months} longer before it falls a tier.",
+  "council.keepers.silent.toll": "{keeper} is silent and people feel it: the mood is lower by {mood}. The work this Keeper helps yields {toll}% less. One good year and the silence ends.",
+  "book.keepers.rule.6": "While a Keeper is silent, the work it helps yields {toll}% less. It takes nothing from stores or purse.",
+  "herald.keeper.nehiru.tied": "There is a new notch on the standing stone. They lit the lamp before dusk to see where to cut. Somebody recalled a worse year than this one, and everyone felt better.",
+  "herald.keeper.nehiru.held": "Nehiru ran a finger along the notches, nodded and left the last one as it is.",
+  "herald.keeper.nehiru.loosened": "The year was read off the marker, and nobody remembered Nehiru. He does not mind: he is used to remembering for everyone.",
+  "herald.keeper.nehiru.silenced": "Dust has come and Nehiru told no story. One good year, and he will sit by the lamp again.",
+  "herald.keeper.nehiru.silent": "Nehiru stood by the stone a while and left without a word. He did straighten the lamp by the door.",
+  "herald.keeper.nehiru.speaks": "Nehiru speaks to the town again. He began a long way back, with a year nobody else remembers.",
+  "herald.keeper.nehiru.tied.feast": "This year they burned lamps for Nehiru and took turns telling stories. The elders argued about the dates, and he settled it.",
+  "herald.keeper.nehiru.speaks.feast": "Nehiru came to the light of the lamps and stayed to hear the end. He speaks to the town again.",
+  "herald.keeper.nehiru.feast.out": "A procession leaves the shrine: the bowl goes first, the drum behind it. They are on their way to the standing stone, to Nehiru."
+}

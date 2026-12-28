@@ -8,7 +8,9 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compileContent, contentTextKeys, textCatalogues } from "@rc/content";
 import type { ContentDb, OwnKinds, RawContent, TextCatalogue } from "@rc/content";
+import { dovarTexts, withDovar } from "@rc/content/dovar";
 import { keeperTexts, withKeepers } from "@rc/content/keepers";
+import { nehiruTexts, withNehiru } from "@rc/content/nehiru";
 import { routeTexts, withRoutes } from "@rc/content/routes";
 import { withWorks, worksTexts } from "@rc/content/works";
 import { joinKinds, withCrops } from "@rc/content/mission-set";
@@ -127,6 +129,23 @@ export const later = readJson(resolve(SHARED, "later-kinds.json")) as unknown as
 /** True for a draft whose mission.json names Keepers who have arrived (`keepers`, D_keepers): then their documents are laid on. */
 export const hasKeepers = (draft: Draft): boolean => draft.mission["keepers"] !== undefined;
 
+/** True for a draft whose `keepers` name this one, there from the start or coming: then the documents of that Keeper are laid on behind the others' (D_nehiru). */
+const namesKeeper = (draft: Draft, id: string): boolean => {
+  const { arrived = [], coming = [] } = (draft.mission["keepers"] ?? {}) as { readonly arrived?: readonly string[]; readonly coming?: readonly { readonly keeper: string }[] };
+  return arrived.includes(id) || coming.some(({ keeper }) => keeper === id);
+};
+
+/** The documents a draft has laid on beside mission 2's, in this order: the module of the content package, what it adds and says. */
+export const LAYERS = [
+  { name: "withKeepers", file: "keepersSet", on: hasKeepers, lay: withKeepers, texts: keeperTexts },
+  { name: "withDovar", file: "dovarSet", on: (draft: Draft) => namesKeeper(draft, "dovar"), lay: withDovar, texts: dovarTexts },
+  { name: "withNehiru", file: "nehiruSet", on: (draft: Draft) => namesKeeper(draft, "nehiru"), lay: withNehiru, texts: nehiruTexts },
+  { name: "withWorks", file: "worksSet", on: (draft: Draft) => hasWorks(draft), lay: withWorks, texts: worksTexts },
+  { name: "withRoutes", file: "routesSet", on: (draft: Draft) => hasRoutes(draft), lay: withRoutes, texts: routeTexts },
+] as const;
+export type LayerName = (typeof LAYERS)[number]["name"];
+export const layersOf = (draft: Draft) => LAYERS.filter(({ on }) => on(draft));
+
 /** True for a draft one of whose own kinds gathers from the ground: then the rules of works are laid on (D_works), and with them silt on the fields and reserves. */
 export const hasWorks = (draft: Draft): boolean => (draft.own.buildings ?? []).some((kind) => (kind["producer"] as Json | undefined)?.["gathers"] !== undefined);
 
@@ -135,12 +154,12 @@ export const hasRoutes = (draft: Draft): boolean => draft.mission["trade"] !== u
 
 const PLAIN = "export const rawMission2Content: RawContent =";
 /** The source of the content package's `src/mission2.ts` for the page, with the Keepers, the works and the routes laid on as `rawDraft` does it. */
-export function withMoreInSource(source: string, more: { readonly keepers: boolean; readonly works: boolean; readonly routes: boolean }): string {
+export function withMoreInSource(source: string, names: readonly LayerName[]): string {
   if (source.split(PLAIN).length !== 2) throw new Error("src/mission2.ts names its raw documents in another way than tools/drafts expects");
-  const layers = [...(more.keepers ? [["withKeepers", "./keepersSet"]] : []), ...(more.works ? [["withWorks", "./worksSet"]] : []), ...(more.routes ? [["withRoutes", "./routesSet"]] : [])] as [string, string][];
+  const layers = LAYERS.filter(({ name }) => names.includes(name));
   if (layers.length === 0) return source;
-  const imports = layers.map(([name, file]) => `import { ${name} } from "${file}";\n`).join("");
-  const laidOn = layers.reduce((inner, [name]) => `${name}(${inner})`, "plainContent");
+  const imports = layers.map(({ name, file }) => `import { ${name} } from "./${file}";\n`).join("");
+  const laidOn = layers.reduce((inner, { name }) => `${name}(${inner})`, "plainContent");
   return `${imports}${source.replace(PLAIN, "const plainContent: RawContent =")}\n${PLAIN} ${laidOn};\n`;
 }
 
@@ -169,7 +188,7 @@ export function overlayOf(draft: Draft): Overlay {
   const housing = readJson(resolve(DATA, "housing-tiers.json"));
   const models = readJson(resolve(DATA, "building-models.json"));
   const { own } = draft;
-  const kept = (language: Language): TextCatalogue => ({ ...(hasKeepers(draft) ? keeperTexts[language] : {}), ...(hasWorks(draft) ? worksTexts[language] : {}), ...(hasRoutes(draft) ? routeTexts[language] : {}) });
+  const kept = (language: Language): TextCatalogue => Object.assign({}, ...layersOf(draft).map(({ texts }) => texts[language])) as TextCatalogue;
   const plots = withCrops(set1["kinds"] as Json[], [...later.crops, ...(own.crops ?? [])]);
   return {
     "data/buildings/set-1.json": { ...set1, kinds: joinKinds(plots, [], own.changes) },
@@ -201,9 +220,7 @@ export function rawDraft(draft: Draft): RawContent {
     housing: overlay["data/housing-tiers.json"],
     missions: [overlay[`data/missions/${STAND_IN}/mission.json`]],
   };
-  const kept = hasKeepers(draft) ? withKeepers(raw) : raw;
-  const worked = hasWorks(draft) ? withWorks(kept) : kept;
-  return hasRoutes(draft) ? withRoutes(worked) : worked;
+  return layersOf(draft).reduce<RawContent>((laid, { lay }) => lay(laid), raw);
 }
 
 export const contentOf = (draft: Draft): ContentDb => compileContent(rawDraft(draft));

@@ -304,12 +304,14 @@ export function outcomeOf({ def, answer: { bond, next } }: KeeperHere): { readon
 /** What a boon brings, in one sentence. */
 export function boonLine(content: ContentDb, { what, good, amount }: Pick<BoonDef, "what" | "good" | "amount">): ReasonLine {
   if (what === "reading" && amount >= 100) return { key: "council.keepers.boon.reading.sure" };
+  if (what === "grace") return { key: "council.keepers.boon.grace", params: { months: { key: "guide.span.months", count: amount } } };
   return { key: `council.keepers.boon.${what}`, params: { amount, ...(what === "output" ? { good: { key: content.goods[good]?.nameKey ?? "" } } : {}) } };
 }
 
-/** The boons this mission can use: more of a good that nobody here can make is no gift. */
+/** The boons this mission can use: more of a good that nobody here can make is no gift, nor are quicker crews where nothing is built by them. */
 export function boonsHere<T extends Pick<BoonDef, "what" | "good">>(content: ContentDb, allowed: readonly number[] | null, boons: readonly T[]): T[] {
-  return boons.filter((boon) => boon.what !== "output" || content.buildings.some((kind, index) => kind.producer?.recipes.some((recipe) => recipe.output.good === boon.good) === true && (allowed === null || allowed.includes(index))));
+  const here = (index: number): boolean => allowed === null || allowed.includes(index);
+  return boons.filter((boon) => (boon.what !== "crews" || content.buildings.some((kind, index) => kind.monument != null && here(index))) && (boon.what !== "output" || content.buildings.some((kind, index) => kind.producer?.recipes.some((recipe) => recipe.output.good === boon.good) === true && here(index))));
 }
 
 /** The month at whose end a Keeper asks. */

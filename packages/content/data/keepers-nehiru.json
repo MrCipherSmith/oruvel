@@ -1,0 +1,44 @@
+{
+  "_note": "Nehiru, who remembers: what mission 5 lays over the Keepers of mission 4 (PRD 7.7, FR-RELG-02, 07 and 12; decision D_nehiru). In a file of its own, so that the sets of missions 3 and 4, their hashes and the saves of their towns stay as they are; src/nehiruSet.ts joins it. All values are tunables. months: the whole year from Dust to Thresh, so that the answer comes on the first tick of Dust, after the river was read (PRD). firstAskAfterDays 192 in place of the 120 of the others: eight of the ten months he looks at; with 120 a shrine opened in summer could not be tended for 60 percent of the year, whatever the steward did, and its first answer took a cord. offering: lamp oil, from the PRD, at the amounts of every Keeper. feastPlace: a standing stone, on whose notches the years are counted; it needs no road, so the procession stops on a road tile within 2 of it. boons: crews 15 percent from the PRD, of use only where a great work is built; grace, months more that a house waits before it falls a tier: 1 from 3 cords and 2 from 5, on top of the 3 of data/housing-tiers.json. The PRD gives 1 from 5 cords and nothing else before; in a mission without a great work the third cord would then bring nothing.",
+  "keeper": {
+    "id": "nehiru",
+    "nameKey": "keeper.nehiru.name",
+    "service": "worship_nehiru",
+    "months": [
+      "dust",
+      "firstwater",
+      "brim",
+      "ebb",
+      "mudfoot",
+      "sprout",
+      "stalk",
+      "ear",
+      "sickle",
+      "thresh"
+    ],
+    "offering": "lamp_oil",
+    "feastPlace": {
+      "at": "building",
+      "building": "statue_small",
+      "reach": 2
+    },
+    "boons": [
+      {
+        "what": "crews",
+        "amount": 15,
+        "cords": 3
+      },
+      {
+        "what": "grace",
+        "amount": 1,
+        "cords": 3
+      },
+      {
+        "what": "grace",
+        "amount": 2,
+        "cords": 5
+      }
+    ],
+    "firstAskAfterDays": 192
+  }
+}

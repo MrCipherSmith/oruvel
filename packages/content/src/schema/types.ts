@@ -775,6 +775,8 @@ export interface MissionSpec extends MissionDef {
   readonly lowYear: LowYearDef | null;
   /** Two thin years on end (D_thin_pair); absent in a mission that leaves them to chance. */
   readonly thinPair?: ThinPairDef;
+  /** Percent that the work a Keeper helps (output, harvest, workshops) yields less while that Keeper is silent (D_nehiru). Absent: nothing. */
+  readonly silentToll?: number;
   /** Families and ages: from the founding, offered, or null for a town that never has them. */
   readonly families: MissionFamiliesDef | null;
   /**

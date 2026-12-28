@@ -66,11 +66,11 @@ describe("a draft with Keepers (D_keepers)", () => {
 
   it("the page's mission 2 takes them on too", () => {
     const plain = readFileSync(resolve(REPO_ROOT, "packages/content/src/mission2.ts"), "utf8");
-    const last = (keepers: boolean, routes: boolean): string | undefined => withMoreInSource(plain, { keepers, works: false, routes }).trim().split("\n").at(-1);
+    const last = (keepers: boolean, routes: boolean): string | undefined => withMoreInSource(plain, [...(keepers ? ["withKeepers"] as const : []), ...(routes ? ["withRoutes"] as const : [])]).trim().split("\n").at(-1);
     expect(last(true, false)).toBe("export const rawMission2Content: RawContent = withKeepers(plainContent);");
     expect(last(true, true)).toBe("export const rawMission2Content: RawContent = withRoutes(withKeepers(plainContent));");
-    expect(withMoreInSource(plain, { keepers: false, works: false, routes: false })).toBe(plain);
-    expect(() => withMoreInSource("something else", { keepers: true, works: false, routes: false })).toThrow("mission2.ts");
+    expect(withMoreInSource(plain, [])).toBe(plain);
+    expect(() => withMoreInSource("something else", ["withKeepers"])).toThrow("mission2.ts");
   });
 });
 

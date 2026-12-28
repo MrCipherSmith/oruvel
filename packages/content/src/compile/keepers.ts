@@ -66,10 +66,10 @@ function compileFeast(raw: unknown, path: string, { walkers, goods }: KeeperRefs
 function compilePlace(raw: unknown, path: string, { terrain, buildings }: KeeperRefs): FeastPlaceDef {
   const doc = asObject(raw, path);
   const at = asEnum(doc["at"], `${path}.at`, ["water", "building"] as const);
-  rejectUnknownKeys(doc, path, at === "water" ? ["at", "terrain", "reach"] : ["at", "building"]);
+  rejectUnknownKeys(doc, path, at === "water" ? ["at", "terrain", "reach"] : ["at", "building", "reach"]);
   return at === "water"
     ? { at, terrain: refIndex(terrain, doc["terrain"], `${path}.terrain`, "terrain"), reach: asInt(doc["reach"], `${path}.reach`, 1, 10) }
-    : { at, building: refIndex(buildings, doc["building"], `${path}.building`, "building") };
+    : { at, building: refIndex(buildings, doc["building"], `${path}.building`, "building"), ...(doc["reach"] === undefined ? {} : { reach: asInt(doc["reach"], `${path}.reach`, 1, 10) }) };
 }
 
 export function compileKeepers(raw: unknown, refs: KeeperRefs): KeepersDef {
@@ -80,7 +80,7 @@ export function compileKeepers(raw: unknown, refs: KeeperRefs): KeepersDef {
   const keepers = asArray(doc["keepers"], "keepers.keepers", 1).map((entry, i): KeeperDef => {
     const path = `keepers.keepers[${String(i)}]`;
     const row = asObject(entry, path);
-    rejectUnknownKeys(row, path, ["id", "nameKey", "service", "months", "offering", "boons", "feastPlace"]);
+    rejectUnknownKeys(row, path, ["id", "nameKey", "service", "months", "offering", "boons", "feastPlace", "firstAskAfterDays"]);
     const months = refIndices(calendar.months, row["months"], `${path}.months`, "month", 1);
     months.forEach((month, k) => {
       if (k > 0 && month !== ((months[k - 1] as number) + 1) % calendar.months.length) throw new ContentError(`${path}.months`, "expected months that follow one another");
@@ -94,6 +94,7 @@ export function compileKeepers(raw: unknown, refs: KeeperRefs): KeepersDef {
     return {
       id: asId(row["id"], `${path}.id`), nameKey: asTextKey(row["nameKey"], `${path}.nameKey`), service: refIndex(services, row["service"], `${path}.service`, "service"), months,
       offering: refIndex(goods, row["offering"], `${path}.offering`, "good"), boons, feastPlace: compilePlace(row["feastPlace"], `${path}.feastPlace`, refs),
+      ...(row["firstAskAfterDays"] === undefined ? {} : { firstAskAfterDays: asInt(row["firstAskAfterDays"], `${path}.firstAskAfterDays`, 0, 1000) }),
     };
   });
   requireUniqueIds(keepers.map((keeper) => keeper.id), "keepers.keepers");
@@ -109,13 +110,15 @@ export function compileKeepers(raw: unknown, refs: KeeperRefs): KeepersDef {
  * The Keepers of a mission: those who are there from the first day, as indices, and those who come later. Each needs a shrine the mission allows, and
  * nobody may build one of a Keeper who never comes.
  */
-export function compileArrived(raw: unknown, path: string, keepers: KeepersDef | null, allowed: readonly BuildingKindDef[], calendar: CalendarDef, startYear: number): { arrived: number[]; coming: ComingKeeperDef[] } {
+export function compileArrived(raw: unknown, path: string, keepers: KeepersDef | null, allowed: readonly BuildingKindDef[], calendar: CalendarDef, startYear: number): { arrived: number[]; coming: ComingKeeperDef[]; toll: number } {
   const table = keepers?.keepers ?? [];
   let arrived: number[] = [];
   let coming: ComingKeeperDef[] = [];
+  let toll = 0;
   if (raw !== undefined) {
     const doc = asObject(raw, path);
-    rejectUnknownKeys(doc, path, ["arrived", "coming"]);
+    rejectUnknownKeys(doc, path, ["arrived", "coming", "silentToll"]);
+    toll = doc["silentToll"] === undefined ? 0 : asInt(doc["silentToll"], `${path}.silentToll`, 1, 50);
     arrived = refIndices(table, doc["arrived"], `${path}.arrived`, "Keeper", 1);
     coming = asArray(doc["coming"] ?? [], `${path}.coming`, 0).map((entry, i): ComingKeeperDef => {
       const at = `${path}.coming[${String(i)}]`;
@@ -132,5 +135,5 @@ export function compileArrived(raw: unknown, path: string, keepers: KeepersDef |
     if (here.includes(k) && !shrine) throw new ContentError(path, `the mission allows no shrine of "${keeper.id}"`);
     if (!here.includes(k) && shrine) throw new ContentError(path, `the mission allows a shrine of "${keeper.id}", who has not arrived`);
   });
-  return { arrived, coming };
+  return { arrived, coming, toll };
 }

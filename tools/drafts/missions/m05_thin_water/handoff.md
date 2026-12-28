@@ -14,8 +14,9 @@ The owner took mission 5 up again. Branch `fix-/project-thread-cipn09`, on `main
 - **A reserve in the granaries and silt on the fields** (the owner, 2026-12-28; `D_granary_reserve`, `D_silt_on_the_fields`), no save version. With them, and with the rules of works of mission 3 that silt brings along (hands of the season), 10 of 10 won, median year 12.5 (`reasons.md`, 16).
 - **The drying season** (`D_dry_season`): the floor works from Stalk to Dust and leaves the stalls their fish. Measured: `reasons.md`, 17.
 - **The pair of thin years** (`D_thin_pair`): from year 4, told a season before, with half of the neighbour's goods in the second. 10 of 10 won, median year 11.6; five towns of ten keep nine tenths of their people fed (`reasons.md`, 18). The words of the Herald and the letters play in the draft, without a voice; the letters of Upper Nabet carry the heading of the Council's.
-- **Next:** Nehiru (`core-needs.md` 8), then the goals, and measure after each rule.
-- **With the owner:** nothing. All questions below are answered (`D_orrin_marsh_answers`, `D_water_for_empty_lots`, `D_station_by_the_marsh`).
+- **Nehiru and all four Keepers** (`D_nehiru`): 10 of 10 won in 17 years, median year 13.65 (`reasons.md`, 19).
+- **Next:** the goals (`core-needs.md` 10), and measure again.
+- **With the owner:** what Nehiru gives from three cords (`D_nehiru`). All questions below are answered (`D_orrin_marsh_answers`, `D_water_for_empty_lots`, `D_station_by_the_marsh`).
 
 ## Ready
 
@@ -33,7 +34,7 @@ The owner took mission 5 up again. Branch `fix-/project-thread-cipn09`, on `main
 |---|---|
 | Trial goals 1,100 / 60 / 900 | 1,500 residents, 200 in garden residences or better, Year in Store, Memory 3 |
 | `sesame_bed` | a plot with the crop sesame |
-| No share for the valley, no Keepers | `core-needs.md` 8 and 9 |
+| No share for the valley | `core-needs.md` 9 |
 
 ## Not done, or only assumed
 
@@ -90,7 +91,7 @@ In words only, `core-needs.md` 8: a pale upright slab with a slanted top and sev
 
 ## Joining the draft into the game
 
-1. Build the rules of `core-needs.md` in this order: 8 Nehiru, 10 goals (1 to 6 and the count of 7 are built). After each, run the table of ten seeds again.
+1. Build the goals of `core-needs.md` 10 (1 to 6, the count of 7, and 8 are built). After each, run the table of ten seeds again.
 2. Copy `mission.json`, `map.json`, `layers.bin`, `settler-plan.json` to `packages/content/data/missions/m05_thin_water/`. Drop `sesame_bed` and the change of the carrier station from `own.json` or decide question 7.
 3. Freeze the map anew into that folder with the same seed; the hash must stay `d7b32c7c`. Move the paths in its origin record.
 4. Move `voice` of `own.json` into `data/voice.json`, the ids of its lines with `m05.` before them (`own.json` of a shipped mission has no such part).

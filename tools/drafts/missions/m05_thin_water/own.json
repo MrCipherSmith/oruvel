@@ -277,6 +277,7 @@
     ]
   },
   "models": {
+    "shrine_nehiru": ["buildings/shrine_nehiru"],
     "date_grove": {
       "stages": [
         "buildings/date_grove_young",

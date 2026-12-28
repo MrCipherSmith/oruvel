@@ -108,10 +108,10 @@ export function houseNeedsModel(facts: HouseNeedsFacts): HouseNeedsSample {
   if (house.warning && house.failingNeed !== null) {
     const lack = lacksNow(house);
     if (lack === null) return { state: "fine", verdictKey: "guide.house.verdict.recovering", sinceKey: null, lines };
-    const failed = housing.fallGraceMonths - house.checksUntilFall;
+    const failed = house.fallGrace - house.checksUntilFall;
     return {
       state: "warning", verdictKey: "guide.house.verdict.falling", verdictParams: { need: { key: needWords(content, lack).labelKey }, months: span("months", house.checksUntilFall) },
-      sinceKey: "guide.house.since.checks", sinceParams: { count: failed, limit: housing.fallGraceMonths },
+      sinceKey: "guide.house.since.checks", sinceParams: { count: failed, limit: house.fallGrace },
       lines,
     };
   }

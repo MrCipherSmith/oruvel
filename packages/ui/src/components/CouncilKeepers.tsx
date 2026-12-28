@@ -16,10 +16,10 @@ import { button, days, fault, lump, NO_WORDS, rings, ShowMe, WarnSign } from "./
 import styles from "./Council.module.css";
 import own from "./CouncilKeepers.module.css";
 import { CheckGlyph, CloseGlyph } from "./glyphs";
-import { BasketGlyph, DovarGlyph, FeastGlyph, KeepersGlyph, KestiGlyph, UmmeluGlyph, VisitedGlyph } from "./townGlyphs";
+import { BasketGlyph, DovarGlyph, FeastGlyph, KeepersGlyph, KestiGlyph, NehiruGlyph, UmmeluGlyph, VisitedGlyph } from "./townGlyphs";
 
 /** The sign of each Keeper; one that has none yet gets the shrine. */
-const SIGNS: Readonly<Record<string, () => ComponentChildren>> = { ummelu: UmmeluGlyph, kesti: KestiGlyph, dovar: DovarGlyph };
+const SIGNS: Readonly<Record<string, () => ComponentChildren>> = { ummelu: UmmeluGlyph, kesti: KestiGlyph, dovar: DovarGlyph, nehiru: NehiruGlyph };
 export const keeperSign = (id: string): (() => ComponentChildren) => (Object.hasOwn(SIGNS, id) ? SIGNS[id] : undefined) ?? KeepersGlyph;
 
 /** Yes or no, by its shape as well as by its colour. */

@@ -37,6 +37,15 @@
       "quotaPercent": 50
     }
   },
+  "keepers": {
+    "arrived": [
+      "ummelu",
+      "kesti",
+      "dovar",
+      "nehiru"
+    ],
+    "silentToll": 5
+  },
   "questions": null,
   "treasury": {
     "yearlyAllowance": 0,
@@ -155,7 +164,11 @@
     "date_grove",
     "story_court",
     "pool",
-    "river_dock"
+    "river_dock",
+    "shrine_ummelu",
+    "shrine_kesti",
+    "shrine_dovar",
+    "shrine_nehiru"
   ],
   "allowedCrops": [
     "barley",
@@ -180,7 +193,9 @@
     "tended",
     "year_in_store",
     "busy_hands",
-    "black_ink"
+    "black_ink",
+    "heard",
+    "feast_days"
   ],
   "goals": [
     {
@@ -348,6 +363,11 @@
             "good": "lentils",
             "price": 6,
             "quota": 200
+          },
+          {
+            "good": "resin",
+            "price": 42,
+            "quota": 4
           }
         ],
         "buys": [

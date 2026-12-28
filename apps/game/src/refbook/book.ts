@@ -1103,7 +1103,7 @@ export function buildBook(inputs: BookInputs): BookSample {
         id: "keepers.rule", titleKey: "book.keepers.rule", picture: null, sign: "shrine",
         lines: [
           line("book.keepers.rule.1"), line("book.keepers.rule.2", { most: MOST_CORDS }), line("book.keepers.rule.3", { percent: honoured.tendedPercent }), line("book.keepers.rule.4"),
-          line("book.keepers.rule.5", { mood: Math.abs(honoured.silentMood) }),
+          line("book.keepers.rule.5", { mood: Math.abs(honoured.silentMood) }), ...(mission.silentToll === undefined ? [] : [line("book.keepers.rule.6", { toll: mission.silentToll })]),
         ],
         figures: [
           figure("book.fig.keeper.start", "book.val.keeper.ofCords", { value: honoured.bondStart, most: MOST_CORDS }),
@@ -1147,6 +1147,7 @@ export function buildBook(inputs: BookInputs): BookSample {
           ],
           figures: [
             ...(shrine === undefined ? [] : [plain("book.fig.cost", rings(shrine.cost)), plain("book.fig.workers", workers(shrine.workers))]),
+            ...(keeper.firstAskAfterDays === undefined ? [] : [plain("book.fig.keeper.first", days(keeper.firstAskAfterDays))]),
             ...boonsHere(content, mission.allowedBuildings, keeper.boons).map((boon): BookFigure => {
               const { key, params } = boonLine(content, boon);
               return { labelKey: "book.fig.keeper.gift", labelParams: { cords: boon.cords }, value: { key, ...(params === undefined ? {} : { params }) } };

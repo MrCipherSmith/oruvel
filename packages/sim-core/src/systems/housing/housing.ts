@@ -41,6 +41,7 @@ import { mayStay, mouthsOf, moveOut } from "../families/ages";
 import { monthOfHouse } from "../families/months";
 import { ANNAL_FIELDS, ANNAL_LEFT_BOTH, ANNAL_LEFT_FALL, ANNAL_LEFT_HUNGER, ANNAL_LEFT_THIRST, tally } from "../mission/annals";
 import type { LeaveCause } from "../mission/annals";
+import { fallGrace } from "../keepers/boons";
 import { keepersAt } from "../keepers/tended";
 import { WALKER_LEAVE, sendOnRoute } from "../walkers/tasks";
 
@@ -316,7 +317,7 @@ function evaluateHouse(ctx: SimContext, slot: number): void {
     b.riseCount[slot] = 0;
     b.failCode[slot] = failing;
     const count = (b.fallCount[slot] as number) + 1;
-    if (count >= housing.fallGraceMonths && tierIndex > 0) {
+    if (count >= fallGrace(ctx) && tierIndex > 0) {
       tierIndex -= 1;
       b.tier[slot] = tierIndex;
       b.fallCount[slot] = 0;

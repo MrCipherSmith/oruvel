@@ -17,6 +17,7 @@ import type { StageDef, Trade, WorksDef } from "@rc/content";
 import { TRADES } from "@rc/content";
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import { idOfSlot, resolveId } from "../../entities/stores";
+import { mulDiv } from "../../kernel/fixed";
 import type { SystemDef } from "../../kernel/scheduler";
 import type { SimContext } from "../../kernel/state";
 import { routeOnRoads } from "../../routing/roadroute";
@@ -33,6 +34,7 @@ import { labourAllowed, materialsAt, siteRoom, stageOf } from "./site";
 import { forgetSilt } from "./silt";
 import { reservesDay } from "./reserve";
 import { lowYearDay } from "./low-year";
+import { boonNow } from "../keepers/boons";
 import { thinPairDay } from "./thin-pair";
 import { tellOfFieldHands } from "./notices";
 import {
@@ -207,7 +209,12 @@ function workDay(ctx: SimContext, walker: number, site: number, calling: boolean
 function addLabour(ctx: SimContext, site: number, stage: StageDef, lodge: number, crew: number): void {
   const { works } = ctx.state;
   const labour = rowOf(works, site, COL_LABOUR);
-  if (labour < labourAllowed(ctx, site, stage) && knowsTrade(ctx, lodge, crew, stage)) setRow(works, site, COL_LABOUR, labour + 1);
+  if (labour >= labourAllowed(ctx, site, stage) || !knowsTrade(ctx, lodge, crew, stage)) return;
+  // A Keeper's share of the crews' labour (D_nehiru): of every 100 + p units of a stage p come as a gift, with the shift before them, so
+  // that nothing has to be remembered. The material still bounds what is done.
+  const percent = boonNow(ctx, "crews");
+  const gift = percent > 0 && labour + 2 <= labourAllowed(ctx, site, stage) && mulDiv(labour + 2, percent, 100 + percent) > mulDiv(labour + 1, percent, 100 + percent);
+  setRow(works, site, COL_LABOUR, labour + (gift ? 2 : 1));
 }
 
 /** The crews of a lodge that are at home learn a trade. */

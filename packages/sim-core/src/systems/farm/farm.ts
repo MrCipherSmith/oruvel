@@ -46,7 +46,7 @@ import { handsForIdlePlot } from "../city/labour";
 import { PLOT_CUT, PLOT_IDLE, PLOT_SOWN, footprintUnderWater, kindOf, staffOf, workersNeeded } from "../city/rules";
 import { BOOK_MADE, enter } from "../goods/book";
 import { ANNAL_HARVEST_CUT, tally } from "../mission/annals";
-import { boonNow } from "../keepers/boons";
+import { boonNow, tollNow } from "../keepers/boons";
 import { COL_GREW, COL_HANDS, COL_NEXT_CROP, rowOf, setRow } from "../works/works-state";
 import { GIFT_HARVEST, giftNow } from "../mission/guest-state";
 
@@ -108,7 +108,7 @@ function fertilitySum(ctx: SimContext, slot: number): number {
 function yieldUnits(ctx: SimContext, yieldPerTile: number, fertility: number, cap: number, work: number, hands: number, days: number): number {
   if (cap <= 0 || hands <= 0 || days <= 0) return 0;
   const units = mulDiv(yieldPerTile * fertility, work, cap * hands * days);
-  return units + mulDiv(units, giftNow(ctx.state.guests, GIFT_HARVEST, ctx.state.tick) + boonNow(ctx, "harvest"), 100);
+  return units + mulDiv(units, giftNow(ctx.state.guests, GIFT_HARVEST, ctx.state.tick) + boonNow(ctx, "harvest") - tollNow(ctx, "harvest"), 100);
 }
 
 function fertilityCap(content: ContentDb): number {

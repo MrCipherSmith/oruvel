@@ -78,7 +78,7 @@ import type { KeeperAnswer } from "./keepers";
 import { worksView } from "./works";
 import type { WorksView } from "./works";
 import { handsKeptFromFields } from "../systems/works/seasonal";
-import { readingAccuracy } from "../systems/keepers/boons";
+import { fallGrace, readingAccuracy } from "../systems/keepers/boons";
 import { checkHoldFeast } from "../systems/keepers/feast";
 import { feastRings } from "../systems/keepers/feasts-past";
 import { checkSetOffering } from "../systems/keepers/offering";
@@ -507,6 +507,8 @@ export interface HouseAnswer {
   readonly failingNeed: HouseNeed | null;
   /** Monthly checks left before the house falls; 0 when there is no warning. */
   readonly checksUntilFall: number;
+  /** How many such checks in a row it takes: the number of the data, and more while a Keeper adds to it. */
+  readonly fallGrace: number;
   /** Monthly checks in a row that met the next tier, and how many it takes to rise. */
   readonly riseChecks: number;
   /** -1 while the tax lets no house rise. */
@@ -1197,7 +1199,8 @@ export function createView(ctx: SimContext): SimView {
         arriving: b.arriving[slot] as number,
         warning: fallCount > 0,
         failingNeed: failCode === 0 ? null : (HOUSE_NEEDS[failCode - 1] ?? null),
-        checksUntilFall: fallCount === 0 ? 0 : housing.fallGraceMonths - fallCount > 0 ? housing.fallGraceMonths - fallCount : 0,
+        checksUntilFall: fallCount === 0 ? 0 : fallGrace(ctx) - fallCount > 0 ? fallGrace(ctx) - fallCount : 0,
+        fallGrace: fallGrace(ctx),
         riseChecks: b.riseCount[slot] as number,
         riseChecksNeeded: delay,
         riseHold,

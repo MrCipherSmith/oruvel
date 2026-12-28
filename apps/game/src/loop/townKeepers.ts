@@ -27,6 +27,9 @@ export function createKeepersReader(view: SimView, content: ContentDb, mission: 
   const allowed = mission?.allowedBuildings ?? null;
   const monthName = (month: number | undefined): { key: TextKey } => ({ key: content.calendar.months[month ?? -1]?.nameKey ?? "" });
 
+  /** Whether something in this town yields less while this Keeper is silent (`silentToll`). */
+  const tolled = (def: KeeperHere["def"]): boolean => mission?.silentToll !== undefined && boonsHere(content, allowed, def.boons).some(({ what }) => what === "output" || what === "harvest" || what === "workshops");
+
   const tendedOf = (here: KeeperHere, hands: boolean): KeeperTendedSample | null => {
     const { def, answer } = here;
     if (answer.next === null) return null;
@@ -81,7 +84,8 @@ export function createKeepersReader(view: SimView, content: ContentDb, mission: 
         id: def.id, nameKey: def.nameKey, aboutKey: `keeper.${def.id}.about`, bond: answer.bond, most: MOST_CORDS,
         daysLeft: answer.next?.daysLeft ?? null, day: dayOf(one),
         tended: tendedOf(one, warning?.when === "now"), offered: offeredOf(one), feasted: feastedOf(one), outcome: outcomeOf(one), last: lastOf(one), boons: boonsOf(one),
-        silent: answer.bond > 0 ? null : { key: "council.keepers.silent", params: { keeper: { key: def.nameKey }, mood: Math.abs(keepers.silentMood) } },
+        silent: answer.bond > 0 ? null : tolled(def) ? { key: "council.keepers.silent.toll", params: { keeper: { key: def.nameKey }, mood: Math.abs(keepers.silentMood), toll: mission?.silentToll ?? 0 } }
+          : { key: "council.keepers.silent", params: { keeper: { key: def.nameKey }, mood: Math.abs(keepers.silentMood) } },
         warning: warning?.line ?? null,
       };
     });

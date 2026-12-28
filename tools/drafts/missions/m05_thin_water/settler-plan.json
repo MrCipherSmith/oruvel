@@ -1,5 +1,5 @@
 {
-  "_note": "Build plan of the scripted settler for the draft of mission 5. The reasons and what was tried stand in reasons.md, sections 8 and 16.",
+  "_note": "Build plan of the scripted settler for the draft of mission 5. The reasons and what was tried stand in reasons.md, sections 8, 16 and 19.",
   "version": 1,
   "mission": "m05_thin_water",
   "road": "road_dirt",
@@ -115,6 +115,7 @@
     "first": [
       "water_food",
       "safety_health",
+      "worship",
       "administration"
     ],
     "whenShort": [
@@ -123,7 +124,8 @@
       "learning_leisure",
       "raw_materials",
       "workshops",
-      "administration"
+      "administration",
+      "worship"
     ],
     "whileHeld": {
       "good": "baskets",
@@ -190,6 +192,34 @@
       "atResidents": 200,
       "residentsEach": 480,
       "most": 4
+    },
+    {
+      "building": "shrine_ummelu",
+      "atResidents": 400,
+      "residentsEach": 300,
+      "most": 4,
+      "keeps": 60
+    },
+    {
+      "building": "shrine_kesti",
+      "atResidents": 450,
+      "residentsEach": 325,
+      "most": 4,
+      "keeps": 60
+    },
+    {
+      "building": "shrine_dovar",
+      "atResidents": 550,
+      "residentsEach": 325,
+      "most": 4,
+      "keeps": 60
+    },
+    {
+      "building": "shrine_nehiru",
+      "atResidents": 650,
+      "residentsEach": 325,
+      "most": 4,
+      "keeps": 60
     },
     {
       "building": "garden_bed",
@@ -311,11 +341,31 @@
         "units": 100,
         "perHundred": 100,
         "atResidents": 450
+      },
+      {
+        "good": "lentils",
+        "policy": "import",
+        "units": 20,
+        "perHundred": 3,
+        "atResidents": 450
       }
     ]
   },
   "lean": {
     "reserve": 200,
     "fieldsFirst": true
+  },
+  "crops": [
+    {
+      "good": "lentils",
+      "atResidents": 700,
+      "residentsEach": 500,
+      "most": 2,
+      "feeds": true
+    }
+  ],
+  "feasts": {
+    "keeps": 800,
+    "onlyNeeded": true
   }
 }
