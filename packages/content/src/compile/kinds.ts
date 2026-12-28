@@ -183,7 +183,7 @@ type Draft = { -readonly [K in keyof BuildingKindDef]: BuildingKindDef[K] };
 const SHEET_KEYS = [
   "id", "nameKey", "footprint", "patrol", "role", "cost", "workers", "sector", "roadAccess", "placeOn",
   "needsGroundwater", "fireRisePerMonth", "service", "patrolWalkers", "water", "storage", "vendor", "plot",
-  "producer", "monument", "site", "desirability", "carriedWaterLevel", "onePerTown",
+  "producer", "monument", "site", "desirability", "carriedWaterLevel", "watersEmptyLots", "onePerTown",
 ];
 
 function walkerOf(refs: BuildingRefs, value: unknown, path: string, behaviour: WalkerKindDef["behaviour"]): number {
@@ -231,6 +231,7 @@ function newDraft(kind: RawObject, path: string, refs: BuildingRefs): Draft {
     site: null,
     desirability: null,
     carriedWaterLevel: 0,
+    watersEmptyLots: false,
     onePerTown: false,
   };
 }
@@ -395,6 +396,8 @@ function applySheet(draft: Draft, sheet: RawObject, path: string, refs: Building
   if (draft.service >= 0 && draft.patrol === null) throw new ContentError(`${path}.service`, "a service needs a patrol to give it");
   draft.carriedWaterLevel = optInt(sheet["carriedWaterLevel"], `${path}.carriedWaterLevel`, 1, 9, 0);
   if (draft.carriedWaterLevel > 0 && role !== "service_post") throw new ContentError(`${path}.carriedWaterLevel`, "only a service_post's walkers carry water to houses");
+  draft.watersEmptyLots = optBool(sheet["watersEmptyLots"], `${path}.watersEmptyLots`, false);
+  if (draft.watersEmptyLots && draft.carriedWaterLevel === 0) throw new ContentError(`${path}.watersEmptyLots`, "only a kind that carries water can bring it to empty lots");
   if (sheet["patrolWalkers"] !== undefined) {
     if (draft.patrol === null) throw new ContentError(`${path}.patrolWalkers`, "this kind has no patrol");
     draft.patrolWalkers = asInt(sheet["patrolWalkers"], `${path}.patrolWalkers`, 1, 8);

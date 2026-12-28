@@ -169,8 +169,13 @@ function serveHouses(ctx: SimContext, walker: number, owner: number, here: numbe
       const id = occupant[ty * grid.width + tx] as number;
       if (id === NO_ENTITY) continue;
       const house = resolveId(b, id);
-      // Services and goods are for people: a lot nobody lives in takes none (systems/housing).
-      if (house < 0 || kindOf(content, b, house).role !== "house" || b.residents[house] === 0) continue;
+      if (house < 0 || kindOf(content, b, house).role !== "house") continue;
+      // Services and goods are for people: a lot nobody lives in takes none (systems/housing), but for
+      // the water of a kind that brings it there too, so that a first family can come.
+      if (b.residents[house] === 0) {
+        if (ownerKind.watersEmptyLots) state.serviceUntil.data[house * state.serviceUntil.width + service] = until;
+        continue;
+      }
       if (heals) healerPasses(ctx, house);
       if (service >= 0) state.serviceUntil.data[house * state.serviceUntil.width + service] = until;
       // Vendors keep clear of a sick house: it lives on what its larder holds.

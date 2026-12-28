@@ -84,6 +84,8 @@ export interface GuideFacts {
   readonly moveHint?: boolean;
   /** Tiles from the flood plain within which groundwater lies: the well step says it. */
   readonly groundwaterNear?: number;
+  /** True where carriers bring water to a lot nobody lives in, too. */
+  readonly carriersWaterLots?: boolean;
   /**
    * Set when the town's fire risk calls for the watch post now (`postAsked`): the highest
    * risk in town and the risk at which fires start. The post is then the current step.
@@ -211,7 +213,7 @@ function steps(facts: GuideFacts): StepLine[] {
           // those that are lived in beside it, so that it agrees with the panels and with the
           // Herald's card.
           id: "well", nameKey: "guide.step.well.name", done: town.homesWellCouldServe === 0, category: "water_food",
-          lineKey: town.housesBeyondWells > 0 ? "guide.step.wellMore.far" : "guide.step.wellMore",
+          lineKey: town.housesBeyondWells > 0 ? (facts.carriersWaterLots === true ? "guide.step.wellMore.far.carried" : "guide.step.wellMore.far") : "guide.step.wellMore",
           lineParams: { houses: span("houses", town.housesWithoutWater), homes: town.homesWithoutWater, beyond: town.housesBeyondWells, near: span("tiles", facts.groundwaterNear ?? 0) },
         },
     // With plots, but none where the flood surely comes, the step is open again and says why.

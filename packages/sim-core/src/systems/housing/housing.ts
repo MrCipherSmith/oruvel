@@ -189,10 +189,20 @@ export function riseDelay(ctx: SimContext): number {
   return town === null ? ctx.content.housing.riseDelayMonths : (town.riseDelayByTaxStep[ctx.state.taxStep] as number);
 }
 
-/** A house nobody lives in holds no larder, no service timers, no fire risk, no wear and no sickness: the last family took what was theirs and put out the hearth. */
+/** Whether a service is the water of a kind that brings it to lots nobody lives in. */
+function watersEmptyLots(content: SimContext["content"], service: number): boolean {
+  for (const kind of content.buildings) if (kind.watersEmptyLots && kind.service === service) return true;
+  return false;
+}
+
+/** A house nobody lives in holds no larder, no service timers, no fire risk, no wear and no sickness: the last family took what was theirs and put out the hearth. Only water that is brought to empty lots too stays until it runs out. */
 function emptyHouse(ctx: SimContext, slot: number): void {
   clearWideRow(ctx.state.stock, slot);
-  clearWideRow(ctx.state.serviceUntil, slot);
+  const timers = ctx.state.serviceUntil;
+  for (let v = 0; v < timers.width; v++) {
+    const cell = slot * timers.width + v;
+    if ((timers.data[cell] as number) <= ctx.state.tick || !watersEmptyLots(ctx.content, v)) timers.data[cell] = 0;
+  }
   ctx.state.buildings.fireRisk[slot] = 0;
   ctx.state.buildings.wear[slot] = 0;
   ctx.state.buildings.sickDays[slot] = 0;

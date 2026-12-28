@@ -115,6 +115,11 @@ export interface FreeRoom {
   readonly emptyDryLots: number;
 }
 
+/** Whether this mission has carriers whose water a lot nobody lives in keeps too (D_water_for_empty_lots): then a lot beyond every well is not lost. */
+export function carriersWaterLots(view: SimView, content: ContentDb): boolean {
+  return content.buildings.some((kind) => kind.watersEmptyLots && view.mission.allowsBuilding(kind.id));
+}
+
 /** Counts only what a family could be sent to: a lot by a road, not in rubble, with a way to it. */
 export function freeRoom(view: SimView, content: ContentDb, wellCouldReach: WellCouldReach = () => true): FreeRoom {
   const b = view.buildings;

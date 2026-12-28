@@ -1566,3 +1566,8 @@
   - **The whole harvest leaves.** The fruit of a year is never refused for want of room in the grove, and its carter brings away the last basket too.
   - **Seen by the player** in the panel (age, the next picking, what this year's hands will bring), in three looks (young, grown, bearing) and in the Almanac.
   - **Not decided here:** the open questions of mission 5 are with the owner.
+- **D_water_for_empty_lots** (2026-12-28), chosen by the owner for mission 5 only. A kind that carries water may say `watersEmptyLots`: its walker then gives the water to a lot nobody lives in as well, and it stays there until it runs out, over the turn of a month too.
+  - **Why.** A town that has stood sends nobody to a lot without water, and a carrier's round counted only for a house with people in it. A street beyond every well could never get its first family, although carriers passed it.
+  - **Where.** Off by default, so missions 1 to 4 play as before. The draft of Orrin Marsh sets it for its carrier station (`own.json`).
+  - **Words.** Four lines that said such a house "can only be fed", or that only a well helps, have a second form that names the carrier (`....carried`), used only where the switch is on.
+  - **No new save version:** the water of a house was always saved as a time that runs out.

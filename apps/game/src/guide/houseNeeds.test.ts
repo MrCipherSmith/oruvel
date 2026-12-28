@@ -69,6 +69,9 @@ describe("what a house needs", () => {
     const from = house([road, lotFar], 1);
     const answer = houseNeedsModel(facts(from, { groundwaterNear: false }));
     expect(answer.lines[0]).toMatchObject({ id: "water", met: false, fixKey: "guide.fix.wellNoGroundwater" });
+    // Where carriers water empty lots too, the house is not lost: a carrier can help.
+    const carried = houseNeedsModel(facts(from, { groundwaterNear: false, carriersWaterLots: true }));
+    expect(carried.lines[0]).toMatchObject({ met: false, fixKey: "guide.fix.wellNoGroundwater.carried" });
   });
 
   it("names the first missing link between the field and the larder", () => {

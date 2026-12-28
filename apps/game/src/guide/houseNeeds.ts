@@ -26,6 +26,8 @@ export interface HouseNeedsFacts {
   readonly dryDays: number | null;
   /** True when a well could be dug near enough to reach the house. */
   readonly groundwaterNear: boolean;
+  /** True where carriers bring water to a lot nobody lives in, too. */
+  readonly carriersWaterLots?: boolean;
   /** Tiles a well reaches. */
   readonly wellReach: number;
   /** The highest step houses reach in this mission, as a tier index, or -1 for no limit. */
@@ -72,7 +74,7 @@ export function houseNeedsModel(facts: HouseNeedsFacts): HouseNeedsSample {
     {
       id: "water", labelKey: "need.water", met: water,
       stateKey: water ? (house.waterLevel > 1 ? "guide.house.water.carried" : "guide.house.water.yes") : "guide.house.water.no",
-      fixKey: water ? null : facts.groundwaterNear ? "guide.fix.well" : "guide.fix.wellNoGroundwater",
+      fixKey: water ? null : facts.groundwaterNear ? "guide.fix.well" : facts.carriersWaterLots === true ? "guide.fix.wellNoGroundwater.carried" : "guide.fix.wellNoGroundwater",
       ...(water ? {} : { fixParams: { reach: span("tiles", facts.wellReach) } }),
     },
     {

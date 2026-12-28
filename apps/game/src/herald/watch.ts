@@ -98,7 +98,7 @@ import { signKinds } from "../guide/signWords";
 import { afterKey, arrivedKey, leftKey } from "../guide/guests";
 import { callerBy, callerOf } from "../guide/visitors";
 import type { HomeTown } from "./homeLines";
-import { createGroundwater, freeRoom, harvestMonthKey, houseSupply, span, storesFood, townFacts, waterReach } from "../guide/townFacts";
+import { carriersWaterLots, createGroundwater, freeRoom, harvestMonthKey, houseSupply, span, storesFood, townFacts, waterReach } from "../guide/townFacts";
 import { WANT_LACKS, whatIsMissing } from "../lost/missing";
 import { craftWords } from "../refbook/craftFacts";
 import { haulWords } from "../refbook/haulFacts";
@@ -737,7 +737,8 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
     // (browser round 2, breaker D-7: it was given three times for houses beyond any well).
     if (room.dryLots > 0) return "herald.noWorkers.advice.needs";
     // Free places nobody can be sent to (no way leads there) are as good as none.
-    return room.dryLotsBeyond > 0 ? "herald.noWorkers.advice.needsFood" : "herald.noWorkers.advice";
+    if (room.dryLotsBeyond === 0) return "herald.noWorkers.advice";
+    return carriersWaterLots(view, content) ? "herald.noWorkers.advice.needsFood.carried" : "herald.noWorkers.advice.needsFood";
   };
 
   /** The first card that goes with a sign of a kind also says what the sign is. */

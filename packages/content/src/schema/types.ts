@@ -273,6 +273,8 @@ export interface BuildingKindDef {
   readonly desirability: StampDef | null;
   /** Water level a pass of its patrol walker brings to a house, while the service lasts; 0 for none. */
   readonly carriedWaterLevel: number;
+  /** Whether that water is also brought to a lot nobody lives in, so that a first family may come to it (D_water_for_empty_lots). */
+  readonly watersEmptyLots: boolean;
   /** Whether a town may have only one. */
   readonly onePerTown: boolean;
 }

@@ -28,6 +28,7 @@ import { orderWords } from "../guide/townSteps";
 import { cutsStreet, haulWords } from "../refbook/haulFacts";
 import { bookTopicOf as topicOfKind, roundNotes, roundOf, shortRoundNotes, watchCauseLine, watchOver } from "../refbook/watchFacts";
 import { createDoneReader, createGoalReader, createMonthlyChange, moodSample, type GoodPicture } from "./cityReadings";
+import { carriersWaterLots } from "../guide/townFacts";
 import type { GameLoop, LoopClock } from "./gameLoop";
 import { createTownBuildings } from "./townBuildings";
 import { createTownWorks } from "./townWorks";
@@ -260,7 +261,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       case "fewLots":
         return { holdKey: "ui.people.hold.fewLots", raiseKey: "ui.people.raise.lots" };
       case "dryLots":
-        return { holdKey: `ui.people.hold.dryLots${some}`, raiseKey: "ui.people.raise.wetLots" };
+        return { holdKey: `ui.people.hold.dryLots${some}`, raiseKey: carriersWaterLots(view, content) ? "ui.people.raise.wetLots.carried" : "ui.people.raise.wetLots" };
       case "mood":
         // A town of nobody has a mood nothing has raised yet: what matters there is when the first come.
         // One family short of the most is no trouble: a town at 97 of 100 needs no advice about its mood.

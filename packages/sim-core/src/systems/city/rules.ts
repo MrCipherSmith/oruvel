@@ -533,7 +533,8 @@ export function waterLevelAt(state: SimState, content: ContentDb, x: number, y: 
 /**
  * The water level a house has: the best of what a well gives by its reach and of what carriers
  * bring, which a kind names as `carriedWaterLevel` and which lasts as long as its service does
- * (PRD FR-WATR-02). A lot nobody lives in is brought nothing.
+ * (PRD FR-WATR-02). A lot nobody lives in is brought nothing, unless the kind
+ * says `watersEmptyLots`.
  */
 export function houseWater(ctx: SimContext, slot: number): number {
   const { state, content } = ctx;

@@ -29,7 +29,7 @@ import { createDoneFold, missionGuide, postAsked, type GuideFacts } from "./guid
 import { houseNeedsModel } from "./houseNeeds";
 import { questionSample } from "./question";
 import { signNotes } from "./signWords";
-import { createGroundwater, harvestMonthKey, span, townFacts, waterReach, type TownFacts } from "./townFacts";
+import { carriersWaterLots, createGroundwater, harvestMonthKey, span, townFacts, waterReach, type TownFacts } from "./townFacts";
 import { highestTier } from "../loop/goodChain";
 import { tierHold } from "../loop/tierHold";
 import { livedHomes } from "../loop/townStores";
@@ -437,7 +437,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
   const guide = (nowMs: number): GuideSample | null =>
     hasGuide && view.mission.status === "playing"
       ? doneFold.fold(missionGuide({
-          town: town(nowMs), lotReach, wellReach, harvestMonth, moveHint: !viewWasMoved, groundwaterNear: content.flood.groundwaterDistance,
+          town: town(nowMs), lotReach, wellReach, harvestMonth, moveHint: !viewWasMoved, groundwaterNear: content.flood.groundwaterDistance, carriersWaterLots: carriersWaterLots(view, content),
           plotReach, roadByPlain: roadByPlain(nowMs), ...pressing(),
           ...(ownWay ? { own: { content, ...ownFields(nowMs), tooLate: sownTooLate(view, content), idleHall: hallWithoutHands(view, content), founders: foundersWaiting(), ...ringsFacts(nowMs), shrine: shrineStep(view, content, mission), works: worksSteps(view, content, mission, town(nowMs)), trade: tradeSteps(view, content, mission, town(nowMs)), word: wordStep(view, mission) } } : {}),
           ...(view.flood.active ? { plotsOnSureGround: surePlots(nowMs) } : {}),
@@ -583,6 +583,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
       return houseNeedsModel({
         house, content, town: town(clock.now()), dryDays: watch.dryDays(buildingId), wellReach, harvestMonth,
         groundwaterNear: wellCouldReach(b.x[slot] ?? 0, b.y[slot] ?? 0, b.w[slot] ?? 1, b.h[slot] ?? 1),
+        carriersWaterLots: carriersWaterLots(view, content),
         maxTier: mission?.maxHousingTier ?? -1,
         noWay: b.report(slot) === "report.route.none",
         mood: view.city().mood,
