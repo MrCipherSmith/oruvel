@@ -10,6 +10,7 @@ folder.
 | `m2-first-order.replay.json` | the scripted settler on mission 2 (`tools/settler`, seed 1), once; `golden-mission-2.test.ts` | 16,480 ticks from the mission's start day (tick 2,880) to tick 19,360: the end of year 2 and past it, 52 commands, 19 checkpoints |
 | `m3-first-stage.replay.json` | the scripted settler on mission 3 (`pnpm --filter @rc/settler works-scenes`, seed 3), once; `golden-mission-3.test.ts` | 77,761 ticks from the mission's start day (tick 2,880) to tick 80,641: from the first day to the end of the stair's first stage in year 9, 328 commands, 16 checkpoints |
 | `m4-first-boat.replay.json` | the scripted settler on mission 4 (`pnpm --filter @rc/settler trade-scenes`, seed 5), once; `golden-mission-4.test.ts` | 77,161 ticks from the mission's start day (tick 2,880) to tick 80,041: from the first day to the first trade with a boat in year 9, 450 commands, 16 checkpoints |
+| `m5-thin-years.replay.json` | the scripted settler on mission 5 (`pnpm --filter @rc/settler marsh-scenes`, seed 1), once; `golden-mission-5.test.ts` | from the mission's start day to tick 59,521: from the first day to the second of the two thin floods in year 7, 268 commands, 12 checkpoints |
 
 ## Hash history
 
@@ -66,6 +67,7 @@ Every deliberate regeneration is noted here: old hash, new hash, reason.
 | 28 December 2026 | `m4-first-boat.replay.json` | `0x4eff8f2f` to `0xa5e9d23a` | the first checkpoint | The same as the line above. |
 | 28 December 2026 | `m3-first-stage.replay.json` | `0x004561d9` to `0x663f7f19` | the first checkpoint | Four numbers more in the section of the works (`D_thin_pair`), all 0 here. With them taken out both replays ran to the hashes recorded before, and no command is refused. |
 | 28 December 2026 | `m4-first-boat.replay.json` | `0xa5e9d23a` to `0xb3e1b4ba` | the first checkpoint | The same as the line above. |
+| 28 December 2026 | `m5-thin-years.replay.json` | new, `0x69419e59` | new | The first golden replay of mission 5 (decision `D_mission_5`): its map and data set (`contentVersion` `996be4a0`), young groves, food kept back, silt for the fields, three Keepers at once, the pair of thin years. The older replays are unchanged. |
 
 In the same change the header field `contentVersion` went from `88674138` (`ContentDb.version`,
 the hash of the kernel tables only) to `6fb67d5f` (`ContentDb.dataVersion`, the hash of every

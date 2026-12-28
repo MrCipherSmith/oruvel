@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -170,8 +170,10 @@ describe("origin check on this repository's log", () => {
   async function realRoot(): Promise<string> {
     const root = tempRoot("origin-real");
     cpSync(join(REPO_ROOT, "assets/origin-log"), join(root, "assets/origin-log"), { recursive: true });
+    // The folder of drafts is there only while a mission is being drafted.
     // `assets/src/voice` and `assets/src/music` do not ship; their records name the masters beside the shipped files, and a record's path must exist.
     for (const dir of ["apps/game/public", "packages/content/data", "packages/content/text", "packages/map-tools/data", "packages/save/fixtures", "packages/ui/src/clay", "packages/ui/src/fonts", "assets/src/voice", "assets/src/music", "tools/drafts/missions"]) {
+      if (dir === "tools/drafts/missions" && !existsSync(join(REPO_ROOT, dir))) continue;
       cpSync(join(REPO_ROOT, dir), join(root, dir), { recursive: true });
     }
     await buildAssets({ recipesDir: join(REPO_ROOT, "assets/recipes"), outDir: join(root, "assets/built"), labelRoot: REPO_ROOT });

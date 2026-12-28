@@ -50,6 +50,8 @@ const plainDigits = (text: string): string => text.replace(/(?<=\d)[\u202F\u00A0
 const ROUNDS = ["water_carrier", "healer", "mender", "reckoner"];
 /** Those who come with the third. */
 const GREAT_WORKS = ["tutor", "musician", "shrine_keeper", "work_crew"];
+/** And the teller of the fifth. */
+const TELLER = "storyteller";
 /** And who goes to a feast of the Keepers: in the book on the page of feasts (D_keepers_feast). */
 const FEAST = "feast_goers";
 
@@ -131,7 +133,7 @@ describe("the Almanac's pages", () => {
     // Pictures for the shop of a visiting caravan or the window of guests alone; its leader is in the book where the content knows them,
     // and so are those of the second and the third mission (below).
     // The leader of a trade route's caravan is in the book of a mission with partner towns (tests/scenarios/trade-told.test.ts).
-    const elsewhere = ["drover_face", "pack_donkey", "naveth_carter_face", "soku_carter_face", "ilmeshta_face", "dorruvan_face", "berrolum_face", ...["drover", "naveth_carter", "soku_carter", "ilmeshta", "dorruvan", "berrolum", "route_leader", ...ROUNDS, ...GREAT_WORKS, FEAST].filter((id) => !content.walkers.kinds.some((one) => one.id === id))];
+    const elsewhere = ["drover_face", "pack_donkey", "naveth_carter_face", "soku_carter_face", "ilmeshta_face", "dorruvan_face", "berrolum_face", ...["drover", "naveth_carter", "soku_carter", "ilmeshta", "dorruvan", "berrolum", "route_leader", ...ROUNDS, ...GREAT_WORKS, TELLER, FEAST].filter((id) => !content.walkers.kinds.some((one) => one.id === id))];
     const drawn = Object.keys(loadPortraits().portraits).filter((id) => !elsewhere.includes(id));
     const all = entries(buildBook({ content, mission, keys, terms: callersOf(["drover", "soku_carter"]), picture: (category, id) => {
       if (category === "people") asked.add(id);
@@ -470,5 +472,20 @@ describe("the Almanac of mission 4", () => {
       for (const [id, text] of words(book, language, missing, texts)) expect(text, `${language} ${id}`).not.toMatch(/\{[A-Za-z0-9]+\}/);
       expect(missing, language).toEqual([]);
     }
+  });
+});
+
+describe("the Almanac of mission 5", () => {
+  it("says everything in both catalogues, and knows the teller, the grove and the house with terraces", async () => {
+    const own = await loadContentFor("m05_thin_water");
+    const texts = await loadAllTexts();
+    const book = bookOf(own, own.missions[0] as MissionSpec);
+    for (const language of ["ru", "en"] as const) {
+      const missing: string[] = [];
+      for (const [id, text] of words(book, language, missing, texts)) expect(text, `${language} ${id}`).not.toMatch(/\{[A-Za-z0-9]+\}/);
+      expect(missing, language).toEqual([]);
+    }
+    expect(entryIds(book)).toEqual(expect.arrayContaining([`people.${TELLER}`, "buildings.date_grove", "buildings.drying_floor", "houses.tier.terrace_residence"]));
+    expect(loadPortraits().portraits[TELLER]).toBeDefined();
   });
 });

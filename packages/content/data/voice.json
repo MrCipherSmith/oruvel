@@ -112,6 +112,17 @@
     { "id": "letter.turn.kept", "per": "mission", "rank": "letter", "place": "letter" },
     { "id": "letter.turn.broken", "per": "mission", "rank": "letter", "place": "letter" },
     { "id": "letter.turn.declined", "per": "mission", "rank": "letter", "place": "letter" },
+    { "id": "pair.first", "per": "mission", "rank": "news", "place": "strip" },
+    { "id": "pair.told", "per": "mission", "rank": "news", "place": "strip" },
+    { "id": "pair.season", "per": "mission", "rank": "news", "place": "strip" },
+    { "id": "pair.second", "per": "mission", "rank": "news", "place": "strip" },
+    { "id": "pair.met", "per": "mission", "rank": "news", "place": "strip" },
+    { "id": "pair.missed", "per": "mission", "rank": "news", "place": "strip" },
+    { "id": "pair.after", "per": "mission", "rank": "news", "place": "strip" },
+    { "id": "letter.pair.told", "per": "mission", "rank": "letter", "place": "letter" },
+    { "id": "letter.pair.council", "per": "mission", "rank": "letter", "place": "letter" },
+    { "id": "letter.pair.met", "per": "mission", "rank": "letter", "place": "letter" },
+    { "id": "letter.pair.missed", "per": "mission", "rank": "letter", "place": "letter" },
     { "id": "victory", "per": "mission", "rank": "letter", "place": "victory" },
     { "id": "stay", "per": "mission", "rank": "news", "place": "strip" }
   ],
@@ -273,6 +284,17 @@
     { "id": "m04.letter.turn.asked", "moment": "letter.turn.asked", "text": "letter.m04.turn.asked" },
     { "id": "m04.letter.turn.kept", "moment": "letter.turn.kept", "text": "letter.m04.turn.kept" },
     { "id": "m04.letter.turn.broken", "moment": "letter.turn.broken", "text": "letter.m04.turn.broken" },
-    { "id": "m04.letter.turn.declined", "moment": "letter.turn.declined", "text": "letter.m04.turn.declined" }
+    { "id": "m04.letter.turn.declined", "moment": "letter.turn.declined", "text": "letter.m04.turn.declined" },
+    { "id": "m05.pair.first.1", "moment": "pair.first", "text": "voice.m05.pair.first.1" },
+    { "id": "m05.pair.told.1", "moment": "pair.told", "text": "voice.m05.pair.told.1" },
+    { "id": "m05.pair.season.1", "moment": "pair.season", "text": "voice.m05.pair.season.1" },
+    { "id": "m05.pair.second.1", "moment": "pair.second", "text": "voice.m05.pair.second.1" },
+    { "id": "m05.pair.met.1", "moment": "pair.met", "text": "voice.m05.pair.met.1" },
+    { "id": "m05.pair.missed.1", "moment": "pair.missed", "text": "voice.m05.pair.missed.1" },
+    { "id": "m05.pair.after.1", "moment": "pair.after", "text": "voice.m05.pair.after.1" },
+    { "id": "m05.letter.pair.told", "moment": "letter.pair.told", "text": "letter.m05.pair.told" },
+    { "id": "m05.letter.pair.council", "moment": "letter.pair.council", "text": "letter.m05.pair.council" },
+    { "id": "m05.letter.pair.met", "moment": "letter.pair.met", "text": "letter.m05.pair.met" },
+    { "id": "m05.letter.pair.missed", "moment": "letter.pair.missed", "text": "letter.m05.pair.missed" }
   ]
 }

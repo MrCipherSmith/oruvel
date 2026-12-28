@@ -422,6 +422,8 @@ describe("voice cues: what is remembered", () => {
     for (const moment of Object.values(WORKS_MOMENTS).flat()) said.add(moment);
     // And those of routes and requests (D_mission_4), likewise.
     for (const moment of Object.values(TRADE_MOMENTS).flat()) said.add(moment);
+    // And those of two thin years on end (D_thin_pair).
+    for (const moment of Object.values(PAIR_MOMENTS).flat()) said.add(moment);
     expect([...said].sort()).toEqual(VOICE.moments.map((moment) => moment.id).sort());
   });
 });
@@ -524,7 +526,7 @@ describe("voice cues: the pool of a moment", () => {
   });
 
   it("keeps the drafts out: every line that can be said belongs to a mission that is in the game or to any town", () => {
-    expect(LINES.filter((line) => !/^(m01|m03|m04|town)\./.test(line.id))).toEqual([]);
+    expect(LINES.filter((line) => !/^(m01|m03|m04|m05|town)\./.test(line.id))).toEqual([]);
   });
 });
 
@@ -758,24 +760,17 @@ describe("voice cues: the words of the third mission (D_works)", () => {
 describe("voice cues: two thin years on end (D_thin_pair)", () => {
   const pair = (moment: Extract<SimEvent, { kind: "thinPair" }>["moment"]): SimEvent => ({ kind: "thinPair", moment });
   const forecast: SimEvent = { kind: "floodForecast", strength: 0, year: 6 };
-  // No shipped mission has these moments yet: they are laid behind the game's own, one line each, as a draft lays them.
-  const more = Object.values(PAIR_MOMENTS).flat();
-  const voice = {
-    ...VOICE,
-    moments: [...VOICE.moments, ...more.map((id) => ({ id, per: "mission" as const, rank: id.startsWith("letter.") ? "letter" as const : "news" as const, place: id.startsWith("letter.") ? "letter" as const : "strip" as const }))],
-    lines: [...VOICE.lines, ...more.map((id) => ({ id: `m02.${id}`, moment: id, textKey: `test.${id}`, when: null }))],
-  };
 
   it("goes through both years in their order, with a letter beside the words of the Reading, of the Council and of the end", () => {
-    const { cues } = setUp({ prefix: "m02", voice });
+    const { cues } = setUp({ prefix: "m05" });
     const said = (...events: SimEvent[]): readonly string[] => cues.events(events, []);
-    expect(said(pair("first"))).toEqual(["m02.pair.first"]);
+    expect(said(pair("first"))).toEqual(["m05.pair.first.1"]);
     // The certain Reading is told in its own words, not in those of any forecast.
-    expect(said(forecast, pair("told"))).toEqual(["m02.pair.told"]);
+    expect(said(forecast, pair("told"))).toEqual(["m05.pair.told.1"]);
     expect(said(pair("council"))).toEqual([]);
-    expect(["season", "second", "met", "after"].flatMap((moment) => said(pair(moment as "season")))).toEqual(["season", "second", "met", "after"].map((moment) => `m02.pair.${moment}`));
-    expect(cues.letters()).toEqual(expect.arrayContaining(["m02.letter.pair.told", "m02.letter.pair.council", "m02.letter.pair.met"]));
-    expect(cues.letters()).not.toContain("m02.letter.pair.missed");
+    expect(["season", "second", "met", "after"].flatMap((moment) => said(pair(moment as "season")))).toEqual(["season", "second", "met", "after"].map((moment) => `m05.pair.${moment}.1`));
+    expect(cues.letters()).toEqual(expect.arrayContaining(["m05.letter.pair.told", "m05.letter.pair.council", "m05.letter.pair.met"]));
+    expect(cues.letters()).not.toContain("m05.letter.pair.missed");
   });
 
   it("a mission without such words tells the forecast as ever", () => {

@@ -1,4 +1,4 @@
-// What the people of the third town have with them (pure): the musician's drum, the tutor's board of knots, the bowl a
+// What the people of the third town and the teller of the fifth have with them (pure): the musician's drum, the tutor's board of knots, the bowl a
 // shrine's keeper brings, the block a crew drags on its sledge and the levers it goes home with. Made by code like
 // `tradeThings.ts`, in palette colours, after the buildings these people come out of. Places are in body heights, in
 // the frame of the standing figure: x to its right, y up, z ahead.
@@ -66,5 +66,18 @@ export function shoulderLevers(wood: string, tip: string): SourceGeometry {
     b.block([x - 0.02, -0.02 + x, -0.85], [x + 0.02, 0.02 + x, 0.42], wood, STILL);
     b.block([x - 0.026, -0.026 + x, -0.95], [x + 0.026, 0.026 + x, -0.85], tip, STILL);
   }
+  return plain(b);
+}
+
+/** The teller's staff: taller than a person, with a crossbar from which the cords of the tales hang in their colours. The foot stands at the origin. */
+export function storyStaff(colors: { readonly wood: string; readonly cords: readonly string[]; readonly knot: string }): SourceGeometry {
+  const b = new Builder();
+  b.block([-0.016, 0, -0.016], [0.016, 1.24, 0.016], colors.wood, STILL, ["-y"]);
+  b.block([-0.24, 1.14, -0.018], [0.24, 1.18, 0.018], colors.wood, STILL);
+  [0.3, 0.42, 0.36, 0.26].forEach((length, i) => {
+    const x = (i - 1.5) * 0.125 + (i < 2 ? -0.02 : 0.02);
+    b.block([x - 0.03, 1.14 - length, -0.012], [x + 0.03, 1.14, 0.012], colors.cords[i % colors.cords.length] ?? colors.wood, STILL, ["+y"]);
+    b.block([x - 0.04, 1.11 - length, -0.024], [x + 0.04, 1.16 - length, 0.024], colors.knot, STILL);
+  });
   return plain(b);
 }

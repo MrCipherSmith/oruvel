@@ -1,5 +1,8 @@
 # Orrin Marsh: what was played
 
+> The scripts and the played styles named here as `measure/` were part of the draft. They stand in the history of the repository, at commit `d2c2cea`,
+> in `tools/drafts/missions/m05_thin_water/measure/`.
+
 By the scripted settler, not by a person: nobody has played this mission by hand yet, and nothing here says whether it is *pleasant*. The styles are plans laid over the settler's plan
 (`measure/<style>.json`), run with `measure/run.ts`.
 

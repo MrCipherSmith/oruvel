@@ -1,0 +1,244 @@
+{
+  "_note": "What mission 5 has beside the set of mission 2, the Keepers with Dovar and Nehiru, the rules of great works, the routes, and the kinds it takes over from missions 3 and 4 (decision D_mission_5; src/mission5.ts). All values are tunables; the longer reasons stand in docs/planning/mission-5/reasons.md. drying_floor (D_dry_season): footprint, hands and cost are the PRD's; the five months are those in which the air of the valley is dry, from Stalk to Dust, and a cycle of 4 days gives 60 dried fish in them; it asks for fish only while the stores have 20 for the stalls, one buyer's load, so that a floor never empties them. date_grove (D_groves, FR-FARM-05): 36 dates a year from its third year on, one hand while it is young, only where groundwater lies; months, age and hands are those of docs/planning/mission-5/core-needs.md, section 1, the month of the picking is the PRD's. story_court: 6 hands, 140 rings and a round every 16 days, the PRD's starting values. pool: 60 rings from the PRD; 16 as far as 5 tiles, between a garden bed and mission 4's plaza. Fire and desirability are first guesses in the proportions of buildings/set-2.json. changes. silt_yard: only its words are other ones, because here silt goes to the fields and no brickyard is allowed (nothing in this town takes a brick). carrier_station: its carriers water empty lots too, so that the streets beyond the wells fill (D_water_for_empty_lots). river_dock: room for two loads of 450 in place of two of 150, because Upper Nabet comes only twice a year. flood_plot: the crops of missions 3 and 4 with their numbers, and spread (D_silt_on_the_fields): one unit of silt a tile, 120 of 255 fertility, about half a good flood, so that a dry field gives a middling harvest and never a full one; the two months are the silt yard's. granary.reserve (D_granary_reserve): the Herald asks about held food when a tenth of the residents has less than a month in the larder, early enough to act and late enough not to nag.",
+  "buildings": [
+    {
+      "id": "drying_floor",
+      "nameKey": "building.drying_floor.name",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "role": "producer",
+      "cost": 35,
+      "workers": 2,
+      "sector": "water_food",
+      "roadAccess": {
+        "rule": "adjacent"
+      },
+      "placeOn": [
+        "land"
+      ],
+      "fireRisePerMonth": 2,
+      "desirability": {
+        "amount": -6,
+        "reach": 3
+      },
+      "producer": {
+        "recipes": [
+          {
+            "cycleDays": 4,
+            "inputs": [
+              {
+                "good": "fish",
+                "units": 2
+              }
+            ],
+            "output": {
+              "good": "dried_fish",
+              "units": 2
+            }
+          }
+        ],
+        "inputRoom": 24,
+        "outputRoom": 24,
+        "carter": "carter",
+        "carters": 1,
+        "months": [
+          "stalk",
+          "ear",
+          "sickle",
+          "thresh",
+          "dust"
+        ],
+        "leaves": {
+          "good": "fish",
+          "units": 20
+        }
+      }
+    },
+    {
+      "id": "date_grove",
+      "nameKey": "building.date_grove.name",
+      "footprint": {
+        "w": 3,
+        "h": 2
+      },
+      "role": "producer",
+      "cost": 50,
+      "workers": 3,
+      "sector": "water_food",
+      "roadAccess": {
+        "rule": "adjacent"
+      },
+      "placeOn": [
+        "land"
+      ],
+      "fireRisePerMonth": 2,
+      "desirability": {
+        "amount": 4,
+        "reach": 3
+      },
+      "producer": {
+        "recipes": [
+          {
+            "cycleDays": 240,
+            "inputs": [],
+            "output": {
+              "good": "dates",
+              "units": 36
+            }
+          }
+        ],
+        "inputRoom": 0,
+        "outputRoom": 72,
+        "carter": "carter",
+        "carters": 1,
+        "grove": {
+          "growsInMonth": "mudfoot",
+          "fullYearMonths": 8,
+          "bearsFromAge": 2,
+          "picksInMonth": "sickle",
+          "youngWorkers": 1
+        }
+      },
+      "needsGroundwater": true
+    },
+    {
+      "id": "story_court",
+      "nameKey": "building.story_court.name",
+      "footprint": {
+        "w": 3,
+        "h": 3
+      },
+      "patrol": {
+        "walker": "storyteller",
+        "intervalDays": 16,
+        "stepBudget": 30
+      },
+      "role": "service_post",
+      "cost": 140,
+      "workers": 6,
+      "sector": "learning_leisure",
+      "roadAccess": {
+        "rule": "adjacent"
+      },
+      "placeOn": [
+        "land"
+      ],
+      "fireRisePerMonth": 2,
+      "service": "tales",
+      "desirability": {
+        "amount": 6,
+        "reach": 4
+      }
+    },
+    {
+      "id": "pool",
+      "nameKey": "building.pool.name",
+      "footprint": {
+        "w": 2,
+        "h": 2
+      },
+      "role": "garden",
+      "cost": 60,
+      "roadAccess": {
+        "rule": "none"
+      },
+      "placeOn": [
+        "land"
+      ],
+      "desirability": {
+        "amount": 16,
+        "reach": 5
+      }
+    }
+  ],
+  "walkers": [
+    {
+      "id": "storyteller",
+      "nameKey": "walker.storyteller.name",
+      "behaviour": "patrol"
+    }
+  ],
+  "changes": {
+    "silt_yard": {
+      "nameKey": "building.marsh_silt_yard.name"
+    },
+    "carrier_station": {
+      "watersEmptyLots": true
+    },
+    "river_dock": {
+      "storage": {
+        "capacity": 900,
+        "accepts": [
+          "food",
+          "material",
+          "block",
+          "crafted",
+          "luxury"
+        ],
+        "carter": "carter",
+        "carters": 3,
+        "trades": "river",
+        "caller": "river_boat"
+      }
+    },
+    "flood_plot": {
+      "plot": {
+        "minSide": 2,
+        "maxSide": 6,
+        "costPerTile": 2,
+        "tilesPerWorker": 4,
+        "growSeason": "greening",
+        "harvestMonth": "sickle",
+        "carter": "carter",
+        "tilesPerCarter": 4,
+        "harvestSpendPercent": 50,
+        "crops": [
+          {
+            "good": "barley",
+            "yieldPerTile": 6
+          },
+          {
+            "good": "lentils",
+            "yieldPerTile": 5,
+            "carryOverPercent": 60
+          },
+          {
+            "good": "sesame",
+            "yieldPerTile": 4
+          },
+          {
+            "good": "flax",
+            "yieldPerTile": 5
+          }
+        ],
+        "spread": {
+          "good": "silt",
+          "unitsPerTile": 1,
+          "fertility": 120,
+          "months": [
+            "mudfoot",
+            "sprout"
+          ]
+        }
+      }
+    },
+    "granary": {
+      "storage": {
+        "capacity": 600,
+        "accepts": [
+          "food"
+        ],
+        "packAnimalHands": 2,
+        "reserve": {
+          "askAtPercent": 10
+        }
+      }
+    }
+  },
+  "accepted": {
+    "A7": "meant: the fields of this mission never feed the town. The line counts plots only; jetties, groves and bought grain bring the rest, and the nine hundred in store are filled over several years, not in one (docs/planning/mission-5/reasons.md, section 4)",
+    "B5": "As in missions 3 and 4: a press at full work takes the harvest of more than one field, only the painted houses burn oil, and one field of sesame and a press that rests between harvests are enough for sixty people in them."
+  }
+}

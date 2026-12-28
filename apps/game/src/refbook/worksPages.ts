@@ -19,7 +19,7 @@ const measures = (count: number) => ({ key: "book.n.measures", count });
 const nameOfGood = (content: ContentDb, good: number) => ({ key: content.goods[good]?.nameKey ?? "book.val.none" });
 
 /** What a service post of the town's life brings to a home; the other posts have their sentence in book.ts. */
-const SERVICE_WORDS: Readonly<Record<string, TextKey>> = { learning: "book.building.post.learning", music: "book.building.post.music" };
+const SERVICE_WORDS: Readonly<Record<string, TextKey>> = { learning: "book.building.post.learning", music: "book.building.post.music", tales: "book.building.post.tales" };
 export const serviceWords = (content: ContentDb, kind: BuildingKindDef): TextKey | null => SERVICE_WORDS[content.services[kind.service]?.id ?? ""] ?? null;
 
 /** What a building of great works says of itself; null for every other kind. */

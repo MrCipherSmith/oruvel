@@ -89,8 +89,9 @@ describe("building stages", () => {
   it("draws a house by its tier, with one of two builds in tiers 3 and 4", () => {
     const file = (tier: number, second: boolean): string => fileOf("house_lot", buildingStage("house", { ...facts, tier, residents: 5, secondBuild: second }, null));
     const named = (...builds: string[]): string[] => builds.map((build) => `buildings/house_lot_tier${build}`);
-    expect([0, 1, 2, 3, 4, 7].map((tier) => file(tier, false))).toEqual(named("1", "2", "3", "4", "5", "5"));
-    expect([0, 1, 2, 3, 4, 7].map((tier) => file(tier, true))).toEqual(named("1", "2", "3b", "4b", "5", "5"));
+    expect([0, 1, 2, 3, 4, 5].map((tier) => file(tier, false))).toEqual(named("1", "2", "3", "4", "5", "5"));
+    expect([0, 1, 2, 3, 4, 5].map((tier) => file(tier, true))).toEqual(named("1", "2", "3b", "4b", "5", "5"));
+    expect([6, 7].map((tier) => file(tier, false))).toEqual(["buildings/house_tier7", "buildings/house_tier7"]);
   });
 
   it("draws a monument by the stage of its work, and the finished one last", () => {

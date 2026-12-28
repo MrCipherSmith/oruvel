@@ -1,9 +1,9 @@
 {
-  "_note": "Which built models draw which building: picture only. No rule reads this file, it is not part of ContentDb and does not enter dataVersion, so changing it never changes a save or a replay. models: by building id, the built files in the order of the building's looks, below assets/built and without their ending. A list alone is enough for most kinds; an object adds byHands (two looks: nobody at work, hands at work) or perTile (flat one-tile pieces repeated over the footprint). Which look is shown is decided by the building's role (render-babylon/src/game/modelTable.ts): a house by who lives there and its tier (an empty lot, one a family is walking to, then the tiers; tiers 3 and 4 have two builds each, tier 5 one); a monument by its work (its stages in turn, then the finished one; the Marker Stair looks half raised in both of its later stages); a store by its stock (nothing, some, much, full); a stall bare or with goods; a plot bare, sown, growing, ripe, then its tiles at the harvest (cut, and half cut along the rows or across them). A building that is missing here is drawn as a plain box of its footprint. The files are the recipes of this project under assets/recipes; nothing here is a number to be derived.",
+  "_note": "Which built models draw which building: picture only. No rule reads this file, it is not part of ContentDb and does not enter dataVersion, so changing it never changes a save or a replay. models: by building id, the built files in the order of the building's looks, below assets/built and without their ending. A list alone is enough for most kinds; an object adds byHands (two looks: nobody at work, hands at work), byAge (three looks of what grows: young, grown, bearing) or perTile (flat one-tile pieces repeated over the footprint). Which look is shown is decided by the building's role (render-babylon/src/game/modelTable.ts): a house by who lives there and its tier (an empty lot, one a family is walking to, then the tiers; tiers 3 and 4 have two builds each, tier 5 one, which tier 6 shares, and tier 7 one of its own); a monument by its work (its stages in turn, then the finished one; the Marker Stair looks half raised in both of its later stages); a store by its stock (nothing, some, much, full); a stall bare or with goods; a plot bare, sown, growing, ripe, then its tiles at the harvest (cut, and half cut along the rows or across them). A building that is missing here is drawn as a plain box of its footprint. The files are the recipes of this project under assets/recipes; nothing here is a number to be derived.",
   "models": {
     "well": ["buildings/well"],
     "watch_post": ["buildings/watch_post"],
-    "house_lot": ["buildings/house_lot_empty", "buildings/house_lot_awaited", "buildings/house_lot_tier1", "buildings/house_lot_tier2", "buildings/house_lot_tier3", "buildings/house_lot_tier3b", "buildings/house_lot_tier4", "buildings/house_lot_tier4b", "buildings/house_lot_tier5"],
+    "house_lot": ["buildings/house_lot_empty", "buildings/house_lot_awaited", "buildings/house_lot_tier1", "buildings/house_lot_tier2", "buildings/house_lot_tier3", "buildings/house_lot_tier3b", "buildings/house_lot_tier4", "buildings/house_lot_tier4b", "buildings/house_lot_tier5", "buildings/house_tier7"],
     "granary": ["buildings/granary_empty", "buildings/granary_some", "buildings/granary_half", "buildings/granary_full"],
     "food_stall": ["buildings/food_stall_bare", "buildings/food_stall_stocked"],
     "flood_plot": { "stages": ["ground/flood_plot_bare", "ground/flood_plot_sown", "ground/flood_plot_growing", "ground/flood_plot_ripe", "ground/flood_plot_cut", "ground/flood_plot_half_along", "ground/flood_plot_half_across"], "perTile": true },
@@ -32,11 +32,16 @@
     "brewery": { "stages": ["buildings/brewery_idle", "buildings/brewery_working"], "byHands": true },
     "loom": { "stages": ["buildings/loom_idle", "buildings/loom_working"], "byHands": true },
     "plaza": ["buildings/plaza"],
+    "date_grove": { "stages": ["buildings/date_grove_young", "buildings/date_grove_grown", "buildings/date_grove_bearing"], "byAge": true },
+    "drying_floor": { "stages": ["buildings/drying_floor_idle", "buildings/drying_floor_working"], "byHands": true },
+    "story_court": { "stages": ["buildings/story_court_idle", "buildings/story_court_working"], "byHands": true },
+    "pool": ["buildings/pool"],
     "works_lodge": ["buildings/works_lodge"],
     "marker_stair": ["buildings/marker_stair_p1", "buildings/marker_stair_p2", "buildings/marker_stair_p2", "buildings/marker_stair_p3"],
     "shrine_ummelu": ["buildings/shrine_ummelu"],
     "shrine_kesti": ["buildings/shrine_kesti"],
     "shrine_dovar": ["buildings/shrine_dovar"],
+    "shrine_nehiru": ["buildings/shrine_nehiru"],
     "caravan_rest": ["buildings/caravan_rest_empty", "buildings/caravan_rest_resting"],
     "river_dock": ["buildings/river_dock_idle", "buildings/river_dock_working"]
   }

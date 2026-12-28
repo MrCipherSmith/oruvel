@@ -89,15 +89,16 @@ describe("a draft with trade routes (D_trade_routes)", () => {
 
 describe("a draft with words of its own for the herald and the Council", () => {
   it("adds its moments and lines to the game's voice, under the prefix of the mission whose place it takes", () => {
-    const voice = compileVoice(overlayOf(readDraft("m05_thin_water"))["data/voice.json"]);
-    const own = voice.moments.filter(({ id }) => /^(letter\.)?pair\./.test(id)).map(({ id }) => id);
-    expect(own).toHaveLength(11);
-    for (const id of own) expect(voice.lines.filter(({ moment }) => moment === id).map((line) => line.id)).toEqual([`m02.${id}`]);
+    const own = { voice: { moments: [{ id: "test.news", per: "mission", rank: "news", place: "strip" }], lines: [{ id: "test.news", moment: "test.news", text: "herald.test.news" }] } };
+    const voice = compileVoice(overlayOf({ ...itself, own })["data/voice.json"]);
+    expect(voice.moments.map(({ id }) => id)).toContain("test.news");
+    expect(voice.lines.filter(({ moment }) => moment === "test.news").map(({ id }) => id)).toEqual(["m02.test.news"]);
     expect(overlayOf(itself)["data/voice.json"]).toBeUndefined();
   });
 });
 
-describe.each(draftIds())("draft %s", (id) => {
+// None while no draft is being prepared: every finished one has joined the game.
+describe.skipIf(draftIds().length === 0).each(draftIds())("draft %s", (id) => {
   it("compiles, and every text is there in both languages", () => {
     const draft = readDraft(id);
     expect(missingTexts(draft, contentOf(draft))).toEqual([]);

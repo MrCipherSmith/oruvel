@@ -1,5 +1,9 @@
 # Orrin Marsh, "Thin Water": the mission
 
+> **Written before the rules were built**, while the mission was a draft on stand-ins (2026-12-26 to 28). What was built, what changed and the owner's choices are in
+> `docs/planning/decisions.md`: `D_groves`, `D_granary_reserve`, `D_silt_on_the_fields`, `D_dry_season`, `D_thin_pair`, `D_nehiru`, `D_orrin_marsh_goals` and `D_mission_5`.
+> The goals are 1,100 residents, 60 of them in painted houses or better, and 900 food in store, not those named here.
+
 *Written first; the numbers behind it are in `reasons.md`, the rules it still needs in `core-needs.md`.*
 
 ## The town

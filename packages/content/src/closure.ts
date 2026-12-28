@@ -65,9 +65,10 @@ function told(id: string, subject: string, values: Record<string, number>, detai
   return { id, subject, pass: true, reported: true, values, detail };
 }
 
-/** Units a recipe turns out in a year at full staff. */
-function madePerYear(content: ContentDb, recipe: RecipeDef): number {
-  return floorDiv(content.calendar.daysPerMonth * content.calendar.months.length * recipe.output.units, recipe.cycleDays);
+/** Units a recipe turns out in a year at full staff, in the months its workshop works (`producer.months`; all of them where it names none). */
+function madePerYear(content: ContentDb, recipe: RecipeDef, { months }: ProducerDef): number {
+  const working = months === null || months === undefined || months.length === 0 ? content.calendar.months.length : months.length;
+  return floorDiv(content.calendar.daysPerMonth * working * recipe.output.units, recipe.cycleDays);
 }
 
 const mainRecipe = (producer: ProducerDef): RecipeDef => producer.recipes[0] as RecipeDef;
@@ -137,10 +138,11 @@ function foodLines(content: ContentDb): ClosureLine[] {
   }
   // Steady sources: food that is made all year and not cut once (jetty, drying floor, grove).
   for (const kind of content.buildings) {
-    const recipe = kind.producer?.recipes.find((r) => isFood(content, r.output.good));
-    if (recipe === undefined) continue;
+    const { producer } = kind;
+    const recipe = producer?.recipes.find((r) => isFood(content, r.output.good));
+    if (producer === null || recipe === undefined) continue;
     producers++;
-    const perWorker = floorDiv(madePerYear(content, recipe) * 100, Math.max(1, kind.workers));
+    const perWorker = floorDiv(madePerYear(content, recipe, producer) * 100, Math.max(1, kind.workers));
     const fed = eaten > 0 ? floorDiv(perWorker * 100, eaten) : 0;
     const bound = closure.minResidentsFedPerFoodWorker;
     lines.push(line("A6", `${kind.id}:${String(content.goods[recipe.output.good]?.id)}`, fed >= bound * 100,
@@ -174,7 +176,7 @@ function workshopLines(content: ContentDb): ClosureLine[] {
     for (const recipe of kind.producer.recipes) {
       const good = String(content.goods[recipe.output.good]?.id);
       const subject = `${kind.id}:${good}`;
-      const made = madePerYear(content, recipe);
+      const made = madePerYear(content, recipe, kind.producer);
       const perUnit = `${String(recipe.output.units)} units every ${String(recipe.cycleDays)} days`;
       if (needed.includes(recipe.output.good)) {
         workshops++;
@@ -188,7 +190,8 @@ function workshopLines(content: ContentDb): ClosureLine[] {
         const taken = floorDiv(made * input.units, recipe.output.units);
         let best = 0;
         for (const source of content.buildings) {
-          for (const r of source.producer?.recipes ?? []) if (r.output.good === input.good) best = Math.max(best, madePerYear(content, r));
+          const maker = source.producer;
+          if (maker !== null) for (const r of maker.recipes) if (r.output.good === input.good) best = Math.max(best, madePerYear(content, r, maker));
           // A field of the largest size is a source as well: what a press takes grows.
           const { plot } = source;
           const crop = plot?.crops.find((c) => c.good === input.good);
@@ -265,7 +268,7 @@ function missionLines(content: ContentDb, mission: MissionSpec): ClosureLine[] {
     const kind = content.buildings[entry.building] as BuildingKindDef;
     // What is caught or gathered feeds the town beside the plots.
     const recipe = kind.producer === null ? null : mainRecipe(kind.producer);
-    if (recipe !== null && isFood(content, recipe.output.good)) produced += entry.count * madePerYear(content, recipe);
+    if (kind.producer !== null && recipe !== null && isFood(content, recipe.output.good)) produced += entry.count * madePerYear(content, recipe, kind.producer);
     if (kind.storage !== null && kind.storage.accepts.includes("food")) foodRoom += entry.count * kind.storage.capacity;
     jobs += entry.count * kind.workers;
     buildingCost += entry.count * kind.cost;
@@ -329,7 +332,7 @@ function goodsLines(content: ContentDb, mission: MissionSpec): ClosureLine[] {
   const used = usedPer100ResidentsYear(content);
   const producers = mission.plan.buildings.flatMap((entry) => {
     const producer = content.buildings[entry.building]?.producer ?? null;
-    return producer === null ? [] : [{ recipe: mainRecipe(producer), made: entry.count * madePerYear(content, mainRecipe(producer)) }];
+    return producer === null ? [] : [{ recipe: mainRecipe(producer), made: entry.count * madePerYear(content, mainRecipe(producer), producer) }];
   });
   // What the ground gives, and what the workshops together would take of it.
   const given = (good: number): number => {

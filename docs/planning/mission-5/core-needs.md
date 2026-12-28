@@ -1,5 +1,9 @@
 # What Orrin Marsh needs from the core
 
+> **Written before the rules were built**, while the mission was a draft on stand-ins (2026-12-26 to 28). What was built, what changed and the owner's choices are in
+> `docs/planning/decisions.md`: `D_groves`, `D_granary_reserve`, `D_silt_on_the_fields`, `D_dry_season`, `D_thin_pair`, `D_nehiru`, `D_orrin_marsh_goals` and `D_mission_5`.
+> The goals are 1,100 residents, 60 of them in painted houses or better, and 900 food in store, not those named here.
+
 **Who builds what (2026-12-26).** With mission 3: gathering silt, the working months of a kind (`producer.months`, for part 2 as well), the crop of a plot, the scripted flood on which part 5
 is laid. With mission 4: trade routes with fixed months, a quota for this year and next and a cap for a visit (part 6), requests, the valley's share (part 9). Here: part 1, spreading silt, `holdBack`, and part 5 on top of
 mission 3's script.

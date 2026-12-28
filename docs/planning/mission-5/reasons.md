@@ -1,5 +1,8 @@
 # Orrin Marsh: a reason for every number
 
+> The scripts and the played styles named here as `measure/` were part of the draft. They stand in the history of the repository, at commit `d2c2cea`,
+> in `tools/drafts/missions/m05_thin_water/measure/`.
+
 Everything below was measured or reckoned with this project's own data, generator and scripted settler. "PRD" is `docs/planning/prd.md`.
 **S** marks a stand-in of today's core, **R** the real rule asked for in `core-needs.md`. The two are never mixed in one sum.
 
@@ -465,3 +468,17 @@ The towns of section 19 again, with other goals laid over the mission (`--missio
 - **Memory:** the mission has two knots of that strand, Heard and Feast Days, so three cannot be tied before more knots exist.
 - **Year in Store** is tied in eight towns, between years 11.8 and 14.7, and never in seeds 5 and 8. In seed 4 it is tied but not at the same time as the other two, in seed 10 the painted houses stop at 94.
 - The settler does not store on purpose for the knot. A person who does should reach it sooner; this is a guess.
+
+## 21. The mission in the game (2026-12-28)
+
+The same ten seeds and 17 years, with the mission joined into the game (`D_mission_5`). Three things differ from section 19: sesame is a crop of a plot (one plot from 400 people on) in place of the draft's bed,
+lentils leave 60 % of the ground's strength as in missions 3 and 4, and there are no brickyard, quarry and block yard to build.
+
+| seed | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| won on day | 2,983 | 3,229 | 3,033 | 2,793 | 3,001 | 3,556 | 2,744 | 3,817 | 3,245 | 2,506 |
+| most residents | 1,249 | 1,232 | 1,257 | 1,232 | 1,240 | 1,192 | 1,236 | 1,282 | 1,257 | 1,179 |
+
+- **Ten of ten are won**, between years 10.4 and 15.9, median 12.6 against 13.65. One run a seed; why it is a year sooner was not taken apart.
+- No command was refused and no rule of the simulation broken. (Seed 1 was played to its victory, and over 14 years for the crowd.)
+- **The crowd:** in seeds 1, 2 and 5, played for 14 years, the picture has 240 people at most, which is the bound (80 % of the cap of 300). The townspeople give way before it is passed.

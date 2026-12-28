@@ -136,7 +136,7 @@ function knotFigure(content: ContentDb, knot: KnotDef): BookFigure {
 /** What those who go round for a town have with them, by walker kind: the first line of their entry. */
 const WITH_THEM: Readonly<Record<string, TextKey>> = {
   water_carrier: "book.people.water_carrier.1", healer: "book.people.healer.1", mender: "book.people.mender.1", reckoner: "book.people.reckoner.1",
-  tutor: "book.people.tutor.1", musician: "book.people.musician.1", shrine_keeper: "book.people.shrine_keeper.1",
+  tutor: "book.people.tutor.1", musician: "book.people.musician.1", shrine_keeper: "book.people.shrine_keeper.1", storyteller: "book.people.storyteller.1",
 };
 
 export function buildBook(inputs: BookInputs): BookSample {

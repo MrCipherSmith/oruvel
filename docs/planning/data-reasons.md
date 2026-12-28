@@ -267,3 +267,14 @@ what was tried on the draft are in `mission-4/reasons.md`. Measured with the scr
 | pottery at 9, 120 a year to each of two partners | 80 % of its price. The settler sells 240 a year from the tenth year on: some 2,100 rings, about a third of its tax |
 | three pits, kilns, camps and weavers in the reference plan | 1,000 residents use 252 baskets and 252 pots a year, and two workshops of a kind make 240 |
 | `accepted` B5 | as in mission 3: a press at full work takes more sesame than one field gives |
+
+## Mission 5, Orrin Marsh, and its thrift (D_mission_5)
+
+The notes of `missions/m05_thin_water/own.json`, `mission.json` and `settler-plan.json` name the reasons in short. Every number, what was tried and what was measured stand in
+`mission-5/reasons.md`; the numbers taken over from missions 3 and 4 have their reasons in the sections above.
+
+| Value | Reason |
+|---|---|
+| goals 1,100 residents, 60 in painted houses or better, 900 food in store | the owner's, after ten measured towns (`reasons.md`, 20): the PRD's 1,500 and 200 in garden residences were reached by none |
+| no brickyard, quarry and block yard | no chalk on this ground, and no building here takes bricks |
+| budget runs: seeds 1, 2 and 5 over 14 years | three towns that win in that time |

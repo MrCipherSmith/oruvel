@@ -37,6 +37,7 @@ import { isFreeStep, nearestRings, wareToEarn, type Earning } from "./earnings";
 import { hallWithoutHands } from "./idleHall";
 import { OTHER_BANK_FROM_PEOPLE, otherBank, type OtherBank } from "./otherBank";
 import { shrineStep } from "./shrineStep";
+import { thriftSteps } from "./thriftSteps";
 import { tradeSteps, wordStep } from "./tradeSteps";
 import { worksSteps } from "./worksSteps";
 import { HALL_FROM_PEOPLE, fieldFacts, sownTooLate, type FieldFacts } from "./townSteps";
@@ -439,7 +440,7 @@ export function createGuidance(options: GuidanceOptions): Guidance {
       ? doneFold.fold(missionGuide({
           town: town(nowMs), lotReach, wellReach, harvestMonth, moveHint: !viewWasMoved, groundwaterNear: content.flood.groundwaterDistance, carriersWaterLots: carriersWaterLots(view, content),
           plotReach, roadByPlain: roadByPlain(nowMs), ...pressing(),
-          ...(ownWay ? { own: { content, ...ownFields(nowMs), tooLate: sownTooLate(view, content), idleHall: hallWithoutHands(view, content), founders: foundersWaiting(), ...ringsFacts(nowMs), shrine: shrineStep(view, content, mission), works: worksSteps(view, content, mission, town(nowMs)), trade: tradeSteps(view, content, mission, town(nowMs)), word: wordStep(view, mission) } } : {}),
+          ...(ownWay ? { own: { content, ...ownFields(nowMs), tooLate: sownTooLate(view, content), idleHall: hallWithoutHands(view, content), founders: foundersWaiting(), ...ringsFacts(nowMs), shrine: shrineStep(view, content, mission), works: worksSteps(view, content, mission, town(nowMs)), thrift: thriftSteps(view, content, mission, town(nowMs)), trade: tradeSteps(view, content, mission, town(nowMs)), word: wordStep(view, mission) } } : {}),
           ...(view.flood.active ? { plotsOnSureGround: surePlots(nowMs) } : {}),
           ...(postAsked(town(nowMs), content.risk.markerAt) ? { fire: { risk: town(nowMs).fireRiskTop, cap: content.risk.eventAt } } : {}),
           ...(view.mission.councilGrainWaiting > 0 && content.goods[view.mission.councilGrainGood] !== undefined

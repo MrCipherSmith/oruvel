@@ -1,5 +1,5 @@
 {
-  "_note": "Build plan of the scripted settler for the draft of mission 5. The reasons and what was tried stand in reasons.md, sections 8, 16 and 19.",
+  "_note": "Build plan of the scripted settler for mission 5 (decision D_mission_5). The reasons and what was tried stand in docs/planning/mission-5/reasons.md, sections 8, 16, 19 and 21. budgetRuns: three towns that win within fourteen years (tools/settler, budget.ts).",
   "version": 1,
   "mission": "m05_thin_water",
   "road": "road_dirt",
@@ -272,12 +272,6 @@
       "nearHomes": true
     },
     {
-      "building": "sesame_bed",
-      "atResidents": 400,
-      "residentsEach": 700,
-      "most": 2
-    },
-    {
       "building": "oil_press",
       "atResidents": 400,
       "residentsEach": 2000,
@@ -357,6 +351,13 @@
   },
   "crops": [
     {
+      "good": "sesame",
+      "atResidents": 400,
+      "residentsEach": 1400,
+      "most": 1,
+      "feeds": false
+    },
+    {
       "good": "lentils",
       "atResidents": 700,
       "residentsEach": 500,
@@ -367,5 +368,13 @@
   "feasts": {
     "keeps": 800,
     "onlyNeeded": true
+  },
+  "budgetRuns": {
+    "seeds": [
+      1,
+      2,
+      5
+    ],
+    "years": 14
   }
 }

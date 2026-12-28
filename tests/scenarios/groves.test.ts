@@ -1,6 +1,6 @@
 // A grove grows for years before it gives, and then gives once a year whatever the river does
-// (PRD FR-FARM-05; tools/drafts/missions/m05_thin_water/core-needs.md, section 1). No mission of the
-// game has groves yet, so the kind is laid over mission 2's documents here.
+// (PRD FR-FARM-05; docs/planning/mission-5/core-needs.md, section 1). Mission 5 has them; here the kind
+// is laid over mission 2's documents, so that its numbers do not follow that town's.
 import { describe, expect, it } from "vitest";
 import { compileContent } from "../../packages/content/src/index";
 import type { ContentDb, MissionDef } from "../../packages/content/src/index";

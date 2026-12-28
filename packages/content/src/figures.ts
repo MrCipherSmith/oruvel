@@ -23,11 +23,11 @@ export const FIGURE_CARRIES = [
   "none", "staff", "tray", "cartEmpty", "cartGrain", "cartJars", "cartClay", "cartReeds", "cartBaskets", "basketOnHead", "coveredBasketOnHead", "jarOnHead", "hoe", "hoeWork", "bundleArrive", "bundleLeave",
   "jarInArms", "jarDip", "basketInArms", "foodInArms", "sheafInArms", "sheafWork", "sickle", "sickleWork", "yokeDry", "yokeFull", "ringStaff", "hornLamp", "hornLampFirst", "pullCart", "steerCart", "barkCup", "barkCupTaste",
   "greatYoke", "herbBasket", "ladder", "cordFrame", "stick", "stickSit",
-  "drum", "knotBoard", "offering", "sledge", "levers",
+  "drum", "knotBoard", "offering", "sledge", "levers", "storyStaff",
 ] as const;
 export type FigureCarry = (typeof FIGURE_CARRIES)[number];
 /** What a walker of the rules visibly has with it: the end of a text key, "street.thing.<name>". */
-export const FIGURE_THINGS = ["fireStaff", "tray", "cart", "emptyCart", "basket", "emptyBasket", "belongings", "hoe", "packDonkeys", "lampBeast", "seedCart", "waterGoats", "greatJars", "herbs", "ladder", "cords", "drum", "knotBoard", "offering", "sledge", "levers"] as const;
+export const FIGURE_THINGS = ["fireStaff", "tray", "cart", "emptyCart", "basket", "emptyBasket", "belongings", "hoe", "packDonkeys", "lampBeast", "seedCart", "waterGoats", "greatJars", "herbs", "ladder", "cords", "drum", "knotBoard", "offering", "sledge", "levers", "storyStaff"] as const;
 export type FigureThing = (typeof FIGURE_THINGS)[number];
 export const FIGURE_GAITS = ["walk", "hurry", "loaded", "loadedHurry", "childWalk", "childRun"] as const;
 export type FigureGaitName = (typeof FIGURE_GAITS)[number];

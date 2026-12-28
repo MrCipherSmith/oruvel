@@ -128,14 +128,16 @@ export function withoutModel(content: ContentDb, models: BuildingModelsDef = BUI
 
 /**
  * The files the game can show with a content: the buildings and roads its missions allow, the
- * rubble of their footprints, the loads of their producers, and what every town has. A mission
+ * rubble of their footprints, the loads of their producers, and what every town has; the house with
+ * terraces only where houses may rise so far. A mission
  * that is not in the content costs no download.
  */
 export function modelFilesFor(content: ContentDb, models: BuildingModelsDef = BUILDING_MODELS): string[] {
   const kinds = allowedKinds(content);
   const roads = content.missions.flatMap((mission) => mission.allowedRoads.flatMap((index) => content.roads[index]?.id ?? []));
   const made = kinds.flatMap((kind) => kind.producer?.recipes.map((recipe) => content.goods[recipe.output.good]?.id ?? "") ?? []);
-  return modelFiles(kinds.map((kind) => kind.id), [FALLBACK_ROAD, ...roads], kinds.map((kind) => `${String(kind.w)}x${String(kind.h)}`), made, content.townRisk !== null, models, content.walkers.kinds.map(({ id }) => id));
+  const terraces = content.missions.some((mission) => mission.maxHousingTier >= TERRACES);
+  return modelFiles(kinds.map((kind) => kind.id), [FALLBACK_ROAD, ...roads], kinds.map((kind) => `${String(kind.w)}x${String(kind.h)}`), made, content.townRisk !== null, models, content.walkers.kinds.map(({ id }) => id)).filter((file) => terraces || file !== TERRACE_MODEL);
 }
 
 function modelFiles(kinds: readonly string[], roads: readonly string[], rubble: readonly string[], goods: readonly string[], falls: boolean, models: BuildingModelsDef, walkers: readonly string[]): string[] {
@@ -201,6 +203,9 @@ export const harvestLies = (state: number, stock: number): boolean => state !== 
 
 /** The first stage of `house_lot` that somebody lives in. */
 const FIRST_TIER_STAGE = 2;
+/** The housing tier (0-based) from which a house has its terraces, and their model. */
+const TERRACES = 6;
+const TERRACE_MODEL = "buildings/house_tier7";
 
 /**
  * Which of the two builds a house of tier 3 or 4 has, by the north-west tile of its lot: always
@@ -217,7 +222,7 @@ export function secondBuild(x: number, y: number): boolean {
  * The stage to draw. A lot of the lowest tier is marked out while it is empty, has its first
  * poles while a family is on the way, and is a home once somebody lives there; one that was given up
  * stands closed for some days before it is marked out again. A house shows its
- * tier, tiers 3 and 4 in one of two builds; tiers above 5 have no model yet and look like 5. A monument shows the stage of its work (`siteStage`). A store shows
+ * tier, tiers 3 and 4 in one of two builds; tier 6 has no model yet and looks like 5, and the highest looks like 7. A monument shows the stage of its work (`siteStage`). A store shows
  * how full it is (`storeLevels` in percent), a stall whether it has goods to hand out now. A plot is bare unless its crop stands; a standing crop is freshly
  * sown in the first month, ripe from the month before the harvest and growing in between; what the
  * harvest makes of its single tiles is in harvest.ts.
@@ -227,7 +232,8 @@ export function buildingStage(role: string, facts: StageFacts, plot: PlotMonths 
   if (role === "house") {
     if (facts.tier <= 0) return facts.residents > 0 ? FIRST_TIER_STAGE : facts.arriving > 0 ? 1 : facts.closed === true ? FIRST_TIER_STAGE : 0;
     if (facts.tier === 1) return FIRST_TIER_STAGE + 1;
-    // The pairs of tier 3 and tier 4 follow one another, then tier 5.
+    // The pairs of tier 3 and tier 4 follow one another, then tier 5, which tier 6 shares, then tier 7.
+    if (facts.tier >= TERRACES) return FIRST_TIER_STAGE + 7;
     if (facts.tier >= 4) return FIRST_TIER_STAGE + 6;
     return FIRST_TIER_STAGE + (facts.tier === 2 ? 2 : 4) + (facts.secondBuild === true ? 1 : 0);
   }

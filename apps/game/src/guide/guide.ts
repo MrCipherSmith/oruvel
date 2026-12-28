@@ -35,6 +35,7 @@ import type { Earning } from "./earnings";
 import type { IdleHall } from "./idleHall";
 import type { OtherBank } from "./otherBank";
 import type { ShrineStep } from "./shrineStep";
+import type { ThriftStep } from "./thriftSteps";
 import type { TradeStep } from "./tradeSteps";
 import type { WorksStep } from "./worksSteps";
 import { span, type TownFacts } from "./townFacts";
@@ -146,6 +147,8 @@ export interface GuideFacts {
     readonly shrine?: ShrineStep | null;
     /** Fish, a second crop, stone and the monument, in a mission of great works (`worksSteps`); empty elsewhere. */
     readonly works?: readonly WorksStep[];
+    /** A grove, food kept back, silt for the fields and the drying floor, in a mission of thin years (`thriftSteps`); empty elsewhere. */
+    readonly thrift?: readonly ThriftStep[];
     /** Partner towns: the building that receives them, a route, a rule (`tradeSteps`), and the promises a goal asks for (`wordStep`). */
     readonly trade?: readonly TradeStep[];
     readonly word?: TradeStep | null;
@@ -251,6 +254,7 @@ function steps(facts: GuideFacts): StepLine[] {
     }]),
     ...(facts.own?.trade ?? []),
     ...(facts.own?.works ?? []),
+    ...(facts.own?.thrift ?? []),
     ...(facts.own?.word == null ? [] : [facts.own.word]),
   ];
 }

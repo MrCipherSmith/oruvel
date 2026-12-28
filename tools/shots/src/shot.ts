@@ -64,6 +64,8 @@
 //                                   the yards, the Almanac, the victory, a new town (see works.ts); writes shots-out/works-*.png
 //   pnpm shot --dalmuth             a town of mission 4 that trades: the panels of the rest and the dock, the pages of trade, requests
 //                                   and the crown, the Valley Map, the victory, a new town (see dalmuth.ts); writes shots-out/dalmuth-*.png
+//   pnpm shot --marsh               a town of mission 5 in its second thin year: groves, drying floor, silt, story court, Nehiru, the pages
+//                                   of stores, trade and the Keepers, the victory, a new town (see marsh.ts); writes shots-out/marsh-*.png
 //   pnpm shot --keepers             a trial town with two Keepers: their page, the offering switched off
 //                                   and on, the notice, a day that ties a cord and one that loosens it, a silent Keeper, a feast and
 //                                   its procession, the shrine's panel, the preview before building; starts its own development server (see keepers.ts);
@@ -388,6 +390,14 @@ if (args.has("play")) {
   const problems = await runDalmuthWalk();
   for (const problem of problems) console.log(`PROBLEM ${problem}`);
   console.log(problems.length === 0 ? "dalmuth checks: PASS" : "dalmuth checks: FAIL");
+  if (problems.length > 0) process.exitCode = 1;
+} else if (args.has("marsh")) {
+  const { ensureWebBuild } = await import("./browser.js");
+  const { runMarshWalk } = await import("./marsh.js");
+  ensureWebBuild(!args.has("no-build"));
+  const problems = await runMarshWalk();
+  for (const problem of problems) console.log(`PROBLEM ${problem}`);
+  console.log(problems.length === 0 ? "marsh checks: PASS" : "marsh checks: FAIL");
   if (problems.length > 0) process.exitCode = 1;
 } else if (args.has("keepers")) {
   const { runKeepersWalk } = await import("./keepers.js");

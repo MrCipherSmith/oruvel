@@ -19,7 +19,7 @@ import { CHEST, FOREARM_L, FOREARM_R, HEAD, HIPS } from "./body.js";
 import { IN_ARMS, ON_SHOULDER, SEAT, TRAY, YOKE, type Style } from "./gait.js";
 import { barkCup, barkHat, groundCloth, handLamp, sproutInHand } from "./guestThings.js";
 import { clayPail, cordFrame, greatJar, healersBowl, herbBasket, longYoke, ON_BACK, shoulderLadder } from "./tradeThings.js";
-import { blockSledge, handDrum, knotBoard, offeringBowl, shoulderLevers } from "./worksThings.js";
+import { blockSledge, handDrum, knotBoard, offeringBowl, shoulderLevers, storyStaff } from "./worksThings.js";
 import { basketLid, headwear, lowSeat, ringStaff, roundCap, walkingStick } from "./wear.js";
 
 /** The kit models people use, for the loader. */
@@ -47,7 +47,7 @@ export const PEOPLE_PROPS = {
 } as const;
 
 /** Made here, by code or out of kit models. */
-const OWN_PROPS = ["yoke", "hungJarFull", "hungJarDry", "basketCovered", "handful", "armful", "wrap", "veil", "band", "roundCap", "ringStaff", "barkHat", "hornLamp", "sprout", "barkCup", "quiltMat", "barkMat", "feltMat", "longYoke", "greatJar", "herbBasket", "healersBowl", "ladder", "clayPail", "cordFrame", "stick", "seat", "handDrum", "knotBoard", "offeringBowl", "blockSledge", "shoulderLevers"] as const;
+const OWN_PROPS = ["yoke", "hungJarFull", "hungJarDry", "basketCovered", "handful", "armful", "wrap", "veil", "band", "roundCap", "ringStaff", "barkHat", "hornLamp", "sprout", "barkCup", "quiltMat", "barkMat", "feltMat", "longYoke", "greatJar", "herbBasket", "healersBowl", "ladder", "clayPail", "cordFrame", "stick", "seat", "handDrum", "knotBoard", "offeringBowl", "blockSledge", "shoulderLevers", "storyStaff"] as const;
 export type PropName = keyof typeof PEOPLE_PROPS | (typeof OWN_PROPS)[number];
 export const PROP_NAMES: readonly PropName[] = [...(Object.keys(PEOPLE_PROPS) as (keyof typeof PEOPLE_PROPS)[]), ...OWN_PROPS];
 
@@ -210,6 +210,8 @@ export const carryLooks = (m: FigureMeasures): Readonly<Record<FigureCarry, Carr
   offering: carry("head", [held("offeringBowl", HEAD, [0, 1.02, 0], "upright")]),
   sledge: carry("pull", [held("blockSledge", CHEST, SLEDGE_AT, "ground", 1)]),
   levers: carry("shoulder", [overShoulder("shoulderLevers")]),
+  // The teller of the fifth town: held as the drover holds his staff.
+  storyStaff: carry("staff", [held("storyStaff", FOREARM_R, handAt(m, 1), "upright", STAFF_GRIP)]),
   // The drover's: it walks with the right hand as the warden's pole does.
   ringStaff: carry("staff", [held("ringStaff", FOREARM_R, handAt(m, 1), "upright", STAFF_GRIP)]),
   // Somebody old. Sitting, the stick stands on the ground and the seat is under them.
@@ -325,6 +327,8 @@ export function propGeometry(kit: GameKit, name: PropName, m: FigureMeasures): S
       return blockSledge({ runner: slotHex("wood_dark"), block: slotHex("chalkstone_shade"), top: slotHex("chalkstone_pale"), rope: slotHex("reed_dark") });
     case "shoulderLevers":
       return shoulderLevers(slotHex("wood_warm"), slotHex("wood_dark"));
+    case "storyStaff":
+      return storyStaff({ wood: slotHex("wood_dark"), cords: [slotHex("accent_indigo"), slotHex("accent_saffron"), slotHex("accent_madder"), slotHex("lime_wash")], knot: slotHex("wood_warm") });
     case "basketCovered":
       return mergeGeometry([fromKit("basketEmpty", 1.15), basketLid(0.3, 0.25, slotHex("reed_dry"), slotHex("reed_dark"))]);
     case "handful":
