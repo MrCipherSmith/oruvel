@@ -1,6 +1,6 @@
-// data/works.json, the blocks `monument` of a building sheet and `gathers` of a producer, and `lowYear` of a mission file.
+// data/works.json, the blocks `monument` of a building sheet and `gathers` of a producer, and `lowYear` and `thinPair` of a mission file.
 import { TRADES } from "../schema/works";
-import type { GathersDef, LowYearDef, MonumentDef, StageDef, WorksDef } from "../schema/works";
+import type { GathersDef, LowYearDef, MonumentDef, StageDef, ThinPairDef, WorksDef } from "../schema/works";
 import type { BuildingKindDef, CalendarDef, FloodDef, GoodDef, TerrainKindDef, WalkerKindDef } from "../schema/types";
 import { ContentError, asArray, asEnum, asInt, asObject, optInt, refIndex, refIndices, rejectUnknownKeys, requireNote, requireUniqueIds } from "../schema/validate";
 
@@ -85,5 +85,30 @@ export function compileLowYear(raw: unknown, path: string, refs: { readonly floo
     calmYears: asInt(doc["calmYears"], `${path}.calmYears`, 0, 1000),
     hungryPercent: asInt(doc["hungryPercent"], `${path}.hungryPercent`, 0, 100),
     untilMonth: refIndex(refs.calendar.months, doc["untilMonth"], `${path}.untilMonth`, "month"),
+  };
+}
+
+/** `partners`: the ids of the partners whose routes the mission has. */
+export function compileThinPair(raw: unknown, path: string, refs: { readonly flood: FloodDef; readonly calendar: CalendarDef }, partners: readonly string[]): ThinPairDef {
+  const doc = asObject(raw, path);
+  rejectUnknownKeys(doc, path, ["strength", "notBeforeYear", "residentsAtLeast", "latestYear", "afterAtLeast", "seenInMonth", "hungryPercent", "untilMonth", "councilAfterDays", "partner"]);
+  const strength = refIndex(refs.flood.strengths, doc["strength"], `${path}.strength`, "flood strength");
+  const afterAtLeast = refIndex(refs.flood.strengths, doc["afterAtLeast"], `${path}.afterAtLeast`, "flood strength");
+  if (afterAtLeast <= strength) throw new ContentError(`${path}.afterAtLeast`, "must be stronger than the thin floods");
+  const notBeforeYear = asInt(doc["notBeforeYear"], `${path}.notBeforeYear`, 1, 1000);
+  const seenInMonth = refIndex(refs.calendar.months, doc["seenInMonth"], `${path}.seenInMonth`, "month");
+  const untilMonth = refIndex(refs.calendar.months, doc["untilMonth"], `${path}.untilMonth`, "month");
+  if (untilMonth < seenInMonth) throw new ContentError(`${path}.untilMonth`, "must not come before the month in which the water is seen");
+  const partner = doc["partner"] === undefined ? null : asObject(doc["partner"], `${path}.partner`);
+  if (partner !== null) rejectUnknownKeys(partner, `${path}.partner`, ["id", "quotaPercent"]);
+  const id = partner?.["id"];
+  if (partner !== null && (typeof id !== "string" || !partners.includes(id))) throw new ContentError(`${path}.partner.id`, "the mission has no route to this partner");
+  return {
+    strength, notBeforeYear, afterAtLeast, seenInMonth, untilMonth,
+    residentsAtLeast: asInt(doc["residentsAtLeast"], `${path}.residentsAtLeast`, 0, 100000),
+    latestYear: asInt(doc["latestYear"], `${path}.latestYear`, notBeforeYear, 1000),
+    hungryPercent: asInt(doc["hungryPercent"], `${path}.hungryPercent`, 0, 100),
+    councilAfterDays: asInt(doc["councilAfterDays"], `${path}.councilAfterDays`, 1, refs.calendar.daysPerMonth - 1),
+    partner: partner === null ? null : { id: id as string, quotaPercent: asInt(partner["quotaPercent"], `${path}.partner.quotaPercent`, 0, 100) },
   };
 }

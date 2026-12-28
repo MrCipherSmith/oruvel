@@ -13,7 +13,8 @@ The owner took mission 5 up again. Branch `fix-/project-thread-cipn09`, on `main
 - **The station** stands by the river or a marsh in every mission (`D_station_by_the_marsh`); this mission needs no distance of its own any more.
 - **A reserve in the granaries and silt on the fields** (the owner, 2026-12-28; `D_granary_reserve`, `D_silt_on_the_fields`), no save version. With them, and with the rules of works of mission 3 that silt brings along (hands of the season), 10 of 10 won, median year 12.5 (`reasons.md`, 16).
 - **The drying season** (`D_dry_season`): the floor works from Stalk to Dust and leaves the stalls their fish. Measured: `reasons.md`, 17.
-- **Next:** the pair of thin years (`core-needs.md` 5), then Nehiru, and measure after each rule.
+- **The pair of thin years** (`D_thin_pair`): from year 4, told a season before, with half of the neighbour's goods in the second. 10 of 10 won, median year 11.6; five towns of ten keep nine tenths of their people fed (`reasons.md`, 18). The words of the Herald and the letters play in the draft, without a voice; the letters of Upper Nabet carry the heading of the Council's.
+- **Next:** Nehiru (`core-needs.md` 8), then the goals, and measure after each rule.
 - **With the owner:** nothing. All questions below are answered (`D_orrin_marsh_answers`, `D_water_for_empty_lots`, `D_station_by_the_marsh`).
 
 ## Ready
@@ -31,7 +32,6 @@ The owner took mission 5 up again. Branch `fix-/project-thread-cipn09`, on `main
 | Today | Instead of |
 |---|---|
 | Trial goals 1,100 / 60 / 900 | 1,500 residents, 200 in garden residences or better, Year in Store, Memory 3 |
-| No scripted pair of thin years: the draw brings them, unannounced | the turn, `core-needs.md` 5. **The texts of the turn are in the catalogues but nothing plays them yet** |
 | `sesame_bed` | a plot with the crop sesame |
 | No share for the valley, no Keepers | `core-needs.md` 8 and 9 |
 
@@ -39,7 +39,7 @@ The owner took mission 5 up again. Branch `fix-/project-thread-cipn09`, on `main
 
 - **Nobody has played it by hand.** All tables are the scripted settler's. The minutes in `design.md` are estimates from the calendar, not a clock.
 - **What a person will do with the reserve is not known.** The settler keeps 200 units in each granary and opens them when a tenth of the people run short; a person may forget either.
-- **The turn is too soft on today's rules.** Two Meagre floods set by hand cost no style more than a few people (`playtest.md`, 1); the announced pair with the halved quota could not be played at all. What the halved quota does is a sum on paper.
+- **The turn is too soft on today's rules.** Two Meagre floods set by hand cost no style more than a few people (`playtest.md`, 1). With the announced pair and the halved quota half of the settler's towns run short for a month or more, and all still win (`reasons.md`, 18).
 - **The trader and the planter do not get through alone** within 20 years in the trial (`reasons.md`, 7): the planter lacks a second granary, the trader cannot sell, because the scripted settler does not.
 - With one silt yard a back pocket gives 24 to 34 silt in a Meagre year, the sum of PRD 8.10 G7 counts on 48 (`reasons.md`, 4).
 - After the goals the settler's towns age badly: between year 17 and 20 eight of ten shrink to clay huts, because more workplaces than hands leave the reed cutters' camps empty and the baskets stop (`reasons.md`, 10). It is the settler's order of sectors, but the town should be watched there once a person plays it.
@@ -90,10 +90,11 @@ In words only, `core-needs.md` 8: a pale upright slab with a slanted top and sev
 
 ## Joining the draft into the game
 
-1. Build the rules of `core-needs.md` in this order: 5 the pair, 8 Nehiru, 10 goals (1 to 4, 6 and the count of 7 are built). After each, run the table of ten seeds again.
+1. Build the rules of `core-needs.md` in this order: 8 Nehiru, 10 goals (1 to 6 and the count of 7 are built). After each, run the table of ten seeds again.
 2. Copy `mission.json`, `map.json`, `layers.bin`, `settler-plan.json` to `packages/content/data/missions/m05_thin_water/`. Drop `sesame_bed` and the change of the carrier station from `own.json` or decide question 7.
 3. Freeze the map anew into that folder with the same seed; the hash must stay `d7b32c7c`. Move the paths in its origin record.
-4. Move the texts into `packages/content/text/ru.json` and `en.json`. The keys `herald.orrin.*`, `letter.orrin.*`, `count.orrin.*`, `guide.orrin.*`, `keeper.nehiru.*` are proposals; rename them to the catalogue's order.
+4. Move `voice` of `own.json` into `data/voice.json`, the ids of its lines with `m05.` before them (`own.json` of a shipped mission has no such part).
+   Move the texts into `packages/content/text/ru.json` and `en.json`. The keys `herald.orrin.*`, `letter.orrin.*`, `count.orrin.*`, `guide.orrin.*`, `keeper.nehiru.*` are proposals; rename them to the catalogue's order.
 5. Enter the five recipes in the renderer's table of models. `date_grove` needs its age for the choice of the three states, `house_tier7` the tier `terrace_residence`.
 6. Replace the trial goals by the real ones.
 7. Take the new numbers into the PRD (thin pair, `holdBack`, `silt.first`, `dry.keepFish`, share 25 %) and the names into the naming list.

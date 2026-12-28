@@ -33,6 +33,7 @@ import { labourAllowed, materialsAt, siteRoom, stageOf } from "./site";
 import { forgetSilt } from "./silt";
 import { reservesDay } from "./reserve";
 import { lowYearDay } from "./low-year";
+import { thinPairDay } from "./thin-pair";
 import { tellOfFieldHands } from "./notices";
 import {
   COL_EXTRA, COL_FIELDS_LAST, COL_LABOUR, COL_LEARN, COL_ORDER, COL_PAUSED, COL_SHIFT, COL_STAGE, COL_TRADE, COL_TRADES, rowOf, setRow,
@@ -308,6 +309,7 @@ function runDay(ctx: SimContext): void {
   closeStages(ctx);
   tellOfFieldHands(ctx);
   lowYearDay(ctx);
+  thinPairDay(ctx);
   reservesDay(ctx);
 }
 

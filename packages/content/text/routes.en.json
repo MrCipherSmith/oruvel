@@ -42,6 +42,7 @@
   "council.trade.sells": "They sell to you",
   "council.trade.price": "{rings} each",
   "council.trade.price.next": "From {month}: {rings} each",
+  "council.trade.quota.next": "Next year: {quota}",
   "council.trade.left": "{left} of {quota} left this year",
   "council.trade.left.none": "No more this year",
   "council.trade.open": "Open the route: {rings}",

@@ -6,7 +6,7 @@ import type {
   PlanRoadDef, ReferencePlanDef, RoadKindDef, WalkersDef,
 } from "../schema/types";
 import type { FamiliesDef } from "../schema/families";
-import type { LowYearDef, WorksDef } from "../schema/works";
+import type { LowYearDef, ThinPairDef, WorksDef } from "../schema/works";
 import type { KeepersDef } from "../schema/keepers";
 import type { KnotCondition, StrandsDef, TownDef } from "../schema/town";
 import {
@@ -16,7 +16,7 @@ import {
 import { compileFamilyWave, compileWareOrder } from "./town";
 import { compileGuests } from "./guests";
 import { compileMissionFamilies } from "./families";
-import { compileLowYear } from "./works";
+import { compileLowYear, compileThinPair } from "./works";
 import { compileArrived } from "./keepers";
 import { compileTrade } from "./trade";
 import { compileRequests } from "./valley";
@@ -295,13 +295,19 @@ function lowYearOf(raw: unknown, path: string, refs: MissionRefs): LowYearDef {
   return compileLowYear(raw, path, refs);
 }
 
+function thinPairOf(doc: Readonly<Record<string, unknown>>, path: string, refs: MissionRefs, partners: readonly string[]): ThinPairDef {
+  if (refs.works === null) throw new ContentError(`${path}.thinPair`, "the set has no data/works.json");
+  if (doc["lowYear"] !== undefined) throw new ContentError(`${path}.thinPair`, "a mission scripts one low flood or a pair, not both");
+  return compileThinPair(doc["thinPair"], `${path}.thinPair`, refs, partners);
+}
+
 function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionSpec {
   const doc = asObject(raw, path);
   requireNote(doc, path);
   rejectUnknownKeys(doc, path, [
     "_note", "id", "order", "townKey", "titleKey", "briefingKey", "map", "start", "allowedRoads", "allowedBuildings",
     "allowedCrops", "maxHousingTier", "floodWeights", "firstFloodStrength", "goals", "yearLimit", "referencePlan", "treasury", "questions",
-    "foundingFamilies", "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave", "visitors", "moreVisitors", "laterVisitors", "guests", "keepers", "families", "lowYear", "hallFrom", "requests", "trade",
+    "foundingFamilies", "maxFamiliesPerMonth", "knots", "wareOrder", "familyWave", "visitors", "moreVisitors", "laterVisitors", "guests", "keepers", "families", "lowYear", "thinPair", "hallFrom", "requests", "trade",
   ]);
 
   const map = asObject(doc["map"], `${path}.map`);
@@ -463,6 +469,7 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
     keepers, keepersComing,
     families: doc["families"] === undefined ? null : compileMissionFamilies(doc["families"], `${path}.families`, refs.families),
     lowYear: doc["lowYear"] === undefined ? null : lowYearOf(doc["lowYear"], `${path}.lowYear`, refs),
+    ...(doc["thinPair"] === undefined ? {} : { thinPair: thinPairOf(doc, path, refs, trade?.routes.map((route) => route.partner) ?? []) }),
     ...(hallFrom === undefined ? {} : { hallFrom }),
     familyWave: doc["familyWave"] === undefined ? null : compileFamilyWave(doc["familyWave"], `${path}.familyWave`),
   };

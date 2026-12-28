@@ -45,9 +45,9 @@ export function createValleyReader({ view, content, mission, picture, tuning, pl
   /** The building of this mission that receives a kind of route. */
   const postKind = (kind: RouteKind) => mission?.allowedBuildings.map((index) => content.buildings[index]).find((one) => one?.storage?.trades === kind);
 
-  const goodOf = ({ good, price, next, quota, used }: TradeGoodAnswer): PartnerGoodSample =>
+  const goodOf = ({ good, price, next, quota, nextQuota, used }: TradeGoodAnswer): PartnerGoodSample =>
     ({ good: content.goods[good]?.id ?? "", nameKey: nameOf(good), picture: pictureOf(good), price,
-      next: next === null ? null : { price: next.price, month: content.calendar.months[next.month]?.nameKey ?? "" }, left: Math.max(0, quota - used), quota });
+      next: next === null ? null : { price: next.price, month: content.calendar.months[next.month]?.nameKey ?? "" }, left: Math.max(0, quota - used), quota, ...(nextQuota === null ? {} : { nextQuota }) });
 
   const stateOf = (route: TradeRouteAnswer): ReasonLine => {
     if (!route.open) return { key: "council.trade.state.closed", params: { rings: ringsOf(route.cost) } };

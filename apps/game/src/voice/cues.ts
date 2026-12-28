@@ -70,7 +70,7 @@ import type { JsonObject } from "@rc/save";
 import type { SimEvent, SimView } from "@rc/sim-core";
 
 import {
-  AFTER_FIRST, COUNCIL_MOMENTS, FORECAST_MOMENTS, LETTER_MOMENTS, TRADE_MOMENTS, WORKS_MOMENTS, anyStands, foodIn, kindOfNews, newestBuildingDay, roundFallsShort, startYear, tradeMoment,
+  AFTER_FIRST, COUNCIL_MOMENTS, FORECAST_MOMENTS, LETTER_MOMENTS, PAIR_MOMENTS, TRADE_MOMENTS, WORKS_MOMENTS, anyStands, foodIn, kindOfNews, newestBuildingDay, roundFallsShort, startYear, tradeMoment,
   type LetterMoment, type MomentFacts, type ToldMessage,
 } from "./moments";
 
@@ -474,12 +474,16 @@ export function createVoiceCues(options: VoiceCuesOptions): VoiceCues {
           case "lowYear":
             works(event.moment, out);
             break;
+          case "thinPair":
+            if (playing()) for (const moment of PAIR_MOMENTS[event.moment]) take(moment, out);
+            break;
           case "handsFree":
           case "fieldsWait":
             works(event.kind, out);
             break;
           case "floodForecast":
             if (events.some((other) => other.kind === "lowYear" && other.moment === "reading") && has("low.reading")) break;
+            if (events.some((other) => other.kind === "thinPair" && other.moment === "told") && has("pair.told")) break;
             take(FORECAST_MOMENTS[view.flood.strengths[event.strength]?.id ?? ""] ?? "", out);
             break;
           case "fireRiskMarked":

@@ -55,6 +55,7 @@ import { boonNow } from "../keepers/boons";
 import { LEDGER_TRADE, MISSION_LOST, MISSION_MOVED_ON, book, bookIncome, takeFromStores, unitsInStores } from "../mission/mission";
 import { promisedUnits } from "../mission/requests";
 import { WALKER_PART, WALKER_STAND, WALKER_VISIT, sendOnRoute } from "../walkers/tasks";
+import { sellsOf } from "../works/thin-pair";
 import { sail, wayOut, wayToDock } from "./sailing";
 import { TRADE_EXPORT, TRADE_IMPORT, TRADE_POLICIES } from "./trade-state";
 import type { Closure, PriceChange, RouteState, TradeGood } from "./trade-state";
@@ -108,7 +109,7 @@ function buyFrom(ctx: SimContext, route: RouteState, post: number): TradeLine[] 
     const row = route.sells[i] as TradeGood;
     if (!acceptsCategory(accepts, content.goods[row.good]?.category)) continue;
     const affordable = state.funds > 0 ? (state.funds / row.price) | 0 : 0;
-    const units = least(least(unitsToBuy(ctx, row.good), least(row.quota - row.used, left)), least(affordable, storageRoom(ctx, post)));
+    const units = least(least(unitsToBuy(ctx, row.good), least(sellsOf(ctx, route.partner, row.quota, 0) - row.used, left)), least(affordable, storageRoom(ctx, post)));
     if (units <= 0) continue;
     const cell = post * state.stock.width + row.good;
     state.stock.data[cell] = (state.stock.data[cell] as number) + units;

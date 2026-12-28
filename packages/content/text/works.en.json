@@ -158,6 +158,8 @@
   "ui.inspector.spread.stop": "No silt for this plot",
   "ui.inspector.spread.byTown": "That is the choice for the whole town.",
   "herald.works.held": "The stall has nothing to sell: the food in the granary is held back for a lean year.",
+  "herald.works.pair": "The marker has been read: next year the water will be low again. That is certain.",
+  "herald.works.pair.advice": "A reserve in the granaries, dried fish and silt on the fields will help. The trade page says how much the neighbour will sell.",
   "herald.works.reserve": "People with almost no food at home: {people}. In the reserves lie {units}.",
   "herald.works.reserve.advice": "All reserves can be opened on the page of the stores.",
   "herald.works.filled": "The harvest has filled the reserves, and they are closed again: {units}."

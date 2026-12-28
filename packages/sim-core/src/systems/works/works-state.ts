@@ -23,10 +23,12 @@ import { hashInt } from "../../kernel/hash";
  * `lastStageDay`: the same of the latest stage.
  * The scripted flood (low-year.ts): `lowPhase`, `lowYear` the year (from 1) of that flood, `lowWorst` the worst month end since its peak,
  * homes without food in a thousand.
+ * The pair of thin years (thin-pair.ts): `pairPhase`, `pairYear` the year (from 1) of its first flood, `pairWorst` as `lowWorst`, `thinRun` thin floods
+ * without a better one between them, as of the last Reading.
  * Reserves (reserve.ts): `reservesOpen` the day they were opened, plus one, 0 while they are closed; `toldHeld` the year (from 1) in which the Herald
  * asked about them. `fieldsFirst`: 1 while silt goes to the fields before the workshops (spread.ts). `toldHands`, `toldFields`: the year (from 1) in which the Herald last spoke of idle field hands, and of unsown fields.
  */
-export const WORKS_NUMBERS = ["on", "firstStageDay", "lastStageDay", "lowPhase", "lowYear", "lowWorst", "toldHands", "toldFields", "reservesOpen", "fieldsFirst", "toldHeld"] as const;
+export const WORKS_NUMBERS = ["on", "firstStageDay", "lastStageDay", "lowPhase", "lowYear", "lowWorst", "toldHands", "toldFields", "reservesOpen", "fieldsFirst", "toldHeld", "pairPhase", "pairYear", "pairWorst", "thinRun"] as const;
 export type WorksNumber = (typeof WORKS_NUMBERS)[number];
 
 /** Crews of a lodge, its own first and the seasonal ones behind them; the content allows no more. */
@@ -92,7 +94,7 @@ export interface SavedWorks {
 }
 
 export function noWorks(): WorksState {
-  return { on: 0, firstStageDay: 0, lastStageDay: 0, lowPhase: 0, lowYear: 0, lowWorst: 0, toldHands: 0, toldFields: 0, reservesOpen: 0, fieldsFirst: 0, toldHeld: 0, rows: createWide(Uint16Array, ROW_NUMBERS.length, 0) };
+  return { on: 0, firstStageDay: 0, lastStageDay: 0, lowPhase: 0, lowYear: 0, lowWorst: 0, toldHands: 0, toldFields: 0, reservesOpen: 0, fieldsFirst: 0, toldHeld: 0, pairPhase: 0, pairYear: 0, pairWorst: 0, thinRun: 0, rows: createWide(Uint16Array, ROW_NUMBERS.length, 0) };
 }
 
 /** A new town: it has these rules when its content does. */

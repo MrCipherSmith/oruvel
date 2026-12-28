@@ -34,6 +34,7 @@ function Goods({ side, goods }: { readonly side: "buys" | "sells"; readonly good
             <span class={own.price}>{t("council.trade.price", { rings: rings(row.price) })}</span>
             <span class={own.left}>{t(row.left === 0 ? "council.trade.left.none" : "council.trade.left", { left: row.left, quota: row.quota })}</span>
             {row.next === null ? null : <span class={own.next} data-value="next-price" data-up={row.next.price > row.price ? "yes" : "no"}>{t("council.trade.price.next", { month: { key: row.next.month }, rings: rings(row.next.price) })}</span>}
+            {row.nextQuota === undefined ? null : <span class={own.next} data-value="next-quota">{t("council.trade.quota.next", { quota: row.nextQuota })}</span>}
           </li>
         ))}
       </ul>

@@ -38,6 +38,7 @@ import type { SystemDef } from "../../kernel/scheduler";
 import type { SimContext, SimState } from "../../kernel/state";
 import { readingAccuracy } from "../keepers/boons";
 import { readLowYear, scripted } from "../works/low-year";
+import { hasThinPair, readThinPair } from "../works/thin-pair";
 import { forgetCrops, keepOfTile } from "../works/crops";
 import type { FloodCurvePoint, FloodRules, FloodStrengthDef } from "./params";
 
@@ -232,6 +233,12 @@ function leaveSilt(ctx: SimContext): void {
   }
 }
 
+/** A forecast made for one strength, said of another: as right or as wrong as it was, and a step inward at the two ends. */
+export function movedWord(said: number, of: number, truth: number, strengthCount: number): number {
+  if (said === of) return truth;
+  return truth === 0 ? 1 : truth === strengthCount - 1 ? strengthCount - 2 : truth + (said > of ? 1 : -1);
+}
+
 function readTheMarker(ctx: SimContext, _phase: number, period: number): void {
   const rules = ctx.derived.flood;
   if (rules === null) return;
@@ -240,8 +247,12 @@ function readTheMarker(ctx: SimContext, _phase: number, period: number): void {
   const day = (state.tick / period) | 0;
   const daysPerYear = calendar.daysPerMonth * calendar.months.length;
   if (day % daysPerYear !== rules.forecastDayOfYear) return;
-  const next = readLowYear(ctx, nextStrength(state));
-  const drawn = drawForecast(state.rng, next, rules.strengthCount, rules.params.forecastAccuracyPercent, readingAccuracy(ctx, rules.params.forecastAccuracyPercent));
+  const draw = nextStrength(state);
+  const next = readThinPair(ctx, readLowYear(ctx, draw));
+  // A wrong word about the weakest or the strongest flood takes one number less from the stream. Where a pair is scripted the word is drawn
+  // for the flood chance gave and moved to the one that comes, so that later years do not depend on the script.
+  const basis = hasThinPair(ctx) ? draw : next;
+  const drawn = movedWord(drawForecast(state.rng, basis, rules.strengthCount, rules.params.forecastAccuracyPercent, readingAccuracy(ctx, rules.params.forecastAccuracyPercent)), basis, next, rules.strengthCount);
   // The Reading of a scripted flood is true; the draw was made all the same.
   const forecast = scripted.now ? next : drawn;
   state.floodNextPlusOne = next + 1;

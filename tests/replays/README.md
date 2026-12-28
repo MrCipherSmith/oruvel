@@ -64,6 +64,8 @@ Every deliberate regeneration is noted here: old hash, new hash, reason.
 | 28 December 2026 | `m4-first-boat.replay.json` | `0xaf553d5e` to `0x4eff8f2f` | the first checkpoint | The same as the line above. |
 | 28 December 2026 | `m3-first-stage.replay.json` | `0xd3945d8a` to `0x004561d9` | the first checkpoint | One number more for a building in the section of the works (`D_dry_season`), 0 here. With that column taken out both replays ran to the hashes recorded before, and no command is refused. |
 | 28 December 2026 | `m4-first-boat.replay.json` | `0x4eff8f2f` to `0xa5e9d23a` | the first checkpoint | The same as the line above. |
+| 28 December 2026 | `m3-first-stage.replay.json` | `0x004561d9` to `0x663f7f19` | the first checkpoint | Four numbers more in the section of the works (`D_thin_pair`), all 0 here. With them taken out both replays ran to the hashes recorded before, and no command is refused. |
+| 28 December 2026 | `m4-first-boat.replay.json` | `0xa5e9d23a` to `0xb3e1b4ba` | the first checkpoint | The same as the line above. |
 
 In the same change the header field `contentVersion` went from `88674138` (`ContentDb.version`,
 the hash of the kernel tables only) to `6fb67d5f` (`ContentDb.dataVersion`, the hash of every

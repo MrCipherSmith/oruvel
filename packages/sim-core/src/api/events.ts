@@ -862,6 +862,13 @@ export interface LowYearEvent {
   readonly strength: number;
 }
 
+/** The moments of two thin years on end (systems/works/thin-pair.ts). */
+export interface ThinPairEvent {
+  readonly kind: "thinPair";
+  /** first: the first low water was seen; told: the Reading names the second; council: days after it; season: the second year begins; second: its water was seen; met, missed: how the town came through; after: the water is better again. */
+  readonly moment: "first" | "told" | "council" | "season" | "second" | "met" | "missed" | "after";
+}
+
 /** Many field hands stand idle while a site could use them. Once a year at the most. */
 export interface HandsFreeEvent {
   readonly kind: "handsFree";
@@ -963,7 +970,7 @@ export type SimEvent =
   | VisitorsTradedEvent
   | VisitorsLeftEvent
   | MonumentStageDoneEvent
-  | LowYearEvent
+  | LowYearEvent | ThinPairEvent
   | HandsFreeEvent
   | FieldsWaitEvent
   | DevCommandUsedEvent

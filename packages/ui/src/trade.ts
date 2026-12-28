@@ -22,6 +22,8 @@ export interface PartnerGoodSample {
   /** Units they still trade this year, of `quota`. */
   readonly left: number;
   readonly quota: number;
+  /** Units of the next year, once it is known that they will be others. */
+  readonly nextQuota?: number;
 }
 
 export interface PartnerSample {

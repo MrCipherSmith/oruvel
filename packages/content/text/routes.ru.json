@@ -42,6 +42,7 @@
   "council.trade.sells": "Продают вам",
   "council.trade.price": "по {rings}",
   "council.trade.price.next": "С месяца {month}: по {rings}",
+  "council.trade.quota.next": "В будущем году: {quota}",
   "council.trade.left": "В этом году ещё {left} из {quota}",
   "council.trade.left.none": "На этот год всё",
   "council.trade.open": "Открыть путь: {rings}",

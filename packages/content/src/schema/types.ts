@@ -10,7 +10,7 @@ import type {
 } from "./town";
 import type { FamiliesDef, MissionFamiliesDef } from "./families";
 import type { ComingKeeperDef, KeepersDef } from "./keepers";
-import type { LowYearDef, MonumentDef, WorksDef } from "./works";
+import type { LowYearDef, MonumentDef, ThinPairDef, WorksDef } from "./works";
 
 /** A message-catalogue key, for example "calendar.month.sprout". Never display text. */
 export type TextKey = string;
@@ -773,6 +773,8 @@ export interface MissionSpec extends MissionDef {
   readonly keepersComing: readonly ComingKeeperDef[];
   /** The scripted low flood, or null. */
   readonly lowYear: LowYearDef | null;
+  /** Two thin years on end (D_thin_pair); absent in a mission that leaves them to chance. */
+  readonly thinPair?: ThinPairDef;
   /** Families and ages: from the founding, offered, or null for a town that never has them. */
   readonly families: MissionFamiliesDef | null;
   /**

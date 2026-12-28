@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { compileContent, type ContentDb } from "@rc/content";
+import { compileContent, compileVoice, type ContentDb } from "@rc/content";
 import { rawMission2Content } from "@rc/content/mission-2";
 import { joinKinds, missionSet } from "@rc/content/mission-set";
 import { createSim } from "@rc/sim-core";
@@ -84,6 +84,16 @@ describe("a draft with trade routes (D_trade_routes)", () => {
     expect(content.walkers.kinds.map(({ id }) => id)).toEqual(expect.arrayContaining(["route_leader", "river_boat"]));
     expect(missingTexts(trading, content).filter((key) => /caravan_rest|river_dock|route_leader|river_boat/.test(key))).toEqual([]);
     expect(contentOf(itself).buildings.some(({ id }) => id === "caravan_rest")).toBe(false);
+  });
+});
+
+describe("a draft with words of its own for the herald and the Council", () => {
+  it("adds its moments and lines to the game's voice, under the prefix of the mission whose place it takes", () => {
+    const voice = compileVoice(overlayOf(readDraft("m05_thin_water"))["data/voice.json"]);
+    const own = voice.moments.filter(({ id }) => /^(letter\.)?pair\./.test(id)).map(({ id }) => id);
+    expect(own).toHaveLength(11);
+    for (const id of own) expect(voice.lines.filter(({ moment }) => moment === id).map((line) => line.id)).toEqual([`m02.${id}`]);
+    expect(overlayOf(itself)["data/voice.json"]).toBeUndefined();
   });
 });
 

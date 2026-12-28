@@ -248,6 +248,34 @@
       }
     }
   },
+  "voice": {
+    "moments": [
+      { "id": "pair.first", "per": "mission", "rank": "news", "place": "strip" },
+      { "id": "pair.told", "per": "mission", "rank": "news", "place": "strip" },
+      { "id": "pair.season", "per": "mission", "rank": "news", "place": "strip" },
+      { "id": "pair.second", "per": "mission", "rank": "news", "place": "strip" },
+      { "id": "pair.met", "per": "mission", "rank": "news", "place": "strip" },
+      { "id": "pair.missed", "per": "mission", "rank": "news", "place": "strip" },
+      { "id": "pair.after", "per": "mission", "rank": "news", "place": "strip" },
+      { "id": "letter.pair.told", "per": "mission", "rank": "letter", "place": "letter" },
+      { "id": "letter.pair.council", "per": "mission", "rank": "letter", "place": "letter" },
+      { "id": "letter.pair.met", "per": "mission", "rank": "letter", "place": "letter" },
+      { "id": "letter.pair.missed", "per": "mission", "rank": "letter", "place": "letter" }
+    ],
+    "lines": [
+      { "id": "pair.first", "moment": "pair.first", "text": "herald.orrin.firstThin" },
+      { "id": "pair.told", "moment": "pair.told", "text": "herald.orrin.told" },
+      { "id": "pair.season", "moment": "pair.season", "text": "herald.orrin.season" },
+      { "id": "pair.second", "moment": "pair.second", "text": "herald.orrin.day" },
+      { "id": "pair.met", "moment": "pair.met", "text": "herald.orrin.met" },
+      { "id": "pair.missed", "moment": "pair.missed", "text": "herald.orrin.notMet" },
+      { "id": "pair.after", "moment": "pair.after", "text": "herald.orrin.after" },
+      { "id": "letter.pair.told", "moment": "letter.pair.told", "text": "letter.orrin.half" },
+      { "id": "letter.pair.council", "moment": "letter.pair.council", "text": "letter.orrin.council" },
+      { "id": "letter.pair.met", "moment": "letter.pair.met", "text": "letter.orrin.met" },
+      { "id": "letter.pair.missed", "moment": "letter.pair.missed", "text": "letter.orrin.notMet" }
+    ]
+  },
   "models": {
     "date_grove": {
       "stages": [

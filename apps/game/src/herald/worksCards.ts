@@ -46,6 +46,8 @@ export function createWorksCards(view: SimView, content: ContentDb, placeOf: (sl
         }
         case "lowYear":
           return event.moment === "reading" ? [{ topic: "works.low", severity: "notice", textKey: "herald.works.low", adviceKey: "guide.works.lowYear" }] : [];
+        case "thinPair":
+          return event.moment === "told" ? [{ topic: "works.low", severity: "warning", textKey: "herald.works.pair", adviceKey: "herald.works.pair.advice" }] : [];
         case "handsFree":
           return [{ topic: "works.hands", severity: "info", textKey: "herald.works.hands", textParams: { hands: event.hands }, adviceKey: "guide.works.hands", ...lodge() }];
         case "fieldsWait":

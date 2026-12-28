@@ -400,3 +400,25 @@ The plan and the goals of section 16, "before" being its column "with". Now the 
 - **1,200 people** with all goals: eight of ten against nine.
 - The harvest of the fields is the same, as it should be.
 - The settler builds its floors from 800 people on, so the thin early years do not test them. Tried and dropped: 8 days a cycle, which halves the dried fish of a floor; that run was stopped before it was read.
+
+## 18. The pair of thin years (2026-12-28)
+
+The plan and the goals of section 17, "before" being its towns. Now the pair comes as `core-needs.md` 5 says, with Upper Nabet selling half in the second year.
+
+| seed | won, before | won, with the pair | thin years | the second one | all goals at once with 1,200 people, before | after |
+|---|---|---|---|---|---|---|
+| 1 | 12.4 | 13.7 | 6 and 7 | met | 12.7 | 13.8 |
+| 2 | 10.6 | 10.6 | 6 and 7 | met | 11.6 | 11.6 |
+| 3 | 10.6 | 11.6 | 7 and 8 | missed | 10.6 | 13.5 |
+| 4 | 13.0 | 11.5 | 6 and 7 | missed | never | never |
+| 5 | 11.6 | 11.6 | 7 and 8 | missed | 14.0 | 11.6 |
+| 6 | 14.0 | 12.5 | 6 and 7 | met | 14.1 | 12.5 |
+| 7 | 11.7 | 11.6 | 5 and 6 | met | never | 11.6 |
+| 8 | 12.6 | 13.5 | 7 and 8 | missed | 14.6 | 14.8 |
+| 9 | 12.5 | 11.4 | 7 and 8 | missed | 15.2 | 11.5 |
+| 10 | 10.5 | 10.9 | 5 and 6 | met | 15.9 | 11.8 |
+
+- **Ten of ten are won**, median year 11.6 against 12.05. Four towns are later by up to 1.3 years, four earlier by up to 1.5, two the same. The pair itself does not speed anybody up: the script also changes other floods, since two Meagre years in a row outside the pair are no longer possible.
+- **Half of the towns come through the second year** with nine tenths of the people fed, half do not. All four towns whose pair ends in year 8, when they have 800 to 1,000 people, miss it, and one of the six earlier ones. Nobody loses the town by it.
+- **The settler does nothing about the news.** It keeps its 200 units in a granary and puts silt on the fields as in any year; it neither stores more nor stops inviting neighbours. A person who listens should do better. This is a guess: nobody has played it.
+- 1,200 people with all goals: nine of ten against eight.

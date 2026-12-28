@@ -64,3 +64,25 @@ export interface LowYearDef {
   readonly hungryPercent: number;
   readonly untilMonth: number;
 }
+
+/** Two thin years on end that a mission brings by itself, the second told a season before (D_thin_pair). All strengths are indices into `FloodDef.strengths`. */
+export interface ThinPairDef {
+  /** What counts as thin: this flood and every weaker one. */
+  readonly strength: number;
+  /** The first flood of the pair is the first thin one in or after this year (from 1) that finds so many residents ... */
+  readonly notBeforeYear: number;
+  readonly residentsAtLeast: number;
+  /** ... and the flood of this year at the latest, however many live there. */
+  readonly latestYear: number;
+  /** The flood after the pair is at least this one. */
+  readonly afterAtLeast: number;
+  /** The first day of this month shows how far the water came. */
+  readonly seenInMonth: number;
+  /** The pair was met when in its second year no month ended with more homes without food than this, in percent, until the end of `untilMonth`. */
+  readonly hungryPercent: number;
+  readonly untilMonth: number;
+  /** Days from the Reading that tells of the second flood to the Council's letter. */
+  readonly councilAfterDays: number;
+  /** A partner who sells only this share of every quota in the second year; null when nobody does. */
+  readonly partner: { readonly id: string; readonly quotaPercent: number } | null;
+}

@@ -1591,3 +1591,10 @@
   - **A gate and no share.** A load that was asked for in time comes, even if the stalls have since emptied the store.
   - **No save version**, as for `D_granary_reserve`: the number stands in the section of the works. The hashes of missions 3 and 4 change by its width alone; with the column taken out both replays ran to the hashes recorded before.
   - **Not built:** the month beside the price in the list of buildings.
+- **D_thin_pair** (2026-12-28), the turn of mission 5: two Meagre floods on end, scripted in the mission's file (`thinPair`), a town cannot have it together with mission 3's `lowYear`.
+  - **When.** The first Meagre flood from year 4 on in a town of 400 people begins the pair; without one, year 7 does. If the year before the latest one was Meagre, the pair waits one year more, because two thin years before it would already be a pair. Before the pair two Meagre floods never follow each other, and never three at any time: the second or third becomes Low.
+  - **Told in time.** In Dust of the first year the Reading names the second and is certain. On the same day Upper Nabet writes that it will sell half of everything next year (barley 450 instead of 900, lentils 100 instead of 200), and the page of trade shows next year's number beside this year's. The Council writes a week later.
+  - **Met or not.** Met if at no end of a month in the second year, up to Sickle, more than a tenth of the people lack food. Either way the neighbour sells the full measure again from the next year on; only the words differ.
+  - **The draws of other years do not depend on the script.** A wrong word of the Reading takes one number less from the stream for the weakest and the strongest flood; the word is therefore drawn for the flood chance gave and moved to the one that comes.
+  - **No save version:** four numbers in the section of the works. The hashes of missions 3 and 4 change by its width alone; without the four numbers both replays ran to the hashes recorded before.
+  - **Its words** are moments of the voice (`pair.*`, `letter.pair.*`). They stand in the draft (`own.json`, `voice`) until the mission joins the game.

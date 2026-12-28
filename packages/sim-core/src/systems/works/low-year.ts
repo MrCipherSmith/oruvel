@@ -54,7 +54,7 @@ export function readLowYear(ctx: SimContext, drawn: number): number {
 }
 
 /** Homes without food in a thousand, rounded up. */
-function hungryHomes(ctx: SimContext): number {
+export function hungryHomes(ctx: SimContext): number {
   const b = ctx.state.buildings;
   let homes = 0;
   let hungry = 0;

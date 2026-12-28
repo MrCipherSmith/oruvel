@@ -60,8 +60,11 @@ for (const seed of values.seeds.split(",").map(Number)) {
   const counts: string[] = [];
   /** The first day on which all goals hold at once, with other numbers of residents in place of the mission's. */
   const together = new Map<number, number>();
+  /** The pair of thin years: each of its moments with the year it came in. */
+  const pair: string[] = [];
   const { report, log } = runSettler(world, seed, {
     years: Number(values.years), ...(values.quick ? { by: restful(world.start, plan, seed) } : {}), ...(floods.length === 0 ? {} : { floods }),
+    onEvent: (event, tick) => { if (event.kind === "thinPair") pair.push(`${event.moment}@${(tick / content.calendar.ticksPerDay / perYear + 1).toFixed(1)}`); },
     onDay: (view) => {
       const goals = view.goals();
       const others = goals.length > 0 && goals.every((goal) => goal.kind === "population" || goal.met);
@@ -84,5 +87,6 @@ for (const seed of values.seeds.split(",").map(Number)) {
   // The mission's own victory: every goal met at the same time, not each of them once.
   const won = report.wonDay === null ? "-" : (report.wonDay / perYear + 1).toFixed(1);
   console.log(`s${String(seed)} WON ${won}  goals ${report.goals.map((goal) => `${goal.kind} ${String(goal.best)}/${String(goal.atLeast)}@${goal.day === null ? "-" : (goal.day / perYear + 1).toFixed(1)}`).join("  ")}  debt ${String(report.yearly.filter((y) => y.funds < 0).length)}  empty ${String(report.yearly.filter((y) => y.year > 1 && y.stored === 0).length)}`);
+  console.log(`s${String(seed)} PAIR ${pair.join(" ") || "-"}`);
   console.log(`s${String(seed)} TOGETHER ${RESIDENTS.map((people) => `${String(people)}@${together.get(people)?.toFixed(1) ?? "-"}`).join(" ")}`);
 }

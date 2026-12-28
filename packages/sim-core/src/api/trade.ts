@@ -1,7 +1,7 @@
 // What the view says of the trade routes (systems/trade/routes.ts). Nothing here is a rule.
 import type { RouteKind } from "@rc/content";
 import { dateAtTick } from "../kernel/calendar";
-import type { SimContext, SimState } from "../kernel/state";
+import type { SimContext } from "../kernel/state";
 import { emptyCensus, takeCensus } from "../systems/city/census";
 import { dayOfTick } from "../systems/city/rules";
 import { boonNow } from "../systems/keepers/boons";
@@ -12,6 +12,7 @@ import { foodLacked } from "../systems/mission/visitors";
 import { checkOpenRoute, isClosed, isTraded, nextPrice, postOf, unitsToBuy, unitsToSell } from "../systems/trade/routes";
 import { TRADE_EXPORT, TRADE_IMPORT, TRADE_POLICIES } from "../systems/trade/trade-state";
 import type { RouteState, TradePolicy } from "../systems/trade/trade-state";
+import { sellsOf } from "../systems/works/thin-pair";
 import type { RejectReason } from "./commands";
 
 export interface TradeGoodAnswer {
@@ -20,6 +21,8 @@ export interface TradeGoodAnswer {
   readonly price: number;
   /** The next change of it that has been foretold, with the calendar year (from 1) and the month (index) it begins with. */
   readonly next: { readonly price: number; readonly year: number; readonly month: number } | null;
+  /** Units of the next calendar year, when it is known that they will be others; null otherwise. */
+  readonly nextQuota: number | null;
   /** Units a year, and units and rings of this calendar year and the last. */
   readonly quota: number;
   readonly used: number;
@@ -87,10 +90,12 @@ export interface TradeAnswer {
 /** Scratch, filled before every use. */
 const census = emptyCensus();
 
-function goodsAnswer(state: SimState, { partner, ...route }: RouteState, side: "sells" | "buys"): TradeGoodAnswer[] {
-  return route[side].map(({ good, price, quota, used, usedLast, rings, ringsLast }) => {
+function goodsAnswer(ctx: SimContext, { partner, ...route }: RouteState, side: "sells" | "buys"): TradeGoodAnswer[] {
+  const { state } = ctx;
+  return route[side].map(({ good, price, quota: agreed, used, usedLast, rings, ringsLast }) => {
     const next = nextPrice(state, partner, side, good);
-    return { good, price, next: next === null ? null : { price: next.price, year: next.year, month: next.month }, quota, used, rings, usedLast, ringsLast };
+    const [quota, later] = side === "buys" ? [agreed, agreed] : [sellsOf(ctx, partner, agreed, 0), sellsOf(ctx, partner, agreed, 1)];
+    return { good, price, next: next === null ? null : { price: next.price, year: next.year, month: next.month }, quota, nextQuota: later === quota ? null : later, used, rings, usedLast, ringsLast };
   });
 }
 
@@ -139,7 +144,7 @@ export function tradeAnswer(ctx: SimContext): TradeAnswer | null {
       post: postOf(ctx, route.kind, true) >= 0 ? "works" : postOf(ctx, route.kind, false) >= 0 ? "idle" : "none",
       months: route.months.slice(), load: route.load, coming: route.here === 1 && route.arrived === 0, caller: route.callerPlusOne - 1,
       here: route.arrived === 1, daysLeft: route.arrived === 1 ? route.lastDay - today + 1 : 0,
-      nextInDays: nextInDays(ctx, route), visits: route.visits, sells: goodsAnswer(state, route, "sells"), buys: goodsAnswer(state, route, "buys"),
+      nextInDays: nextInDays(ctx, route), visits: route.visits, sells: goodsAnswer(ctx, route, "sells"), buys: goodsAnswer(ctx, route, "buys"),
     })),
     policies: content.goods.flatMap((_, good) => {
       const [canImport, canExport] = [isTraded(state, good, TRADE_IMPORT), isTraded(state, good, TRADE_EXPORT)];

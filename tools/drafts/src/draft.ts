@@ -26,11 +26,17 @@ const DATA = resolve(REPO_ROOT, "packages/content/data");
 /** The mission of the game whose place a draft takes. */
 export const STAND_IN = "m02_clay_and_reed";
 
+/** What a draft's `own.json` holds: a mission's own kinds, and its moments of the voice, which join `data/voice.json` when the mission does. */
+export type DraftOwn = OwnKinds & {
+  /** `moments` as voice.json writes them; `lines` too, their ids without the mission's prefix. They are words on the strip and in letters: a draft has no recordings. */
+  readonly voice?: { readonly moments: readonly Json[]; readonly lines: readonly Json[] };
+};
+
 export interface Draft {
   readonly id: string;
   readonly folder: string;
   readonly mission: Json;
-  readonly own: OwnKinds;
+  readonly own: DraftOwn;
   readonly text: Readonly<Record<Language, TextCatalogue>>;
 }
 
@@ -112,7 +118,7 @@ export function readDraft(id: string): Draft {
   });
   const mission = readJson(resolve(folder, "mission.json"));
   if (mission["id"] !== id) throw new Error(`${id}/mission.json names itself "${String(mission["id"])}"`);
-  return { id, folder, mission, own: readIfThere(resolve(folder, "own.json")) as OwnKinds, text: { ru: text("ru"), en: text("en") } };
+  return { id, folder, mission, own: readIfThere(resolve(folder, "own.json")) as DraftOwn, text: { ru: text("ru"), en: text("en") } };
 }
 
 /** The stand-ins of the later buildings, walkers and crops that every draft has. */
@@ -145,6 +151,16 @@ function standInText(draft: Draft, language: Language): TextCatalogue {
   return { ...draft.text[language], ...Object.fromEntries(renamed) };
 }
 
+/** The game's voice with the draft's own moments behind it; the lines take the prefix of the mission whose place the draft has. */
+function voiceOf(more: NonNullable<DraftOwn["voice"]>): Json {
+  const voice = readJson(resolve(DATA, "voice.json"));
+  const prefix = STAND_IN.slice(0, STAND_IN.indexOf("_"));
+  return {
+    ...voice, moments: [...(voice["moments"] as Json[]), ...more.moments],
+    lines: [...(voice["lines"] as Json[]), ...more.lines.map((line) => ({ ...line, id: `${prefix}.${String(line["id"])}` }))],
+  };
+}
+
 /** Mission 2's documents with the draft laid over them. */
 export function overlayOf(draft: Draft): Overlay {
   const set1 = readJson(resolve(DATA, "buildings/set-1.json"));
@@ -162,6 +178,7 @@ export function overlayOf(draft: Draft): Overlay {
     // Without a Keeper in the town no house would pass tier 4: a draft that names none leaves the need out.
     "data/housing-tiers.json": hasKeepers(draft) ? housing : { ...housing, tiers: (housing["tiers"] as Json[]).map((tier) => ({ ...tier, worship: 0 })) },
     [`data/missions/${STAND_IN}/mission.json`]: { ...draft.mission, id: STAND_IN, order: 2 },
+    ...(own.voice === undefined ? {} : { "data/voice.json": voiceOf(own.voice) }),
     "data/building-models.json": { ...models, models: { ...(models["models"] as Json), ...own.models } },
     "text/ru.json": { ...textCatalogues.ru, ...kept("ru"), ...standInText(draft, "ru") },
     "text/en.json": { ...textCatalogues.en, ...kept("en"), ...standInText(draft, "en") },

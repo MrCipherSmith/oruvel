@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { createTownWatch } from "../herald/watch";
 import { content, mapFromRows } from "../loop/testSupport";
 import { createVoiceCues, type VoiceCues } from "./cues";
-import { TRADE_MOMENTS, WORKS_MOMENTS } from "./moments";
+import { PAIR_MOMENTS, TRADE_MOMENTS, WORKS_MOMENTS } from "./moments";
 import { BARLEY, DAYS_PER_MONTH, MONTHS, TICKS_PER_DAY, fakeTown, kindOf, type FakeTown } from "./testSupport";
 
 const VOICE = loadVoice();
@@ -16,13 +16,13 @@ const LINES = VOICE.lines;
 const NUMBERS = VOICE.cues;
 const YEAR_DAYS = DAYS_PER_MONTH * MONTHS;
 
-interface SetUp { continued?: boolean; saved?: unknown; prefix?: string; town?: FakeTown; random?: () => number; hasFile?: (id: string) => boolean; calm?: () => boolean; openCouncilDeeds?: () => number | null }
+interface SetUp { voice?: typeof VOICE; continued?: boolean; saved?: unknown; prefix?: string; town?: FakeTown; random?: () => number; hasFile?: (id: string) => boolean; calm?: () => boolean; openCouncilDeeds?: () => number | null }
 
 /** With the default draw (always 0) the first line of a pool that was not said last is taken: the mission's recorded one the first time. */
 function setUp(options: SetUp = {}): { town: FakeTown; cues: VoiceCues } {
   const town = options.town ?? fakeTown();
   const cues = createVoiceCues({
-    view: town.view, content, voice: VOICE, prefix: options.prefix ?? "m01", continued: options.continued ?? false, saved: options.saved,
+    view: town.view, content, voice: options.voice ?? VOICE, prefix: options.prefix ?? "m01", continued: options.continued ?? false, saved: options.saved,
     hasFile: options.hasFile ?? (() => true), random: options.random ?? (() => 0), ...(options.calm === undefined ? {} : { calm: options.calm }),
     ...(options.openCouncilDeeds === undefined ? {} : { openCouncilDeeds: options.openCouncilDeeds }),
   });
@@ -752,6 +752,34 @@ describe("voice cues: the words of the third mission (D_works)", () => {
     const news: SimEvent[] = [{ kind: "handsFree", hands: 24 }, { kind: "fieldsWait", fields: 3 }];
     expect(moments(setUp({ prefix: "m03" }).cues.events(news, []))).toEqual(["hands.free", "fields.wait"]);
     expect(setUp({ prefix: "m02" }).cues.events([...news, stage(true), low("peak")], [])).toEqual([]);
+  });
+});
+
+describe("voice cues: two thin years on end (D_thin_pair)", () => {
+  const pair = (moment: Extract<SimEvent, { kind: "thinPair" }>["moment"]): SimEvent => ({ kind: "thinPair", moment });
+  const forecast: SimEvent = { kind: "floodForecast", strength: 0, year: 6 };
+  // No shipped mission has these moments yet: they are laid behind the game's own, one line each, as a draft lays them.
+  const more = Object.values(PAIR_MOMENTS).flat();
+  const voice = {
+    ...VOICE,
+    moments: [...VOICE.moments, ...more.map((id) => ({ id, per: "mission" as const, rank: id.startsWith("letter.") ? "letter" as const : "news" as const, place: id.startsWith("letter.") ? "letter" as const : "strip" as const }))],
+    lines: [...VOICE.lines, ...more.map((id) => ({ id: `m02.${id}`, moment: id, textKey: `test.${id}`, when: null }))],
+  };
+
+  it("goes through both years in their order, with a letter beside the words of the Reading, of the Council and of the end", () => {
+    const { cues } = setUp({ prefix: "m02", voice });
+    const said = (...events: SimEvent[]): readonly string[] => cues.events(events, []);
+    expect(said(pair("first"))).toEqual(["m02.pair.first"]);
+    // The certain Reading is told in its own words, not in those of any forecast.
+    expect(said(forecast, pair("told"))).toEqual(["m02.pair.told"]);
+    expect(said(pair("council"))).toEqual([]);
+    expect(["season", "second", "met", "after"].flatMap((moment) => said(pair(moment as "season")))).toEqual(["season", "second", "met", "after"].map((moment) => `m02.pair.${moment}`));
+    expect(cues.letters()).toEqual(expect.arrayContaining(["m02.letter.pair.told", "m02.letter.pair.council", "m02.letter.pair.met"]));
+    expect(cues.letters()).not.toContain("m02.letter.pair.missed");
+  });
+
+  it("a mission without such words tells the forecast as ever", () => {
+    expect(moments(setUp({ prefix: "m02" }).cues.events([forecast, pair("told")], []))).toHaveLength(1);
   });
 });
 

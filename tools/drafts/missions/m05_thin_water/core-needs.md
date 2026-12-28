@@ -14,7 +14,7 @@ All numbers are tunables. "Must" = without it the mission is not the mission of 
 | 2 | The dry season of the drying floor | known (FR-FARM-10, FR-PROD-06) | **built** |
 | 3 | Gathering and spreading silt | FR-FLOD-09, FR-FARM-08, FR-FARM-09 | **built** |
 | 4 | Store policies | FR-STOR-02, -03; the reserve new | **built**, but for one good a granary |
-| 5 | The pair of thin years and the halved quota | the turn known (PRD 8.7), its schedule and guards new | must |
+| 5 | The pair of thin years and the halved quota (**built**, `D_thin_pair`) | the turn known (PRD 8.7), its schedule and guards new | must |
 | 6 | The neighbour who sells grain | known (FR-TRAD-01 to -08); two fixed months new | must |
 | 7 | Months of food, and early signs | page **built** (FR-STOR-05); signs new | must |
 | 8 | Nehiru | known (FR-RELG-01 to -09, -12); emblem new | must for the real goals |
@@ -111,7 +111,9 @@ Refused: `n` above the building's room (`reject.store.overRoom`).
 - Given reserves opened, then the next buyer may take from held stock the same day; given a harvest since then that fills the store above n, then the flag closes by itself and the Herald says so.
 - Given a store that burns, then policies are kept for the rebuilt one.
 
-## 5. The pair of thin years (must)
+## 5. The pair of thin years (**built**)
+
+> Built 2026-12-28 as `D_thin_pair`. The names of the numbers in `mission.json` are others than below, and the day is set by them. Everything the partner sells is halved, not the grain alone. The state stands in the section of the works, not in a block of the mission. `herald.orrin.after` comes in Ebb of the first better flood, not with its first covered tile.
 
 **Rule.** The mission file holds one scripted pair:
 
@@ -151,7 +153,7 @@ The draw itself stays on its own random stream: one number a year is always cons
 
 *Without it:* the ordinary draw at 35 % Meagre brings such a pair by itself within ten years in 57 towns of 100 (from the odds; the reading then says so only seven times in ten). The settler's seeds show how that plays.
 
-## 6. The neighbour who sells grain (**built** with mission 4, in the draft since 2026-12-28; the quota that differs from year to year is not)
+## 6. The neighbour who sells grain (**built** with mission 4, in the draft since 2026-12-28; the halved quota with section 5)
 
 FR-TRAD-01 to -08 with one river partner, **Upper Nabet**: sells barley 900 a year at 5 rings (the PRD's import price with the river route), lentils 200 at 6; buys pottery 120 at 7 (partners and goods from the PRD's table; quotas and prices are proposals). Route: river dock, opening 200.
 

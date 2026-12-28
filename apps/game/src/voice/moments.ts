@@ -66,6 +66,18 @@ export const WORKS_MOMENTS: Readonly<Record<Extract<SimEvent, { readonly kind: "
   fieldsWait: ["fields.wait"],
 };
 
+/** The moments of two thin years on end (D_thin_pair), as `WORKS_MOMENTS`. A mission without lines for them is silent. */
+export const PAIR_MOMENTS: Readonly<Record<Extract<SimEvent, { readonly kind: "thinPair" }>["moment"], readonly string[]>> = {
+  first: ["pair.first"],
+  told: ["pair.told", "letter.pair.told"],
+  council: ["letter.pair.council"],
+  season: ["pair.season"],
+  second: ["pair.second"],
+  met: ["pair.met", "letter.pair.met"],
+  missed: ["pair.missed", "letter.pair.missed"],
+  after: ["pair.after"],
+};
+
 /**
  * The turn of a mission in which a neighbour asks for help, and the first time its routes bring anything (D_mission_4). The letter
  * stands beside the herald's own words. Other requests have their cards and no words of their own.

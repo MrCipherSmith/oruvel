@@ -76,6 +76,14 @@ describe("the page of trade", () => {
     expect(open()).toEqual([false, false]);
   });
 
+  it("says how much a partner will trade next year only where that is known to change", () => {
+    const words = (): string => root.querySelector('[data-value="next-quota"]')?.textContent ?? "";
+    show({ trade: trade() }, "trade");
+    expect(words()).toBe("");
+    show({ trade: trade({ partners: [partner("upper_nabet", { sells: [{ ...ware("barley", 450), nextQuota: 60 }] })] }) });
+    expect(words()).toContain("60");
+  });
+
   it("offers the route only while nothing stands in its way", () => {
     show({ trade: trade() }, "trade");
     click("partner-open-karsh_heights");

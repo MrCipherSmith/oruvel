@@ -15,7 +15,7 @@ tools/drafts/
   missions/<id>/
     BRIEF.md           the task of this mission. Start here.
     mission.json       the mission as the core can play it today
-    own.json           further kinds, changes to kinds, models, accepted misses of the closure table
+    own.json           further kinds, changes to kinds, models, moments of the voice (`voice`, a draft alone), accepted misses of the closure table
     settler-plan.json  the build plan of the scripted settler
     map.json, layers.bin   the frozen map
     text.ru.json, text.en.json

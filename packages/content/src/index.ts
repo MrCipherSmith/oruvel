@@ -12,7 +12,7 @@ export type {
 } from "./schema/town";
 export type { FamiliesDef, MissionFamiliesDef } from "./schema/families";
 export { LIFE_YEARS } from "./schema/families";
-export type { GathersDef, LowYearDef, MonumentDef, StageDef, Trade, WorksDef } from "./schema/works";
+export type { GathersDef, LowYearDef, MonumentDef, StageDef, ThinPairDef, Trade, WorksDef } from "./schema/works";
 export { TRADES } from "./schema/works";
 export type { BoonDef, ComingKeeperDef, GreatFeastDef, BoonKind, FeastDef, FeastPlaceDef, KeeperDef, KeepersDef, OfferingDef } from "./schema/keepers";
 export { BOON_KINDS, MOST_CORDS } from "./schema/keepers";

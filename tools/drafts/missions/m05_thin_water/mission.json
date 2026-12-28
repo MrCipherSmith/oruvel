@@ -1,5 +1,5 @@
 {
-  "_note": "DRAFT of mission 5 (tools/drafts). The reason of every number stands in reasons.md beside this file. The goals are trial goals that today's core can check and the scripted settler can reach; the real ones (1,500 residents, 200 in garden residences or better, the knot Year in Store, three knots of Memory) stand in design.md and core-needs.md.",
+  "_note": "DRAFT of mission 5 (tools/drafts). The reason of every number stands in reasons.md beside this file. The goals are trial goals that today's core can check and the scripted settler can reach; the real ones (1,500 residents, 200 in garden residences or better, the knot Year in Store, three knots of Memory) stand in design.md and core-needs.md. thinPair (D_thin_pair): the rule and its numbers stand in core-needs.md, 5; what the settler makes of it in reasons.md, 18.",
   "id": "m05_thin_water",
   "order": 5,
   "townKey": "mission.m05_thin_water.town",
@@ -20,6 +20,21 @@
     "look": {
       "x": 36,
       "y": 72
+    }
+  },
+  "thinPair": {
+    "strength": "meagre",
+    "notBeforeYear": 4,
+    "residentsAtLeast": 400,
+    "latestYear": 7,
+    "afterAtLeast": "low",
+    "seenInMonth": "ebb",
+    "hungryPercent": 10,
+    "untilMonth": "sickle",
+    "councilAfterDays": 7,
+    "partner": {
+      "id": "upper_nabet",
+      "quotaPercent": 50
     }
   },
   "questions": null,
