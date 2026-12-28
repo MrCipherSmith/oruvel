@@ -332,6 +332,17 @@ describe("a copy in a file", () => {
     await f.bridge.idle();
     expect(f.lastNotice()).toEqual({ tone: "failed", textKey: "ui.saves.exportFailed", nextKey: "save.next.tryAgain" });
   });
+
+  it("says nothing when the player closed the sheet instead of choosing a place for the copy", async () => {
+    const store = testStore();
+    await played(store);
+    const f = setup(store);
+    await f.bridge.idle();
+    f.files.accepts = null;
+    f.bridge.exportSave("city-1/manual/5");
+    await f.bridge.idle();
+    expect(f.notices).toEqual([]);
+  });
 });
 
 describe("a file chooser that never answers", () => {

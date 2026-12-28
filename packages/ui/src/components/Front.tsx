@@ -6,7 +6,7 @@ import type { Signal } from "@preact/signals";
 import { useEffect } from "preact/hooks";
 
 import type { FrontBridge, FrontScreenName, FrontState } from "../front";
-import { closeSettingsLayer, settings, settingsPage } from "../settings";
+import { closeSettingsLayer, settings, settingsPage, showSettingsPage } from "../settings";
 import { PanelBoundary } from "./PanelBoundary";
 import { SavesScreen } from "./SavesScreen";
 import styles from "./Settings.module.css";
@@ -40,6 +40,7 @@ function FrontSettings({ onClose }: { readonly onClose: () => void }) {
 
 export function Front({ bridge, state, screen, timeZone }: Props) {
   const current = state.value;
+  const homeScreen = settings.value?.homeScreen ?? null;
   if (screen.value === "saves") {
     return (
       <PanelBoundary panel="saves">
@@ -90,6 +91,13 @@ export function Front({ bridge, state, screen, timeZone }: Props) {
         {...(settings.value === null ? {} : {
           onSettings: () => {
             settingsPage.value = "list";
+            screen.value = "settings";
+          },
+        })}
+        {...(homeScreen === null ? {} : {
+          homeScreen,
+          onHomeScreen: () => {
+            showSettingsPage("home");
             screen.value = "settings";
           },
         })}

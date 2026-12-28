@@ -82,8 +82,8 @@ export interface MemoryFiles extends FilePort {
   readonly kept: { readonly fileName: string; readonly bytes: Uint8Array }[];
   /** The file the player will choose next, or null for a closed chooser. */
   offered: Uint8Array | null;
-  /** False: the browser refuses to hand a file over. */
-  accepts: boolean;
+  /** False: the browser refuses to hand a file over. Null: the player closed the sheet. */
+  accepts: boolean | null;
 }
 
 export function memoryFiles(): MemoryFiles {

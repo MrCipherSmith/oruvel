@@ -6,6 +6,7 @@ import type { CalendarDef } from "@rc/content";
 import { useEffect, useRef } from "preact/hooks";
 
 import type { ContinueSave, OfferedMission } from "../front";
+import type { HomeScreenWay } from "../settings";
 import { t } from "../text/runtime";
 import { gameDateText } from "../text/saveText";
 import { DateDial } from "./DateDial";
@@ -30,6 +31,9 @@ export interface TitleScreenProps {
   readonly onLoad: () => void;
   /** Left out while there are no settings: the entry is then not shown. */
   readonly onSettings?: () => void;
+  /** How the game gets onto the Home Screen; left out where there is no way or it is there already. */
+  readonly homeScreen?: HomeScreenWay;
+  readonly onHomeScreen?: () => void;
 }
 
 /**
@@ -65,7 +69,7 @@ function Rule() {
   );
 }
 
-export function TitleScreen({ calendar, version, continueSave, nextMission, towns = [], offered = [], onContinue, onNewGame, onLoad, onSettings }: TitleScreenProps) {
+export function TitleScreen({ calendar, version, continueSave, nextMission, towns = [], offered = [], onContinue, onNewGame, onLoad, onSettings, homeScreen, onHomeScreen }: TitleScreenProps) {
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     first.current?.focus({ preventScroll: true });
@@ -133,6 +137,7 @@ export function TitleScreen({ calendar, version, continueSave, nextMission, town
             {continueSave === null && nextMission === undefined ? null : entry("title-new", t("ui.title.new"), () => onNewGame())}
             {entry("title-load", t("ui.title.load"), onLoad)}
             {onSettings === undefined ? null : entry("title-settings", t("ui.title.settings"), onSettings)}
+            {homeScreen === undefined || onHomeScreen === undefined ? null : entry("title-home", t("ui.title.home"), onHomeScreen, t(homeScreen === "share" ? "ui.title.home.share" : "ui.title.home.ask"))}
           </ul>
         </nav>
       </div>

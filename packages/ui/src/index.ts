@@ -82,7 +82,7 @@ export type { ChainSample, LayerSample, LayerStep, OverviewBridge, OverviewFrame
 // --- the settings (one sheet for the menu and the title): begin ---
 export { calmPicture } from "./calm";
 export { connectSettings, PICTURE_PRESETS } from "./settings";
-export type { HintsSetting, KeptData, PicturePreset, ResettablePage, SettingsBridge, SettingsPageName, SettingsSnapshot } from "./settings";
+export type { HintsSetting, HomeScreenWay, KeptData, PicturePreset, ResettablePage, SettingsBridge, SettingsPageName, SettingsSnapshot } from "./settings";
 // --- the settings: end ---
 export { connectGameMenu } from "./gameMenu";
 export { connectNewVersion, type NewVersionBridge, type NewVersionState } from "./newVersion";

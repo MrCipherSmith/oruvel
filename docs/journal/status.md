@@ -3,7 +3,7 @@
 This page is rewritten whenever the state changes. The history is in `worklog.md`, the reasons
 are in `docs/planning/decisions.md`, the full plan is in `docs/planning/roadmap.md`.
 
-Last updated: 2026-12-27. The live site follows `main`; `version.txt` on the site names the
+Last updated: 2026-12-28. The live site follows `main`; `version.txt` on the site names the
 commit it serves.
 
 **The work goes on by the list in `handoff.md`**, which says where each branch stands and what comes next.
@@ -25,6 +25,7 @@ commit it serves.
 | Line | Branch | State | What is left |
 |---|---|---|---|
 | Play on a phone and a tablet | none (two steps merged) | The analysis, the plan and the corrections to the specification are in `docs/planning/touch/`; the corrections are not applied yet. Merged: the first step, "see and reach" (`D_touch_see_and_reach`), and the upright phone with touch gestures (`D_touch_upright_phone`): a window narrower than 500 px has its own arrangement (`data-rc-window="tall"`), fingers pan, pinch and twist the map in every arrangement, a finger builds through a draft that is confirmed, and both the camera buttons and the gestures are on screen until the owner chooses. The first step was tried on a real phone held sideways (one recorded line of sizes); the upright arrangement, the gestures and the new inset rule are checked in emulation only. | The owner tries the upright build and sends pictures with the size line (`debug=1`), upright and sideways. Then: an overview map (asked for by the owner; the rows keep room for its button), the choice between camera buttons and gestures, the touch plan and `spec-corrections.md` brought in line with the upright arrangement (they still describe a phone held sideways only), and the next packages of the touch slice. Known gaps are listed under "Deliberately not built" in the decision entry. |
+| The phone: a safe town, larger buttons, the upright tablet | `fix-/project-thread-sa2p13` | Approved by the owner on 2026-12-28, built as separate pull requests. Part 1 is built (`D_home_screen_and_copies`): the way to the Home Screen, the copy through the Share sheet. | Part 2: buttons of the build bar of at least 44 px. Part 3: the arrangement of an upright tablet and words for fingers. A person with a phone: whether a copy goes out and comes back. |
 | A calmer upright phone | none (merged) | On the live site (`D_upright_one_line`), checked in emulation. | To be judged on a real phone: whether the one line of news and the number on the bell are noticed, and whether "undo" is found as a sign without words. |
 | Controls on a computer | none (merged) | On the live site (`D_desktop_controls`). | To be judged on a real laptop: the pace of the map, the moving at the edge, the overview open at first. |
 | A compact top bar | none (merged) | On the live site (`D_compact_top_bar`). | Open: whether the pictures of the treasury and the residents are clear without words; the hint how to move the view is now the largest thing at the top. |

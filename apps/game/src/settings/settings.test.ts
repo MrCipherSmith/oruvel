@@ -112,14 +112,14 @@ describe("a store that is being cleared", () => {
 });
 
 describe("the page's settings", () => {
-  const FACTS = { pixelRatio: 1, byFinger: false, lessMovement: false, finePointer: true, fullScreen: false, box: { width: 1280, height: 800 }, shape: "full" } as const;
+  const FACTS = { pixelRatio: 1, byFinger: false, lessMovement: false, finePointer: true, fullScreen: false, homeScreen: null, box: { width: 1280, height: 800 }, shape: "full" } as const;
   function page(options: Partial<PageSettingsOptions> & { facts?: Partial<ReturnType<SettingsDevice["facts"]>> } = {}) {
     const store = options.store ?? createMemoryStorage();
     let tell = (): void => undefined;
     let facts: ReturnType<SettingsDevice["facts"]> = { ...FACTS, ...options.facts };
     const settings = createPageSettings({
       store, asked: options.asked ?? { language: null, scroll: null }, soundDefaults: { musicPercent: 50, voicePercent: 80 }, keys: [],
-      device: { facts: () => facts, setFullScreen: () => undefined, onChange: (listener) => void (tell = listener) },
+      device: { facts: () => facts, setFullScreen: () => undefined, putOnHomeScreen: () => undefined, onChange: (listener) => void (tell = listener) },
     });
     const seen: SettingsSnapshot[] = [];
     settings.settings.subscribe((now) => void seen.push(now));

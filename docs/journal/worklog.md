@@ -580,3 +580,4 @@ This repository starts from one commit, so the earlier steps are listed here onc
 
 - The owner has said that mission 4 is to be merged and opened on the site. Its branch is level with `main`, save version 21 is still free, and the full check on GitHub runs on pull request 66.
 - Mission 4, Dalmuth, is merged (pull request 66) after a green full check. Before it, towns of missions 1, 2 and 3 saved by the `main` of that day were opened with the new rules: they load and play on with the same hashes. `main` is at save version 21.
+- The owner approved the next step of the phone work: the town is safe, buttons for fingers, the upright tablet. Its first part is built (`D_home_screen_and_copies`): the way to the Home Screen on the title and in the settings, a copy of the town through the Share sheet, true words about where saves are kept. Walked through in a browser (`pnpm shot --settings --only home`); no save version.

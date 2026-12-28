@@ -304,6 +304,7 @@ export function createSaveSession<S>(options: SaveSessionOptions<S>): SaveSessio
             copyFileName(names === null ? null : { missionKey: names.missionKey }, { year: stamp.calendar.yearIndex + 1, dayOfYear }),
             file.value,
           );
+          if (handed === null) return;
           show(handed ? { tone: "done", textKey: "ui.saves.exported" } : { tone: "failed", textKey: "ui.saves.exportFailed", nextKey: "save.next.tryAgain" });
         });
       },

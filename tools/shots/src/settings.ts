@@ -1,7 +1,8 @@
 // The settings, the cost of the picture, a lost graphics context and the report after an error
-// on the built game (`pnpm shot --settings`; `--only pages,kept,cost,context,error,clear,keys,update,slow`).
+// on the built game (`pnpm shot --settings`; `--only pages,home,kept,cost,context,error,clear,keys,update,slow`).
 //
 //   settings-title-<size>.png, settings-<page>-<size>.png   every page at four sizes
+//   settings-home-<size>.png         the way to the Home Screen, from the title and with a town kept
 //   settings-130.png                 the town at 130 % on 1280x800
 //   settings-preset-<name>.png       one town in the three pictures
 //   settings-lost.png, -restored     the card of a lost picture, and the picture after it
@@ -21,7 +22,9 @@ import { decodePng, differingPixelShare, lumaVariance, type Image } from "./png.
 
 const SIZES = [{ width: 1280, height: 800 }, { width: 402, height: 874 }, { width: 826, height: 378 }, { width: 1024, height: 768 }] as const;
 const PAGES = ["picture", "interface", "messages", "sound", "language", "controls", "data"] as const;
-const PARTS = ["pages", "kept", "cost", "context", "error", "clear", "keys", "update", "slow"] as const;
+const PARTS = ["pages", "home", "kept", "cost", "context", "error", "clear", "keys", "update", "slow"] as const;
+/** Phones and tablets, held upright and sideways, as the browser leaves them. */
+const FINGER_SIZES = [{ width: 402, height: 780 }, { width: 360, height: 690 }, { width: 780, height: 360 }, { width: 820, height: 1100 }] as const;
 /** What a finger needs, in CSS pixels. */
 const FINGER = 44;
 const MIN_LUMA_VARIANCE = 50;
@@ -85,8 +88,8 @@ export async function runSettingsWalk(args: ReadonlyMap<string, string>): Promis
   let expected = "";
 
   /** A browser of its own for each part: nothing kept from the one before. */
-  const visit = async (size: { width: number; height: number }, deviceScaleFactor = 1) => {
-    const context: BrowserContext = await browser.newContext({ viewport: { ...size }, deviceScaleFactor });
+  const visit = async (size: { width: number; height: number }, deviceScaleFactor = 1, byFinger = false) => {
+    const context: BrowserContext = await browser.newContext({ viewport: { ...size }, deviceScaleFactor, ...(byFinger ? { hasTouch: true } : {}) });
     const page: BrowserPage = await context.newPage();
     page.on("pageerror", (error) => fail(`page error: ${error.message}`));
     page.on("console", (message) => {
@@ -185,6 +188,32 @@ export async function runSettingsWalk(args: ReadonlyMap<string, string>): Promis
           }
           await v.leave();
           if (from === "title" && (await v.ask<boolean>(`${one("title-screen")} === null`))) fail(`Escape does not lead back to the title at ${nameOf(size)}`);
+        }
+      }
+      await v.context.close();
+    }
+
+    if (only.includes("home")) {
+      console.log("1b. the way to the Home Screen: a tab on a phone or a tablet, without a town and with one");
+      const v = await visit(FINGER_SIZES[0], 2, true);
+      // The mark of a browser that puts sites on the Home Screen, in a tab.
+      await v.context.addInitScript({ content: "Object.defineProperty(Navigator.prototype, 'standalone', { configurable: true, get: () => false })" });
+      for (const kept of [false, true]) {
+        if (kept) await v.town("victory");
+        await v.title();
+        for (const size of FINGER_SIZES) {
+          const where = `${nameOf(size)}${kept ? " with a town" : ""}`;
+          await v.page.setViewportSize({ ...size });
+          await sleep(500);
+          const cut = await v.ask<string[]>(`[...document.querySelectorAll('[data-testid="title-screen"] button')].filter((e) => { e.scrollIntoView({ block: "nearest" }); const r = e.getBoundingClientRect(); return r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5 || e.scrollWidth > e.clientWidth + 1; }).map((e) => e.dataset.testid)`);
+          if (cut.length > 0) fail(`the title at ${where} cuts ${cut.join(", ")}`);
+          await v.shoot(`settings-home-title-${kept ? "town-" : ""}${nameOf(size)}`);
+          await v.click("title-home");
+          const steps = kept ? 5 : 3;
+          await v.until(`document.querySelectorAll('${id("settings-home-steps")} li').length === ${String(steps)}`, `the page does not show ${String(steps)} steps at ${where}`);
+          await v.sheet(`the Home Screen page at ${where}`);
+          await v.shoot(`settings-home-${kept ? "town-" : ""}${nameOf(size)}`);
+          await v.leave();
         }
       }
       await v.context.close();

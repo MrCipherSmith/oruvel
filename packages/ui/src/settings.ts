@@ -20,7 +20,13 @@ export type PicturePreset = "sharp" | "balanced" | "fast";
 export const PICTURE_PRESETS: readonly PicturePreset[] = ["sharp", "balanced", "fast"];
 
 /** The pages with something to set today, in the order of the list. */
-export type SettingsPageName = "picture" | "interface" | "messages" | "sound" | "language" | "controls" | "data";
+export type SettingsPageName = "picture" | "interface" | "messages" | "sound" | "language" | "controls" | "home" | "data";
+/**
+ * How this browser puts the game on the Home Screen as an app of its own: by hand through the
+ * Share sheet, or by the browser's own question, which a button brings up.
+ */
+export type HomeScreenWay = "share" | "ask";
+
 /** The pages the shell can put back to how they came. The sound's is put back through its own ports; two buttons of a language and an emptied store need none. */
 export type ResettablePage = "picture" | "interface" | "messages" | "controls";
 
@@ -63,6 +69,8 @@ export interface SettingsSnapshot {
   readonly hints: HintsSetting;
   /** A mouse or a trackpad is there: what is set for them is shown. */
   readonly finePointer: boolean;
+  /** Null where the game already runs from its icon, or where there is no way to put one there. */
+  readonly homeScreen: HomeScreenWay | null;
   /** Pages on which something differs from how the game comes. */
   readonly changed: Readonly<Record<ResettablePage, boolean>>;
   /** How loud the game comes, in percent. */
@@ -91,7 +99,9 @@ export interface SettingsBridge {
   /** Every hint may come once more, and they are switched on. */
   hintsAgain(): void;
   reset(page: ResettablePage): void;
-  /** The page of the data was opened: what is kept is counted anew. */
+  /** Brings up the browser's own question about putting the game on the Home Screen. */
+  putOnHomeScreen(): void;
+  /** A page that speaks of the saves was opened: what is kept is counted anew. */
   readData(): void;
   /** Called only after the player said yes twice. */
   clearData(): void;
@@ -146,7 +156,7 @@ export function connectSettings(next: SettingsBridge | null): void {
 }
 
 export function showSettingsPage(page: "list" | SettingsPageName): void {
-  if (page === "data" && settingsPage.value !== "data") port?.readData();
+  if ((page === "data" || page === "home") && settingsPage.value !== page) port?.readData();
   settingsPage.value = page;
 }
 
@@ -166,6 +176,7 @@ export const setSubjectShows = (id: string, shows: MessageShows): void => port?.
 export const setHintsOn = (on: boolean): void => port?.setHintsOn(on);
 export const hintSeen = (id: HintId): void => port?.hintSeen(id);
 export const hintsAgain = (): void => port?.hintsAgain();
+export const putOnHomeScreen = (): void => port?.putOnHomeScreen();
 export const clearData = (): void => port?.clearData();
 export const answerFast = (take: boolean): void => port?.answerFast(take);
 

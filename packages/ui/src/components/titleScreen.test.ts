@@ -103,6 +103,13 @@ describe("title screen", () => {
     expect(calls).toEqual(["continue naveth-auto-1", "new", "load", "settings"]);
   });
 
+  it("offers the Home Screen last, and only where there is a way to it", () => {
+    show({ homeScreen: "share", onHomeScreen: () => calls.push("home") });
+    expect(buttons()).toEqual(["title-continue", "title-new", "title-load", "title-settings", "title-home"]);
+    act(() => find("title-home").click());
+    expect(calls).toEqual(["home"]);
+  });
+
   it("leaves Continue out when no save can be loaded: New game is first", () => {
     show({ continueSave: null });
     expect(buttons()).toEqual(["title-new", "title-load", "title-settings"]);

@@ -11,7 +11,7 @@ import { MAP_PACES, MAP_PACE_KEYS, controls, keyRows, setEdgeScroll, setPace } f
 import { MAP_SCROLLS, MAP_SCROLL_KEYS, mapScroll, setMapScroll, type MapScrollChoice } from "../mapScroll";
 import { music, setMusicMuted, setMusicVolume } from "../music";
 import {
-  PICTURE_PRESETS, PRESET_KEYS, chooseLanguage, clearData, hintsAgain, resetPage, setCalm, setFullScreen, setHintsOn, setPreset, setScale, setSubjectShows, settings, settingsPage, showSettingsPage, soundChanged,
+  PICTURE_PRESETS, PRESET_KEYS, chooseLanguage, clearData, hintsAgain, putOnHomeScreen, resetPage, setCalm, setFullScreen, setHintsOn, setPreset, setScale, setSubjectShows, settings, settingsPage, showSettingsPage, soundChanged,
   type ResettablePage, type SettingsPageName, type SettingsSnapshot,
 } from "../settings";
 import { UI_SCALES } from "../store";
@@ -39,6 +39,7 @@ const PAGE_NAMES: Readonly<Record<SettingsPageName, string>> = {
   sound: "ui.settings.sound",
   language: "ui.settings.language",
   controls: "ui.controls.title",
+  home: "ui.settings.home",
   data: "ui.settings.data",
 };
 
@@ -51,6 +52,7 @@ function pagesOf(now: SettingsSnapshot): SettingsPageName[] {
     ...(music.value === null && voice.value === null ? [] : (["sound"] as const)),
     "language",
     ...(controls.value !== null && now.finePointer ? (["controls"] as const) : []),
+    ...(now.homeScreen === null ? [] : (["home"] as const)),
     "data",
   ];
 }
@@ -75,6 +77,7 @@ function standsAt(page: SettingsPageName, now: SettingsSnapshot): string {
     case "language":
       return t(`ui.settings.language.${now.language}`);
     case "controls":
+    case "home":
     case "data":
       return "";
   }
@@ -412,6 +415,41 @@ function DataPage({ now, inTown }: { readonly now: SettingsSnapshot; readonly in
   );
 }
 
+/**
+ * How to put the game on the Home Screen. Through the Share sheet the icon gets a store of its
+ * own, apart from the browser's tab: a town that is already there goes over as a file, so the
+ * steps then begin and end with the copy.
+ */
+function HomePage({ now }: { readonly now: SettingsSnapshot }) {
+  const way = now.homeScreen;
+  if (way !== "share") {
+    return (
+      <Page page="home">
+        <p class={styles.words}>{t(way === null ? "ui.settings.home.done" : "ui.settings.home.ask.about")}</p>
+        {way === null ? null : (
+          <button type="button" class={button} data-testid="settings-home-ask" onClick={putOnHomeScreen}>
+            {t("ui.settings.home.ask")}
+          </button>
+        )}
+      </Page>
+    );
+  }
+  const hasTown = (now.kept?.saves ?? 0) > 0;
+  const steps = [
+    ...(hasTown ? ["ui.settings.home.step.copy"] : []),
+    "ui.settings.home.step.share", "ui.settings.home.step.add", "ui.settings.home.step.open",
+    ...(hasTown ? ["ui.settings.home.step.bring"] : []),
+  ];
+  return (
+    <Page page="home">
+      <p class={styles.words}>{t("ui.settings.home.share.about")}</p>
+      <ol class={styles.steps} data-testid="settings-home-steps">
+        {steps.map((key) => <li key={key}>{t(key)}</li>)}
+      </ol>
+    </Page>
+  );
+}
+
 interface SheetProps {
   /** A town is open behind the sheet. */
   readonly inTown: boolean;
@@ -429,6 +467,7 @@ export function SettingsSheet({ inTown, onClose }: SheetProps) {
     case "sound": return <SoundPage />;
     case "language": return <LanguagePage now={now} />;
     case "controls": return <ControlsPage now={now} />;
+    case "home": return <HomePage now={now} />;
     case "data": return <DataPage now={now} inTown={inTown} />;
   }
 }

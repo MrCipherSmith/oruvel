@@ -35,7 +35,7 @@ const change = (patch: Partial<SettingsSnapshot>): void => {
 const pages = (): (string | undefined)[] => [...find("settings-list").querySelectorAll<HTMLElement>("li button")].map((row) => row.dataset["testid"]?.replace("settings-open-", ""));
 
 const USUAL: SettingsSnapshot = {
-  preset: "balanced", calm: false, fullScreen: false, scale: 100, shownScale: 100, roomFor: [100, 115, 130], language: "ru", finePointer: true,
+  preset: "balanced", calm: false, fullScreen: false, scale: 100, shownScale: 100, roomFor: [100, 115, 130], language: "ru", finePointer: true, homeScreen: null,
   changed: { picture: false, interface: false, messages: false, controls: false }, hints: { on: true, seen: [] },
   messages: [{ id: "fire", danger: true, shows: "card" }, { id: "purse", danger: false, shows: "card" }, { id: "daily", danger: false, shows: "log" }], soundDefaults: { musicPercent: 50, voicePercent: 80 }, kept: null, clearing: "no", offerFast: false,
 };
@@ -60,12 +60,15 @@ function connect(patch: Partial<SettingsSnapshot> = {}): void {
     hintSeen: () => undefined,
     hintsAgain: () => change({ hints: { on: true, seen: [] } }),
     reset: (page) => void calls.push(`reset ${page}`),
+    putOnHomeScreen: () => void calls.push("home"),
     readData: () => void calls.push("count"),
     clearData: () => void calls.push("clear"),
     answerFast: (take) => void calls.push(`fast ${take}`),
   };
   act(() => connectSettings(bridge));
 }
+
+const steps = (): number => find("settings-home-steps").querySelectorAll("li").length;
 
 beforeEach(() => {
   document.body.innerHTML = '<div id="ui-root"></div>';
@@ -229,6 +232,28 @@ describe("the settings", () => {
     expect((find("music-volume") as HTMLInputElement).disabled).toBe(true);
     click("settings-reset");
     expect(setting).toEqual({ volumePercent: 50, muted: false });
+  });
+
+  it("tell a player in the browser's tab how to put the game on the Home Screen, with the copy when there is a town", () => {
+    connect({ homeScreen: "share" });
+    expect(pages()).toContain("home");
+    click("settings-open-home");
+    // What is kept is counted first: only then is it known whether a town has to go along.
+    expect(calls).toEqual(["count"]);
+    expect(steps()).toBe(3);
+    change({ kept: { towns: 1, saves: 4, protected: false } });
+    expect(steps()).toBe(5);
+  });
+
+  it("offer the browser's own question about the icon, and leave the page out where there is no way", () => {
+    connect({ homeScreen: "ask" });
+    click("settings-open-home");
+    click("settings-home-ask");
+    expect(calls).toEqual(["count", "home"]);
+    change({ homeScreen: null });
+    expect(query("settings-home-ask")).toBeNull();
+    click("settings-back");
+    expect(pages()).not.toContain("home");
   });
 
   it("speak the chosen language at once", () => {

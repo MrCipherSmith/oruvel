@@ -25,8 +25,8 @@ export const PROTECTION_META = "storage.protection";
 
 /** Files of the player: the browser's download and its file chooser in the game, memory in tests. */
 export interface FilePort {
-  /** Hands a file to the player. False when it could not be handed over. */
-  save(fileName: string, bytes: Uint8Array): Promise<boolean>;
+  /** Hands a file to the player. False when it could not be handed over, null when the player closed the sheet without choosing a place. */
+  save(fileName: string, bytes: Uint8Array): Promise<boolean | null>;
   /** Asks the player for a file. Null when none was chosen. */
   pick(): Promise<Uint8Array | null>;
 }
@@ -328,6 +328,7 @@ export function createFrontBridge<S>(options: FrontBridgeOptions<S>): StoreFront
         }
         const found = find(saveId);
         const handed = await files.save(copyFileName(found?.city ?? null, found?.save ?? null), exported.value.fileBytes);
+        if (handed === null) return;
         options.notify(handed ? { tone: "done", textKey: "ui.saves.exported" } : { tone: "failed", textKey: "ui.saves.exportFailed", nextKey: "save.next.tryAgain" });
       });
     },

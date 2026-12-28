@@ -5,7 +5,7 @@
 // comes in through `SettingsDevice`, so the tests run it without one.
 
 import { loadMessages, type MessageShows } from "@rc/content";
-import type { KeyRow, KeptData, Language, MapScrollBridge, ControlsBridge, ControlsSnapshot, MapScrollChoice, PicturePreset, HintsSetting, SettingsBridge, SettingsSnapshot, UiScale } from "@rc/ui";
+import type { KeyRow, KeptData, Language, MapScrollBridge, ControlsBridge, ControlsSnapshot, MapScrollChoice, PicturePreset, HintsSetting, HomeScreenWay, SettingsBridge, SettingsSnapshot, UiScale } from "@rc/ui";
 import type { GameViewQuality } from "@rc/render-babylon";
 
 import { DEFAULT_INPUT_SETTINGS, type InputSettings } from "../input/tunables";
@@ -16,17 +16,19 @@ import {
 } from "./kept";
 import { qualityOf, roomFor, shownScale, type DeviceFacts } from "./picture";
 
-/** What the browser says about the device and the window now, and the one thing it does. */
+/** What the browser says about the device and the window now, and what it does when asked. */
 export interface SettingsDevice {
   facts(): DeviceFacts & {
     /** The player's system asks for less movement. */
     readonly lessMovement: boolean;
     readonly finePointer: boolean;
     readonly fullScreen: boolean | null;
+    readonly homeScreen: HomeScreenWay | null;
     readonly box: { readonly width: number; readonly height: number };
     readonly shape: "full" | "low" | "tall";
   };
   setFullScreen(on: boolean): void;
+  putOnHomeScreen(): void;
   /** Calls back when any of the facts may have changed. */
   onChange(listener: () => void): void;
 }
@@ -92,13 +94,13 @@ export function createPageSettings({ store, device, asked, soundDefaults, keys }
   const edgeAndPace = (): ControlsSnapshot => ({ edgeScroll: input.edgeScroll, pace: input.panPace });
 
   const snapshot = (): SettingsSnapshot => {
-    const { finePointer, fullScreen, box, shape } = device.facts();
+    const { finePointer, fullScreen, homeScreen, box, shape } = device.facts();
     const room = roomFor(box, shape);
     const usual = DEFAULT_INPUT_SETTINGS;
     return {
       preset: picture.preset, calm: calmNow(), fullScreen,
       scale, shownScale: shownScale(scale, room), roomFor: room,
-      language: languageNow(), finePointer, hints,
+      language: languageNow(), finePointer, homeScreen, hints,
       messages: loadMessages().subjects.map(({ id, danger }) => ({ id, danger, shows: subjectShows(id) })),
       changed: {
         picture: picture.preset !== DEFAULT_PICTURE.preset || picture.calm !== null,
@@ -202,6 +204,7 @@ export function createPageSettings({ store, device, asked, soundDefaults, keys }
       },
       setCalm: (calm) => setPicture({ calm }),
       setFullScreen: (on) => device.setFullScreen(on),
+      putOnHomeScreen: () => device.putOnHomeScreen(),
       setScale,
       setLanguage(language) {
         touched.add("language");

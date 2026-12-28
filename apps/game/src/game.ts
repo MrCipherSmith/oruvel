@@ -969,6 +969,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       run() {
         if (crash.phase === "running") return;
         browserFiles().save(REPORT_FILE, crashReportFile(crash.facts)).catch(() => false).then((handed) => {
+          if (handed === null) return;
           if (handed) crash = crashNext(crash, { kind: "reportSaved" });
           showCrash(code, handed ? t("ui.crash.report.saved", { file: REPORT_FILE }) : t("ui.crash.report.failed"));
         }, () => undefined);
