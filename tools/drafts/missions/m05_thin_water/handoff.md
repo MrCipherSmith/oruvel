@@ -16,7 +16,7 @@ The owner took mission 5 up again. Branch `fix-/project-thread-cipn09`, on `main
 - **The pair of thin years** (`D_thin_pair`): from year 4, told a season before, with half of the neighbour's goods in the second. 10 of 10 won, median year 11.6; five towns of ten keep nine tenths of their people fed (`reasons.md`, 18). The words of the Herald and the letters play in the draft, without a voice; the letters of Upper Nabet carry the heading of the Council's.
 - **Nehiru and all four Keepers** (`D_nehiru`): 10 of 10 won in 17 years, median year 13.65 (`reasons.md`, 19).
 - **Next:** the goals (`core-needs.md` 10), and measure again.
-- **With the owner:** what Nehiru gives from three cords (`D_nehiru`). All questions below are answered (`D_orrin_marsh_answers`, `D_water_for_empty_lots`, `D_station_by_the_marsh`).
+- **With the owner:** the goals (`reasons.md`, 20). All questions below are answered (`D_orrin_marsh_answers`, `D_water_for_empty_lots`, `D_station_by_the_marsh`).
 
 ## Ready
 
