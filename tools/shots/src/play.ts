@@ -452,12 +452,23 @@ export async function runPlayShots(args: ReadonlyMap<string, string>): Promise<b
     // A town that runs and is left alone is written every few seconds (D-1 of the first browser
     // round): nothing is placed, nothing is pressed, and after the reload the town is at most
     // one interval older. Before, such a town was written at a month's turn only.
+    // The interval is time the town has run: a frame longer than `maxFrameDeltaMs` counts in part
+    // only, so on a slow machine 25 s by the clock may be 18 s of the town. The ticks tell the
+    // time that counted. The wait by the clock has an end of its own.
     const idle = await facts();
+    const ranMs = (now: Facts): number => ((now.tick - idle.tick) * now.tickMs) / now.speed;
+    const idleSince = Date.now();
     await sleep(idle.saveEveryMs * 2.5);
-    const left = await facts();
-    console.log(`left alone for ${String((idle.saveEveryMs * 2.5) / 1000)} s at ${String(left.speed)}x: tick ${String(idle.tick)} to ${String(left.tick)}, ${String(left.savesWritten - idle.savesWritten)} saves written, the newest at tick ${String(left.savedTick)}`);
+    let left = await facts();
+    while (!left.paused && ranMs(left) < idle.saveEveryMs * 2.5 && Date.now() - idleSince < idle.saveEveryMs * 10) {
+      await sleep(500);
+      left = await facts();
+    }
+    const idleMs = Date.now() - idleSince;
+    if (!left.paused && ranMs(left) < idle.saveEveryMs * 2.5) problems.push(`the town ran only ${String(Math.round(ranMs(left)))} ms in ${String(idleMs)} ms by the clock`);
+    console.log(`left alone for ${(idleMs / 1000).toFixed(1)} s by the clock, ${(ranMs(left) / 1000).toFixed(1)} s of the town, at ${String(left.speed)}x: tick ${String(idle.tick)} to ${String(left.tick)}, ${String(left.savesWritten - idle.savesWritten)} saves written, the newest at tick ${String(left.savedTick)}`);
     if (left.paused) problems.push("the town did not run while it was left alone");
-    if (left.savesWritten - idle.savesWritten < 2) problems.push(`a running town left alone for ${String(idle.saveEveryMs * 2.5)} ms was saved ${String(left.savesWritten - idle.savesWritten)} times, not twice`);
+    if (left.savesWritten - idle.savesWritten < 2) problems.push(`a town that ran for ${String(Math.round(ranMs(left)))} ms and was left alone was saved ${String(left.savesWritten - idle.savesWritten)} times, not twice`);
 
     // The page is opened again without "new city": the town goes on from its own save.
     const next = new URL((await page.evaluate("window.location.href")) as string);
