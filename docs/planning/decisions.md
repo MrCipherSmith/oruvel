@@ -1606,3 +1606,4 @@
   - **Upper Nabet sells resin** (42 rings, 4 a year), without which no great feast could be held there.
   - **No save version**, and the replays of all missions keep their hashes.
   - **Found on the way:** the Almanac's entry of the great feast in mission 4 named a text that does not exist; it now shows the mood it brings.
+- **D_orrin_marsh_goals** (2026-12-28), the owner's choice after the measurement (`reasons.md` of the draft, 20): Orrin Marsh is won with 1,100 residents, 60 of them in painted houses or better, and 900 food in store. This replaces the goals of PRD 8.7 for mission 5 (1,500 residents, 200 in garden residences, Year in Store, three knots of Memory), which no measured town reached. With Year in Store in place of the 900 and 100 people in painted houses six towns of ten were won instead of ten.

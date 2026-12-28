@@ -15,8 +15,9 @@ The owner took mission 5 up again. Branch `fix-/project-thread-cipn09`, on `main
 - **The drying season** (`D_dry_season`): the floor works from Stalk to Dust and leaves the stalls their fish. Measured: `reasons.md`, 17.
 - **The pair of thin years** (`D_thin_pair`): from year 4, told a season before, with half of the neighbour's goods in the second. 10 of 10 won, median year 11.6; five towns of ten keep nine tenths of their people fed (`reasons.md`, 18). The words of the Herald and the letters play in the draft, without a voice; the letters of Upper Nabet carry the heading of the Council's.
 - **Nehiru and all four Keepers** (`D_nehiru`): 10 of 10 won in 17 years, median year 13.65 (`reasons.md`, 19).
-- **Next:** the goals (`core-needs.md` 10), and measure again.
-- **With the owner:** the goals (`reasons.md`, 20). All questions below are answered (`D_orrin_marsh_answers`, `D_water_for_empty_lots`, `D_station_by_the_marsh`).
+- **The goals are final** (`D_orrin_marsh_goals`, the owner, 2026-12-28): 1,100 residents, 60 in painted houses or better, 900 food in store.
+- **Next:** joining the draft into the game, as below.
+- **With the owner:** nothing. All questions below are answered (`D_orrin_marsh_answers`, `D_water_for_empty_lots`, `D_station_by_the_marsh`).
 
 ## Ready
 
@@ -32,7 +33,6 @@ The owner took mission 5 up again. Branch `fix-/project-thread-cipn09`, on `main
 
 | Today | Instead of |
 |---|---|
-| Trial goals 1,100 / 60 / 900 | 1,500 residents, 200 in garden residences or better, Year in Store, Memory 3 |
 | `sesame_bed` | a plot with the crop sesame |
 | No share for the valley | `core-needs.md` 9 |
 
@@ -91,12 +91,12 @@ In words only, `core-needs.md` 8: a pale upright slab with a slanted top and sev
 
 ## Joining the draft into the game
 
-1. Build the goals of `core-needs.md` 10 (1 to 6, the count of 7, and 8 are built). After each, run the table of ten seeds again.
+1. The rules of `core-needs.md` this mission needs are built (1 to 6, the count of 7, and 8); 9 can wait. After any further one, run the table of ten seeds again.
 2. Copy `mission.json`, `map.json`, `layers.bin`, `settler-plan.json` to `packages/content/data/missions/m05_thin_water/`. Drop `sesame_bed` and the change of the carrier station from `own.json` or decide question 7.
 3. Freeze the map anew into that folder with the same seed; the hash must stay `d7b32c7c`. Move the paths in its origin record.
 4. Move `voice` of `own.json` into `data/voice.json`, the ids of its lines with `m05.` before them (`own.json` of a shipped mission has no such part).
    Move the texts into `packages/content/text/ru.json` and `en.json`. The keys `herald.orrin.*`, `letter.orrin.*`, `count.orrin.*`, `guide.orrin.*`, `keeper.nehiru.*` are proposals; rename them to the catalogue's order.
 5. Enter the five recipes in the renderer's table of models. `date_grove` needs its age for the choice of the three states, `house_tier7` the tier `terrace_residence`.
-6. Replace the trial goals by the real ones.
+6. The goals of `mission.json` are the real ones (`D_orrin_marsh_goals`).
 7. Take the new numbers into the PRD (thin pair, `holdBack`, `silt.first`, `dry.keepFish`, share 25 %) and the names into the naming list.
 8. A person plays it: the first question is whether the second thin year feels like weather.

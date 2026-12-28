@@ -208,7 +208,9 @@ FR-ECON-08 with `treasury.valleySharePercent` = 25 in this mission against 40 in
 **Test.** Given 1,000 rings of tax and 500 of exports, then 250 are taken; given a purse of 100, then it goes to -150 and no further payment is asked.
 *Without it:* the draft's town is richer than the real one. `reasons.md` counts it by hand.
 
-## 10. Goals (must for the real goals)
+## 10. Goals (**settled**)
+
+*Settled (`D_orrin_marsh_goals`): the owner keeps 1,100 residents, 60 in painted houses or better and 900 food. The core has every kind of goal named below.*
 
 - `housing_tier` with **or better**: garden residence, terrace residence and higher count together. Today's core does this already.
 - `knot`: Year in Store tied (food for 10 months in store) at the moment of victory. Today a strand can be asked for, not one knot. `{ "kind": "knot", "knot": "year_in_store" }`.
