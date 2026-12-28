@@ -2,11 +2,11 @@
 
 ## Where it stands on 2026-12-28
 
-The owner took mission 5 up again. Branch `fix-/project-thread-cipn09`, on `main` of `4c0e2db` (mission 3, easier missions 2 and 3, feasts). Mission 4 is not in it yet.
+The owner took mission 5 up again. Branch `fix-/project-thread-cipn09`, on `main` of `4c0e2db` (mission 3, easier missions 2 and 3, feasts) when it was measured, and with mission 4 (`bf37838`) since.
 
 - **Done:** groves (FR-FARM-05, `D_groves`) in core, data, panel, looks and Almanac, without a new save version; the panel was seen at 1280x800 and 390x844, in English at both sizes, in Russian on the small one and, before a last change of its layout, on the large one. The mission opens on the river (`start.look`).
 - **Measured:** ten seeds with real groves, `reasons.md`, 12: 10 of 10 won, median year 13.05.
-- **Next:** bring the branch onto `main` once mission 4 is in; build what the owner's answers allow; then the rest of `core-needs.md`, and measure after each rule.
+- **Next:** write Upper Nabet into the trade data in place of the caravan and measure again, for the branch now stands on `main` with mission 4 and the measurement of section 12 was made before it; build what the owner's answers allow; then the rest of `core-needs.md`, and measure after each rule.
 - **With the owner:** questions 1 to 7 below, asked again on 2026-12-28. Question 8 is settled: a mission can name its first view since mission 3.
 
 ## Ready

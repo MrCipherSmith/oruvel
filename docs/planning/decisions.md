@@ -1558,3 +1558,11 @@
   - **Held upright** (a full window higher than wide and at most 1040 px wide, `uprightTabletWidthPx`), pause and the one speed button stand in the lower left corner beside the build bar, where the holding hand's thumb is; reading stays at the top. The size alone decides, as with the other arrangements, so nothing moves when the pointer changes.
   - **Not taken from the proposal (6.2):** camera buttons at the right edge, since two fingers do the same, and a wider panel.
   - **Checked** in emulation, `pnpm shot --tablet`: 820 x 1100, 744 x 1060 and 1100 x 820, at rest, with a tray, a draft and a building's panel, in a town of mission 1. **Not checked:** a real tablet, the town strip and sheets of missions 2 to 4 at these sizes, a pen.
+- **D_groves** (2026-12-28), the first core rule of mission 5 (FR-FARM-05). No mission on the live site has a grove; the draft of Orrin Marsh plays with it.
+  - **The rule.** A producer may have a block `grove`: the month in which it grows a year older and how many months it must have stood for that, the age from which it bears, the month of its picking, and the hands of a young one. In Orrin Marsh: a grove bears from age 2, once a year in Sickle (the month of the PRD; the draft's papers had said Thresh), 36 dates with three hands all year, in proportion to the hands it had; a young grove asks for one. The flood has no part in it.
+  - **Where it stands.** Every tile of it needs groundwater. A refusal says so.
+  - **No saved state and no new save version.** The age follows from the day of planting, which every building keeps. A grove rebuilt from rubble is young again.
+  - **No wear**, as for gardens and plots: there are no walls to mend, and a sign for them over palms made no sense.
+  - **The whole harvest leaves.** The fruit of a year is never refused for want of room in the grove, and its carter brings away the last basket too.
+  - **Seen by the player** in the panel (age, the next picking, what this year's hands will bring), in three looks (young, grown, bearing) and in the Almanac.
+  - **Not decided here:** the open questions of mission 5 are with the owner.
