@@ -111,7 +111,7 @@ export async function runMarshWalk(): Promise<string[]> {
     };
     /** Presses the building in the middle of the view; a neighbour may reach over its edge, so the first press that finds the part counts. */
     const press = async (part: string): Promise<boolean> => {
-      for (const [dx, dy] of [[0, 0], [0, 20], [-20, 10], [20, 10], [0, -20], [0, 40], [-40, 0], [40, 0]] as const) {
+      for (const [dx, dy] of [[0, 0], [0, 20], [-20, 10], [20, 10], [0, -20], [0, 40], [0, 70], [0, 100]] as const) {
         await page.mouse.move(FULL.width / 2 + dx, FULL.height / 2 + dy);
         await page.mouse.down();
         await page.mouse.up();
