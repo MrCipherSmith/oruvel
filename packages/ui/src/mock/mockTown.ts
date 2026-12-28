@@ -33,6 +33,7 @@ export const mockStores = (patch: Partial<StoresSample> = {}): StoresSample => (
     mockGood("baskets", { trend: "down", sold: 9, waiting: 6, gap: { key: "council.stores.gap.homes", params: { homes: 6 } } }),
     mockGood("pottery", { stored: 0, room: null, trend: null, made: 0, used: 0, monthsTenths: null, gap: { key: "council.stores.gap.nobody", params: { building: { key: "building.kiln.name" } } } }),
   ],
+  reserves: null, fieldsFirst: null,
   ...patch,
 });
 

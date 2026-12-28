@@ -7,7 +7,7 @@
 
 import type { ContentDb, MissionSpec } from "@rc/content";
 import { RUIN_RUBBLE, type GoodPolicyAnswer, type SetGoodPolicyCommand, type SimView } from "@rc/sim-core";
-import type { StoreLimitRow, StoreLimitsSample } from "@rc/ui";
+import type { ReserveSample, StoreLimitRow, StoreLimitsSample } from "@rc/ui";
 
 import type { GoodPicture } from "./cityReadings";
 import { makesGood, storesGood } from "./goodChain";
@@ -57,5 +57,15 @@ export function storeLimits(view: SimView, content: ContentDb, mission: MissionS
   return {
     rows, choices: Array.from({ length: Math.floor(kind.storage.capacity / step) }, (_, index) => (index + 1) * step),
     others: others.length, differing: others.filter((other) => toMatch(view, content, slot, other).length > 0).length,
+  };
+}
+
+/** What a store keeps back for a lean year (D_granary_reserve); undefined for one that cannot. */
+export function storeReserve({ buildings, works }: SimView, slot: number, step: number): ReserveSample | undefined {
+  const reserve = works.reserve(slot);
+  if (reserve === null) return undefined;
+  return {
+    at: { x: buildings.x[slot] ?? 0, y: buildings.y[slot] ?? 0 }, units: reserve.units, held: reserve.held, open: works.reserves()?.open === true,
+    choices: Array.from({ length: Math.floor(reserve.most / step) }, (_, index) => (index + 1) * step),
   };
 }

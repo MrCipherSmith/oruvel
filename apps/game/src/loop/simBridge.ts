@@ -656,6 +656,8 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
    */
   const haulReason = (slot: number, side: "cart" | "supply"): ReasonLine | null => {
     const report = reportOf(slot);
+    // One key opens every reserve: it stands on the page of the stores (D_granary_reserve).
+    if (report?.key === "report.store.held") return { ...report, showMe: { page: "stores" } };
     if (report?.key !== (side === "cart" ? "report.cart.nowhere" : "report.store.nothing")) return report;
     const words = haulWords(view, content, slot, side);
     if (words === null) return report;
@@ -704,11 +706,12 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     // panel went 60 %, 30 %, 0 % and named no cause). The numbers are the rules' own.
     const silt = { spend: kindOfPlot(slot)?.harvestSpendPercent ?? 0, keep: content.flood.fertilityCarryOverPercent };
     const crop = works?.crop(slot);
+    const spread = works?.spread(slot);
     const here = floodOutlook.chance({ x: b.x[slot] ?? 0, y: b.y[slot] ?? 0, w: b.w[slot] ?? 1, h: b.h[slot] ?? 1 });
     notes.push(...boonNotes("harvest", -1));
     if (view.flood.active) notes.push(here.sure ? { key: "ui.inspector.plot.note.silt.sure", params: silt } : { key: "ui.inspector.plot.note.silt.unsure", params: silt, warn: true });
     return {
-      slot: "plot", titleKey, actions: ["demolish"], bookTopic: "plots", ...(crop === undefined ? {} : { crop }),
+      slot: "plot", titleKey, actions: ["demolish"], bookTopic: "plots", ...(crop === undefined ? {} : { crop }), ...(spread === undefined ? {} : { spread }),
       // The grain is cut in the month before the harvest is counted, and a crew is seen at it (evening builder D-16).
       stateKey: plot.state === 1 && plot.hands > 0 && view.date().monthIndex === (kindOfPlot(slot)?.harvestMonth ?? 0) - 1 ? "ui.inspector.plot.state.reaping" : (PLOT_STATE_KEYS[plot.state] ?? null),
       reason,
@@ -737,7 +740,8 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     // only its buyer found the stores empty (browser round 2, breaker D-7: "idle, the stores
     // do not hold what is needed" over "in stock: barley, 16").
     const said = haulReason(slot, "supply");
-    const cut = buildings.report(slot) === "report.store.nothing" && buildings.stockTotal(slot) > 0 && said !== null ? said : null;
+    const bare = buildings.report(slot);
+    const cut = (bare === "report.store.nothing" || bare === "report.store.held") && buildings.stockTotal(slot) > 0 && said !== null ? said : null;
     const own: ReasonLine | null = cut === null ? said : null;
     const keeper = keeperOfKind(view, content, kind);
     const told = town === null || burning(slot) ? own : town.reason(slot, kind, own);

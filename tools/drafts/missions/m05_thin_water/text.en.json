@@ -8,6 +8,8 @@
   "building.sesame_bed.name": "Sesame bed",
   "building.sesame_bed.purpose": "Grows sesame for the oil press, on the damp edge of the field",
   "building.date_grove.purpose": "Dates every year, whatever the water does. Slow to grow",
+  "building.silt_yard.name": "Silt yard",
+  "building.silt_yard.purpose": "Gathers the silt the river left behind. Fields and bricks need it",
   "building.drying_floor.purpose": "Dries fish so that it keeps until it is needed",
   "building.story_court.purpose": "Where tales are told and the street remembers them",
   "building.pool.purpose": "Coolness and still water: the whole street looks better",
@@ -43,5 +45,6 @@
   "guide.orrin.7": "In Dust the marker is read. Then decide: buy grain now, or trust the river.",
   "guide.orrin.8": "Spare fish spoils, dried fish waits. A drying floor belongs beside the jetties.",
   "guide.orrin.9": "The second granary is needed before the dry year. In a dry one there is nothing to fill it with.",
-  "guide.orrin.10": "A house with a garden wants two kinds of food, oil, music and a handsome street. Begin with one street."
+  "guide.orrin.10": "A house with a garden wants two kinds of food, oil, music and a handsome street. Begin with one street.",
+  "walker.work_crew.name": "Work crew"
 }

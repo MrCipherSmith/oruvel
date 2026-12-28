@@ -8,16 +8,19 @@
 // that has no people yet, and hands that are free and not shared out yet.
 
 import type { ContentDb, SignKind } from "@rc/content";
-import type { SimView } from "@rc/sim-core";
+import type { BuildingReport, SimView } from "@rc/sim-core";
 import type { SignLine, SignNote } from "@rc/ui";
 
 import { monthsToFall } from "../refbook/careFacts";
 import { craftWords } from "../refbook/craftFacts";
 import { haulWords } from "../refbook/haulFacts";
 
+/** What a stall says whose buyer brings nothing: the stores are empty, or they hold their food back. */
+const NOTHING: ReadonlySet<BuildingReport | null> = new Set(["report.store.nothing", "report.store.held"]);
+
 /** True for a stall that is at work and has nothing to sell, because its buyer finds no store to fetch from. */
 export const nothingToSell = (view: SimView, content: ContentDb, slot: number): boolean =>
-  content.buildings[view.buildings.kind[slot] ?? -1]?.role === "vendor" && view.buildings.report(slot) === "report.store.nothing" && view.buildings.stockTotal(slot) === 0;
+  content.buildings[view.buildings.kind[slot] ?? -1]?.role === "vendor" && NOTHING.has(view.buildings.report(slot)) && view.buildings.stockTotal(slot) === 0;
 
 /** True for a workshop that stands because it has nothing to work with (mission 2). */
 export const nothingToWorkWith = (view: SimView, slot: number): boolean => view.buildings.producer(slot)?.idle === "noInput";

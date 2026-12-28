@@ -31,7 +31,7 @@ import { HouseNeeds } from "./GuideHouseNeeds"; // guidance
 import { isBookTopic } from "../refbook";
 import { BookLink } from "./RefBook";
 import { BecomesGlyph } from "./townGlyphs";
-import { CropChoice, Gathering, Lodge, RecipeChoice, Site } from "./WorksPanels";
+import { CropChoice, Gathering, Lodge, RecipeChoice, Reserve, Site, Spread } from "./WorksPanels";
 import styles from "./Inspector.module.css";
 
 const ACTION_KEYS: Readonly<Record<InspectorActionId, string>> = {
@@ -260,6 +260,7 @@ function Store({ store: held }: { readonly store: StoreSample }) {
   return (
     <div class={styles.storeBox} data-testid="inspector-store">
       <Bar id="room" labelKey="ui.inspector.store.room" labelParams={{ units: held.units, room: held.room }} percent={held.room === 0 ? 0 : (held.units * 100) / held.room} />
+      {held.reserve === undefined ? null : <Reserve reserve={held.reserve} />}
       {held.limits !== undefined ? <Limits limits={held.limits} /> : held.goods.length === 0 ? <p class={styles.row} data-value="stock">{t("ui.inspector.building.stockNone")}</p> : (
         <ul class={styles.goods}>
           {held.goods.map((good) => (
@@ -324,6 +325,7 @@ function PlotSlot({ data }: { readonly data: PlotInspector }) {
         {t("ui.inspector.plot.crop", { crop: nameOrMark(data.cropKey) })}
       </p>
       {data.crop === undefined ? null : <CropChoice crop={data.crop} />}
+      {data.spread === undefined ? null : <Spread spread={data.spread} />}
       <p class={styles.row} data-value="tiles">
         {t("ui.inspector.plot.tiles", { tiles: orMark(data.tiles) })}
       </p>

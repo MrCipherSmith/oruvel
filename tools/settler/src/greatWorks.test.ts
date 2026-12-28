@@ -26,6 +26,8 @@ describe("the crops of a plan", () => {
   it("are refused when a number or a word is missing", () => {
     expect(() => parsePlan({ ...world.plan, crops: [{ good: "lentils", atResidents: 1, residentsEach: 1, most: 1 }] })).toThrow(/feeds/);
     expect(() => parsePlan({ ...world.plan, limits: [{ building: "goods_yard", good: "silt", limit: 0 }] })).toThrow(/limit/);
+    expect(() => parsePlan({ ...world.plan, lean: { reserve: -1, fieldsFirst: true } })).toThrow(/reserve/);
+    expect(() => parsePlan({ ...world.plan, lean: { reserve: 100 } })).toThrow(/fieldsFirst/);
   });
 });
 

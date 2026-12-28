@@ -19,7 +19,7 @@ import {
 } from "../systems/build/build";
 import { emptyCensus, moodOf, takeCensus } from "../systems/city/census";
 import {
-  BUILDING_REPORTS, REPORT_BURNING, REPORT_CART_NOWHERE, REPORT_HANDS_AT_SITE, REPORT_OUT_OF_SEASON, REPORT_SEASON_DONE, REPORT_NO_INPUT, REPORT_OUTPUT_FULL, REPORT_YARD_NOWHERE, REPORT_IDLE, REPORT_NO_ROAD, REPORT_NO_WORKERS, REPORT_RUBBLE, REPORT_RUBBLE_WORN, REPORT_STORE_NOTHING, REPORT_SWITCHED_OFF, accessTileOf,
+  BUILDING_REPORTS, REPORT_BURNING, REPORT_CART_NOWHERE, REPORT_HANDS_AT_SITE, REPORT_OUT_OF_SEASON, REPORT_SEASON_DONE, REPORT_NO_INPUT, REPORT_OUTPUT_FULL, REPORT_YARD_NOWHERE, REPORT_IDLE, REPORT_NO_ROAD, REPORT_NO_WORKERS, REPORT_RUBBLE, REPORT_RUBBLE_WORN, REPORT_STORE_HELD, REPORT_STORE_NOTHING, REPORT_SWITCHED_OFF, accessTileOf,
   dayOfTick, efficiencyPercent, hasGroundwater, hasRoadAccess, houseWater, housesServedBy, isSwitchedOff, kindOf, placementWarningAt, staffOf, waterReachRect, workersNeededBy,
 } from "../systems/city/rules";
 import type { BuildingReport, PlacementWarning, ReachRect } from "../systems/city/rules";
@@ -924,7 +924,7 @@ export function createView(ctx: SimContext): SimView {
       // The plot's word is a day old at most: a store that was joined to the road since takes it back.
       if (code === REPORT_CART_NOWHERE && supply.cart(slot) === null) code = 0;
       // So does a stall's: a road was joined, or grain came in, since its buyer last looked.
-      if (code === REPORT_STORE_NOTHING && supply.buy(slot) === null) code = 0;
+      if ((code === REPORT_STORE_NOTHING || code === REPORT_STORE_HELD) && supply.buy(slot) === null) code = 0;
       if (state.buildings.ruin[slot] === RUIN_RUBBLE) code = state.buildings.wear[slot] === 0 ? REPORT_RUBBLE : REPORT_RUBBLE_WORN;
       else if (state.buildings.burnDays[slot] !== 0) code = REPORT_BURNING;
       else if (isSwitchedOff(ctx, slot)) code = REPORT_SWITCHED_OFF;

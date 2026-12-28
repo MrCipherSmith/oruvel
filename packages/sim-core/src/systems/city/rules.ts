@@ -49,9 +49,12 @@ export const BUILDING_REPORTS = [
   "report.season.out",
   "report.season.done",
   "report.plot.handsAtSite",
+  "report.store.held",
 ] as const;
 export type BuildingReport = (typeof BUILDING_REPORTS)[number];
 export const REPORT_NONE = 0;
+/** The stores a buyer can reach keep their food back for a lean year (systems/works/reserve.ts). */
+export const REPORT_STORE_HELD = 19;
 export const REPORT_NO_ROAD = 1;
 export const REPORT_NO_WORKERS = 2;
 export const REPORT_IDLE = 3;

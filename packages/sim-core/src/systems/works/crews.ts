@@ -31,6 +31,7 @@ import { WALKER_CREW, WALKER_CREW_BACK, WALKER_FETCH, WALKER_HAUL, WALKER_WORK, 
 import { fieldsCall, ownCrews } from "./seasonal";
 import { labourAllowed, materialsAt, siteRoom, stageOf } from "./site";
 import { forgetSilt } from "./silt";
+import { reservesDay } from "./reserve";
 import { lowYearDay } from "./low-year";
 import { tellOfFieldHands } from "./notices";
 import {
@@ -307,6 +308,7 @@ function runDay(ctx: SimContext): void {
   closeStages(ctx);
   tellOfFieldHands(ctx);
   lowYearDay(ctx);
+  reservesDay(ctx);
 }
 
 export const worksDaySystem: SystemDef<SimContext> = { id: "works.day", cadence: "daily", staggered: false, run: runDay };

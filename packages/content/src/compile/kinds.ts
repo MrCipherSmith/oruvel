@@ -11,6 +11,7 @@ import {
 } from "../schema/types";
 import { ROUTE_KINDS } from "../schema/trade";
 import type {
+  ReserveDef, SpreadDef,
   BridgeDef, BuildingKindDef, BuildingRole, CalendarDef, GoodDef, PatrolDef, PlotDef, RoadKindDef, SectorDef,
   ServiceDef, StorageDef, TerrainKindDef, VendorDef, WalkerKindDef, WalkersDef, WaterSourceDef,
 } from "../schema/types";
@@ -242,18 +243,38 @@ function compileWater(raw: unknown, path: string): WaterSourceDef {
   return { level: asInt(doc["level"], `${path}.level`, 1, 9), radius: asInt(doc["radius"], `${path}.radius`, 1, MAX_TILES) };
 }
 
+function compileReserve(raw: unknown, path: string): ReserveDef {
+  const doc = asObject(raw, path);
+  rejectUnknownKeys(doc, path, ["askAtPercent"]);
+  return { askAtPercent: asInt(doc["askAtPercent"], `${path}.askAtPercent`, 1, 100) };
+}
+
+function compileSpread(raw: unknown, path: string, refs: BuildingRefs): SpreadDef {
+  const doc = asObject(raw, path);
+  rejectUnknownKeys(doc, path, ["good", "unitsPerTile", "fertility", "months"]);
+  return {
+    good: refIndex(refs.goods, doc["good"], `${path}.good`, "good"),
+    unitsPerTile: asInt(doc["unitsPerTile"], `${path}.unitsPerTile`, 1, 100),
+    fertility: asInt(doc["fertility"], `${path}.fertility`, 1, 255),
+    months: refIndices(refs.calendar.months, doc["months"], `${path}.months`, "month", 1),
+  };
+}
+
 function compileStorage(raw: unknown, path: string, refs: BuildingRefs): StorageDef {
   const doc = asObject(raw, path);
-  rejectUnknownKeys(doc, path, ["capacity", "accepts", "carter", "carters", "packAnimalHands", "trades", "caller"]);
+  rejectUnknownKeys(doc, path, ["capacity", "accepts", "carter", "carters", "packAnimalHands", "trades", "caller", "reserve"]);
   const carters = optInt(doc["carters"], `${path}.carters`, 1, 8, 0);
   if (carters === 0 && doc["carter"] !== undefined) throw new ContentError(`${path}.carters`, "a store with a carter must say how many");
   if (doc["trades"] !== undefined && carters === 0) throw new ContentError(`${path}.carters`, "a building that receives a route needs carters: what is bought must get out of it");
   if (doc["caller"] !== undefined && doc["trades"] === undefined) throw new ContentError(`${path}.caller`, "only a building that receives a route has callers");
+  const accepts = asEnumList(doc["accepts"], `${path}.accepts`, GOOD_CATEGORIES, 1);
+  if (doc["reserve"] !== undefined && (!accepts.includes("food") || doc["trades"] !== undefined)) throw new ContentError(`${path}.reserve`, "only a store of the town that takes food can keep a reserve");
   return {
+    ...(doc["reserve"] === undefined ? {} : { reserve: compileReserve(doc["reserve"], `${path}.reserve`) }),
     callerWalker: doc["caller"] === undefined ? -1 : walkerOf(refs, doc["caller"], `${path}.caller`, "destination"),
     trades: doc["trades"] === undefined ? null : asEnum(doc["trades"], `${path}.trades`, ROUTE_KINDS),
     capacity: asInt(doc["capacity"], `${path}.capacity`, 1, MAX_AMOUNT),
-    accepts: asEnumList(doc["accepts"], `${path}.accepts`, GOOD_CATEGORIES, 1),
+    accepts,
     carters,
     packAnimalHands: optInt(doc["packAnimalHands"], `${path}.packAnimalHands`, 1, MAX_TILES, 0),
     carterWalker: carters === 0 ? -1 : carterIn(refs.walkers.kinds, doc["carter"], `${path}.carter`),
@@ -273,7 +294,7 @@ function compileVendor(raw: unknown, path: string, refs: BuildingRefs): VendorDe
 function compilePlot(raw: unknown, path: string, draft: Draft, refs: BuildingRefs): PlotDef {
   const doc = asObject(raw, path);
   rejectUnknownKeys(doc, path, [
-    "minSide", "maxSide", "costPerTile", "tilesPerWorker", "growSeason", "harvestMonth", "carter", "tilesPerCarter", "harvestSpendPercent", "crops",
+    "minSide", "maxSide", "costPerTile", "tilesPerWorker", "growSeason", "harvestMonth", "carter", "tilesPerCarter", "harvestSpendPercent", "crops", "spread",
   ]);
   const minSide = asInt(doc["minSide"], `${path}.minSide`, 1, MAX_FOOTPRINT);
   const maxSide = asInt(doc["maxSide"], `${path}.maxSide`, minSide, MAX_FOOTPRINT);
@@ -303,6 +324,7 @@ function compilePlot(raw: unknown, path: string, draft: Draft, refs: BuildingRef
     tilesPerCarter: asInt(doc["tilesPerCarter"], `${path}.tilesPerCarter`, 1, MAX_TILES),
     harvestSpendPercent: asInt(doc["harvestSpendPercent"], `${path}.harvestSpendPercent`, 0, 100),
     crops,
+    ...(doc["spread"] === undefined ? {} : { spread: compileSpread(doc["spread"], `${path}.spread`, refs) }),
   };
 }
 

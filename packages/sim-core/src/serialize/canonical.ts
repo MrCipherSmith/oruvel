@@ -140,6 +140,14 @@ export function hashCommand(h: number, command: Command): number {
       return hashInt(h, command.fieldsFirst ? 1 : 0);
     case "pauseSite":
       return hashInt(hashInt(hashInt(h, command.x), command.y), command.paused ? 1 : 0);
+    case "setReserve":
+      return hashInt(hashInt(hashInt(h, command.x), command.y), command.units);
+    case "openReserves":
+      return hashInt(h, command.open ? 1 : 0);
+    case "setSiltFirst":
+      return hashInt(h, command.fields ? 1 : 0);
+    case "setPlotSilt":
+      return hashInt(hashInt(hashInt(h, command.x), command.y), command.spread ? 1 : 0);
     case "devGrantFunds":
       return hashInt(h, command.amount);
     case "devSetNextFlood":

@@ -163,6 +163,19 @@ export function holdFeast(keeper: string, great = false): void {
 export function setPlotCrop({ x, y }: PlaceSample, good: string): void {
   enqueueCommand({ kind: "setPlotCrop", x, y, good });
 }
+/** Units of food the store at this place keeps back from the stalls; 0 for none. */
+export function setReserve({ x, y }: PlaceSample, units: number): void {
+  enqueueCommand({ kind: "setReserve", x, y, units });
+}
+export function openReserves(open: boolean): void {
+  enqueueCommand({ kind: "openReserves", open });
+}
+export function setSiltFirst(fields: boolean): void {
+  enqueueCommand({ kind: "setSiltFirst", fields });
+}
+export function setPlotSilt({ x, y }: PlaceSample, spread: boolean): void {
+  enqueueCommand({ kind: "setPlotSilt", x, y, spread });
+}
 export function setRecipe({ x, y }: PlaceSample, recipe: number): void {
   enqueueCommand({ kind: "setRecipe", x, y, recipe });
 }

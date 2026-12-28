@@ -67,7 +67,7 @@ import { MODE_ROAD, ROUTE_FLOODED, ROUTE_FOUND, ROUTE_NONE } from "../../routing
 import { takerField } from "../../routing/takers";
 import { spawnWalker } from "../city/entities";
 import {
-  POLICY_REFUSE, REPORT_CART_NOWHERE, REPORT_NONE, REPORT_PLOT_UNDER_WATER, REPORT_ROUTE_FLOODED, REPORT_STORE_NOTHING,
+  POLICY_REFUSE, REPORT_CART_NOWHERE, REPORT_NONE, REPORT_PLOT_UNDER_WATER, REPORT_ROUTE_FLOODED, REPORT_STORE_HELD, REPORT_STORE_NOTHING,
   acceptsCategory, accessTileOf, doorTilesOf, firstGoodHeld, footprintUnderWater, hasRoadAccess, isWorking, kindOf, plotCarterLimit, policyOf, restsForSeason, roomFor, staffOf, storageRoom,
   outboundOf,
 } from "../city/rules";
@@ -75,7 +75,9 @@ import { isUsedBy } from "../housing/housing";
 import { offeringAsked } from "../keepers/offering";
 import { keeperOf } from "../keepers/tended";
 import { recipeOf, unitsHeld } from "./production";
+import { foodIn, forSale, freeFood, holdsAllBack } from "../works/reserve";
 import { siteRoom, stageOf } from "../works/site";
+import { hasSpread, siltRoom, spreadOf } from "../works/spread";
 import { COL_PAUSED, rowOf } from "../works/works-state";
 import { WALKER_BUY, WALKER_CART, WALKER_HAUL, sendOnRoute } from "../walkers/tasks";
 
@@ -211,8 +213,9 @@ export function homeDoor(ctx: SimContext, slot: number, from: number): number {
 
 /** Units of a good a workshop can still lay into its input room; 0 for a good its recipe does not use. */
 export function workshopRoom(ctx: SimContext, slot: number, good: number): number {
-  const { producer, monument } = kindOf(ctx.content, ctx.state.buildings, slot);
+  const { producer, monument, plot } = kindOf(ctx.content, ctx.state.buildings, slot);
   if (monument !== null) return siteRoom(ctx, slot, good);
+  if (plot !== null) return siltRoom(ctx, slot, good);
   if (producer === null) return 0;
   const inputs = recipeOf(ctx, slot, producer).inputs;
   for (let i = 0; i < inputs.length; i++) {
@@ -238,8 +241,8 @@ export function underWayTo(ctx: SimContext, slot: number, good: number): number 
 /** Units of a good a workshop asks for now (FR-PROD-04); 0 while enough lies there or is on the way. */
 export function unitsAsked(ctx: SimContext, slot: number, good: number): number {
   const town = ctx.content.town;
-  const { producer, monument } = kindOf(ctx.content, ctx.state.buildings, slot);
-  if (town === null || (producer === null && monument === null)) return 0;
+  const { producer, monument, plot } = kindOf(ctx.content, ctx.state.buildings, slot);
+  if (town === null || (producer === null && monument === null && plot === null)) return 0;
   // Blocks come on the sledge of a crew and on no cart (FR-MONU-03).
   if (monument !== null && (ctx.content.goods[good]?.category === "block" || rowOf(ctx.state.works, slot, COL_PAUSED) === 1)) return 0;
   const room = workshopRoom(ctx, slot, good);
@@ -274,17 +277,28 @@ function listLacking(ctx: SimContext): void {
 
 /**
  * The nearest workshop that asks for something. While a site lacks a good, the workshops that make it come first, and then the site
- * itself, however long the road to it is.
+ * itself, however long the road to it is. Fields that take silt come before all of them or behind them, as the town chose (systems/works/spread.ts).
  */
 function nearestAsking(ctx: SimContext, from: number, owner: number, asks: (slot: number) => boolean): number {
-  listLacking(ctx);
   let wet = false;
+  const fields = hasSpread(ctx);
+  if (fields && ctx.state.works.fieldsFirst === 1) {
+    const field = nearestBuilding(ctx, from, owner, (slot, kind) => kind.plot !== null && asks(slot));
+    if (field >= 0) return field;
+    wet = found.flooded;
+  }
+  listLacking(ctx);
   if (lacking.length > 0) {
     const maker = nearestBuilding(ctx, from, owner, (slot, kind) => kind.producer !== null && lacking.includes(recipeOf(ctx, slot, kind.producer).output.good) && asks(slot));
     if (maker >= 0) return maker;
-    wet = found.flooded;
+    wet ||= found.flooded;
     const site = nearestBuilding(ctx, from, owner, (slot, kind) => kind.monument !== null && asks(slot), isWorking, anyWay(ctx));
     if (site >= 0) return site;
+    wet ||= found.flooded;
+  }
+  if (fields) {
+    const workshop = nearestBuilding(ctx, from, owner, (slot, kind) => kind.plot === null && asks(slot));
+    if (workshop >= 0) return workshop;
     wet ||= found.flooded;
   }
   const near = nearestBuilding(ctx, from, owner, asks);
@@ -404,7 +418,7 @@ export function goodToBuy(ctx: SimContext, shop: number, store: number, setOut: 
   let best = -1;
   let rank = 0;
   for (let g = 0; g < goods.length; g++) {
-    const held = unitsHeld(ctx, store, g);
+    const held = forSale(ctx, store, g);
     if (held === 0 || !accepts(vendor.sells, goods[g]?.category) || policyOf(ctx.state, shop, g) === POLICY_REFUSE) continue;
     if (several && !(setOut ? worthTheWay(ctx, shop, g) : shopRoom(ctx, shop, g) > 0)) continue;
     const here = several ? -unitsHeld(ctx, shop, g) : held;
@@ -436,13 +450,13 @@ export function findSource(ctx: SimContext, from: number, shop: number, owner = 
       if (tried[g] === true || (good >= 0 && unitsHeld(ctx, shop, g) >= unitsHeld(ctx, shop, good))) continue;
       if (!accepts(vendor.sells, goods[g]?.category)) continue;
       let held = false;
-      for (let i = 0; i < b.highWater && !held; i++) held = b.alive[i] === 1 && unitsHeld(ctx, i, g) > 0 && kindOf(ctx.content, b, i).storage !== null;
+      for (let i = 0; i < b.highWater && !held; i++) held = b.alive[i] === 1 && forSale(ctx, i, g) > 0 && kindOf(ctx.content, b, i).storage !== null;
       if (held && (setOut ? worthTheWay(ctx, shop, g) : shopRoom(ctx, shop, g) > 0)) good = g;
       else tried[g] = true;
     }
     if (good < 0) break;
     tried[good] = true;
-    const store = nearestBuilding(ctx, from, owner, (slot, kind) => kind.storage !== null && unitsHeld(ctx, slot, good) > 0);
+    const store = nearestBuilding(ctx, from, owner, (slot, kind) => kind.storage !== null && forSale(ctx, slot, good) > 0);
     if (store >= 0) return store;
     if (found.flooded) wet = true;
   }
@@ -450,6 +464,13 @@ export function findSource(ctx: SimContext, from: number, shop: number, owner = 
   found.tile = -1;
   found.flooded = wet;
   return -1;
+}
+
+/** What a shop reports whose buyer found nothing from a road tile: that a store within reach holds its food back, or that the stores are empty. */
+export function nothingToBuy(ctx: SimContext, shop: number, from: number): number {
+  const vendor = kindOf(ctx.content, ctx.state.buildings, shop).vendor;
+  const wants = vendor !== null && accepts(vendor.sells, "food") && foodIn(ctx, shop) === 0;
+  return wants && nearestBuilding(ctx, from, -1, (slot) => holdsAllBack(ctx, slot)) >= 0 ? REPORT_STORE_HELD : REPORT_STORE_NOTHING;
 }
 
 /** Scratch of `findSource`: goods already looked for. */
@@ -480,7 +501,7 @@ function setPlan(good: number, units: number, taker: number): true {
 /** Units of a good, or of any food together, the working stores would have left if the workshops had what they ask for and every shop with a shelf bare enough the next load for it. */
 export function spareInStores(ctx: SimContext, good: number): number {
   const { content } = ctx;
-  const { buildings: b, stock } = ctx.state;
+  const { buildings: b } = ctx.state;
   const category = content.goods[good]?.category;
   let spare = 0;
   for (let i = 0; i < b.highWater; i++) {
@@ -489,7 +510,7 @@ export function spareInStores(ctx: SimContext, good: number): number {
     if ((storage === null && producer === null && vendor === null) || !isWorking(ctx, i)) continue;
     if (producer !== null) spare -= unitsAsked(ctx, i, good);
     else if (vendor !== null) spare -= accepts(vendor.sells, category) && worthTheWay(ctx, i, good) ? loadOf(ctx, i, good) : 0;
-    else for (let g = 0; g < stock.width; g++) if (category === "food" ? content.goods[g]?.category === "food" : g === good) spare += unitsHeld(ctx, i, g);
+    else spare += category === "food" ? freeFood(ctx, i) : unitsHeld(ctx, i, good);
   }
   return spare;
 }
@@ -499,7 +520,7 @@ function planOffering(ctx: SimContext, owner: number, from: number, start: numbe
   const { keepers } = ctx.state;
   for (let i = 0; i < keepers.length; i++) {
     const good = keeperOf(ctx, keepers[i] as (typeof keepers)[number]).offering;
-    const held = unitsHeld(ctx, owner, good);
+    const held = forSale(ctx, owner, good);
     if (held === 0) continue;
     const shrine = nearestBuilding(ctx, from, start, (slot) => offeringAsked(ctx, slot, good) > 0, hasRoadAccess);
     if (shrine < 0) continue;
@@ -547,6 +568,8 @@ function planDelivery(ctx: SimContext, owner: number, from: number, atHome: bool
   /** The first good a workshop asks for that the yard holds, or -1. */
   const askedOf = (slot: number): number => {
     const { producer, monument } = kindOf(ctx.content, ctx.state.buildings, slot);
+    const spread = spreadOf(ctx, slot);
+    if (spread !== null) return unitsHeld(ctx, owner, spread.good) > 0 && unitsAsked(ctx, slot, spread.good) > 0 ? spread.good : -1;
     const inputs = producer !== null ? recipeOf(ctx, slot, producer).inputs : monument !== null ? (stageOf(ctx, slot)?.materials ?? []) : [];
     for (let i = 0; i < inputs.length; i++) {
       const good = (inputs[i] as RecipeDef["output"]).good;
@@ -676,7 +699,7 @@ function sendBuyer(ctx: SimContext, slot: number, kind: BuildingKindDef): void {
   if (tile < 0) return;
   const source = findSource(ctx, tile, slot, slot);
   if (source < 0) {
-    b.report[slot] = found.flooded ? REPORT_ROUTE_FLOODED : hasBareShelf(ctx, slot) ? REPORT_STORE_NOTHING : REPORT_NONE;
+    b.report[slot] = found.flooded ? REPORT_ROUTE_FLOODED : hasBareShelf(ctx, slot) ? nothingToBuy(ctx, slot, tile) : REPORT_NONE;
     return;
   }
   const target = found.tile;

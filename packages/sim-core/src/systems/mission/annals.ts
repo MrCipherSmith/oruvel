@@ -216,3 +216,12 @@ export function annalMonths(state: SimState): AnnalMonth[] {
   }
   return out;
 }
+
+/** True when food was cut on the plots in a month, counted from the calendar's first, or after it. */
+export function cutSince(state: SimState, month: number): boolean {
+  if ((state.annalNow[ANNAL_HARVEST_CUT] as number) > 0) return true;
+  for (let at = state.annals.length - ANNAL_WIDTH; at >= 0 && (state.annals[at + MONTH] as number) >= month; at -= ANNAL_WIDTH) {
+    if ((state.annals[at + ANNAL_HARVEST_CUT] as number) > 0) return true;
+  }
+  return false;
+}

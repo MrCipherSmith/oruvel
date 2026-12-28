@@ -5,6 +5,8 @@
 import type { TextKey } from "@rc/content";
 import type { Trade } from "@rc/content";
 
+import type { ReasonLine } from "./bridge";
+
 export interface PlaceSample {
   readonly x: number;
   readonly y: number;
@@ -17,6 +19,36 @@ export interface CropSample {
   /** Good ids: what stands there, and what comes next. */
   readonly now: string;
   readonly next: string;
+}
+
+/** Silt on a field (D_silt_on_the_fields): what the flood left dry and what was done about it. */
+export interface SpreadSample {
+  readonly at: PlaceSample;
+  /** It is to have silt; `byTown`: because the whole town does it so, not by a word at this field. */
+  readonly on: boolean;
+  readonly byTown: boolean;
+  readonly line: ReasonLine;
+  /** What it still lacks, and where that is; null when there is nothing to wait for. */
+  readonly wants: ReasonLine | null;
+}
+
+/** What a store keeps back for a lean year (D_granary_reserve). */
+export interface ReserveSample {
+  readonly at: PlaceSample;
+  readonly units: number;
+  /** Units the stalls may not take now. */
+  readonly held: number;
+  /** All reserves of the town are open. */
+  readonly open: boolean;
+  /** The reserves a press can set, the lowest first. */
+  readonly choices: readonly number[];
+}
+
+/** All reserves of the town together. */
+export interface ReservesSample {
+  readonly open: boolean;
+  readonly units: number;
+  readonly filled: number;
 }
 
 /** A workshop that can make its good out of one thing or another. */
@@ -34,6 +66,8 @@ export interface GatheringSample {
   readonly gathered: number;
   readonly left: number;
   readonly inSeason: boolean;
+  /** Silt goes to the fields before the workshops; null in a town whose fields take none. */
+  readonly fieldsFirst: boolean | null;
   /** The least and the most a flood can leave within its reach. */
   readonly from: number;
   readonly to: number;

@@ -4,9 +4,9 @@
 
 import { TRADES, type Trade } from "@rc/content";
 
-import { pauseSite, setLodge, setPlotCrop, setRecipe } from "../actions";
+import { openReserves, pauseSite, setLodge, setPlotCrop, setPlotSilt, setRecipe, setReserve, setSiltFirst } from "../actions";
 import { num, t } from "../text/runtime";
-import { tradesAfter, type CropSample, type GatheringSample, type LodgeSample, type RecipeSample, type SiteSample, type SiteStageSample } from "../works";
+import { tradesAfter, type CropSample, type GatheringSample, type LodgeSample, type RecipeSample, type ReserveSample, type ReservesSample, type SiteSample, type SiteStageSample, type SpreadSample } from "../works";
 import { Cord } from "./Cord";
 import { CategoryGlyph, CheckGlyph } from "./glyphs";
 // The shared plate styles come first, so that a panel's own rules win over the bare button's.
@@ -26,6 +26,62 @@ export function CropChoice({ crop }: { readonly crop: CropSample }) {
         {crop.choices.map(({ id, nameKey }) => <option key={id} value={id}>{t(nameKey)}</option>)}
       </select>
     </label>
+  );
+}
+
+/** Silt on this field: what the flood left dry, what is on the way, and the word for this field alone. */
+export function Spread({ spread }: { readonly spread: SpreadSample }) {
+  return (
+    <div class={styles.box} data-testid="inspector-spread" data-on={spread.on ? "yes" : "no"}>
+      <p class={styles.row} data-value="spread">{t(spread.line.key, spread.line.params)}</p>
+      {spread.wants === null ? null : <p class={styles.quiet} data-value="spread-wants">{t(spread.wants.key, spread.wants.params)}</p>}
+      <button type="button" class={choice} data-testid="inspector-spread-switch" onClick={() => setPlotSilt(spread.at, !spread.on)}>
+        {t(spread.on ? "ui.inspector.spread.stop" : "ui.inspector.spread.start")}
+      </button>
+      {spread.byTown && spread.on ? <p class={styles.quiet} data-value="spread-town">{t("ui.inspector.spread.byTown")}</p> : null}
+    </div>
+  );
+}
+
+/** Who gets silt first, for the whole town. On the page of the stores and at every silt yard. */
+export function SiltFirst({ fields }: { readonly fields: boolean }) {
+  return (
+    <div class={styles.box} data-testid="silt-first" data-first={fields ? "fields" : "bricks"}>
+      <p class={styles.row}>{t(fields ? "works.silt.fields" : "works.silt.bricks")}</p>
+      <button type="button" class={choice} data-testid="silt-first-switch" onClick={() => setSiltFirst(!fields)}>{t(fields ? "works.silt.toBricks" : "works.silt.toFields")}</button>
+    </div>
+  );
+}
+
+/** All reserves of the town: how full they are, and the one key that opens or closes them. */
+export function Reserves({ reserves }: { readonly reserves: ReservesSample }) {
+  return (
+    <div class={styles.box} data-testid="reserves" data-open={reserves.open ? "yes" : "no"}>
+      <p class={styles.row}>{t(reserves.units === 0 ? "works.reserve.none" : reserves.open ? "works.reserve.open" : "works.reserve.closed", { filled: reserves.filled, units: reserves.units })}</p>
+      {reserves.units === 0 ? null : <OpenKey open={reserves.open} />}
+    </div>
+  );
+}
+
+function OpenKey({ open }: { readonly open: boolean }) {
+  return <button type="button" class={choice} data-testid="reserves-open" onClick={() => openReserves(!open)}>{t(open ? "works.reserve.toClose" : "works.reserve.toOpen")}</button>;
+}
+
+/** What this store keeps back for a lean year. */
+export function Reserve({ reserve }: { readonly reserve: ReserveSample }) {
+  const units = reserve.units === 0 || reserve.choices.includes(reserve.units) ? reserve.choices : [...reserve.choices, reserve.units].sort((a, b) => a - b);
+  return (
+    <div class={styles.box} data-testid="inspector-reserve">
+      <label class={styles.line}>
+        <span class={styles.name}>{t("ui.inspector.reserve")}</span>
+        <select class={choice} data-testid="inspector-reserve-units" value={String(reserve.units)} onChange={(event) => setReserve(reserve.at, Number(event.currentTarget.value))}>
+          <option value="0">{t("ui.inspector.reserve.none")}</option>
+          {units.map((most) => <option key={most} value={String(most)}>{num(most)}</option>)}
+        </select>
+      </label>
+      {reserve.units === 0 ? null : <p class={styles.quiet} data-value="reserve-held">{t(reserve.open ? "ui.inspector.reserve.open" : "ui.inspector.reserve.held", { units: reserve.held })}</p>}
+      {reserve.units === 0 ? null : <OpenKey open={reserve.open} />}
+    </div>
   );
 }
 
@@ -50,6 +106,7 @@ export function Gathering({ silt }: { readonly silt: GatheringSample }) {
       <p class={styles.row} data-value="gathered">{t("ui.inspector.silt.year", { gathered: silt.gathered, left: silt.left })}</p>
       <p class={styles.quiet} data-value="silt-range">{t("ui.inspector.silt.range", { from: silt.from, to: silt.to })}</p>
       {silt.inSeason ? null : <p class={styles.quiet} data-value="silt-season">{t("ui.inspector.silt.season")}</p>}
+      {silt.fieldsFirst === null ? null : <SiltFirst fields={silt.fieldsFirst} />}
     </div>
   );
 }

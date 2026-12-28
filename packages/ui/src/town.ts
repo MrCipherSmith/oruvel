@@ -5,6 +5,7 @@
 // The sheet that shows them is one, with a page for each (components/Council.tsx). Which page is
 // open is interface state and lives here: it opens when the player asks for it, never by itself.
 
+import type { ReserveSample, ReservesSample } from "./works";
 import { computed, signal } from "@preact/signals";
 import type { TextKey } from "@rc/content";
 
@@ -278,6 +279,10 @@ export interface StoresSample {
   readonly food: FoodOutlookSample;
   /** Every good this mission can have, in the order of the content. */
   readonly goods: readonly GoodRowSample[];
+  /** Null in a town whose stores keep none. */
+  readonly reserves: ReservesSample | null;
+  /** Silt goes to the fields before the workshops; null in a town whose fields take none. */
+  readonly fieldsFirst: boolean | null;
 }
 
 /** A matter that wants the steward now, with the page that goes further. */
@@ -396,6 +401,8 @@ export interface StoreSample {
   readonly room: number;
   /** What the steward told it to keep of each good; absent for a store that is told nothing here (PRD FR-STOR-02, 03). */
   readonly limits?: StoreLimitsSample;
+  /** Where the steward may keep a part of its food back. */
+  readonly reserve?: ReserveSample;
 }
 
 /** What a store does with a good: `limit` is the most units it keeps, null for no limit; `other` is a rule the panel shows and does not set. */

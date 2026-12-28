@@ -53,7 +53,8 @@ function signsOf(view: SimView, content: ContentDb, slot: number, today: number,
     const idle = idleSign(buildings.report(slot));
     // Hands are shared out at the turn of the day: a building of today has not had its turn.
     // A stall that works and has nothing to sell, because its buyer finds no store to fetch from.
-    if (kind.role === "vendor" && buildings.report(slot) === "report.store.nothing" && buildings.stockTotal(slot) === 0) out.push("noGoods");
+    const report = buildings.report(slot);
+    if (kind.role === "vendor" && (report === "report.store.nothing" || report === "report.store.held") && buildings.stockTotal(slot) === 0) out.push("noGoods");
     // A workshop that has nothing to work with. One that is full has no sign: its goods are safe.
     if (buildings.producer(slot)?.idle === "noInput") out.push("noGoods");
     if (idle === "noRoad" || (idle === "noHands" && (buildings.builtDay[slot] ?? 0) + tuning.handsGraceDays < today)) out.push(idle);

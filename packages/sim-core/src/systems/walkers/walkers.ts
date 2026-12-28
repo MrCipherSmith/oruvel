@@ -60,14 +60,16 @@ import { MODE_LAND, MODE_ROAD, ROUTE_FLOODED, ROUTE_FOUND } from "../../routing/
 import { noteRoadUse } from "../build/build";
 import { despawnWalker, spawnWalker } from "../city/entities";
 import {
-  REPORT_CART_NOWHERE, REPORT_NONE, REPORT_ROUTE_FLOODED, REPORT_ROUTE_NONE, REPORT_STORE_NOTHING,
+  REPORT_CART_NOWHERE, REPORT_NONE, REPORT_ROUTE_FLOODED, REPORT_ROUTE_NONE,
   POLICY_REFUSE, accessTileOf, isWorking, kindOf, policyOf, roomFor, staffOf, workersNeededBy,
 } from "../city/rules";
+import { forSale } from "../works/reserve";
+import { spreadSilt } from "../works/spread";
 import { BOOK_CLEARED, BOOK_USED, enter } from "../goods/book";
 import { feastReached } from "../keepers/feast";
 import { shrineRoom } from "../keepers/offering";
 import {
-  findSource, findTaker, goodToBuy, homeDoor, lastSearchFlooded, lastSearchTile, loadCarter, shopRoom, workshopRoom,
+  findSource, findTaker, goodToBuy, homeDoor, lastSearchFlooded, lastSearchTile, loadCarter, nothingToBuy, shopRoom, workshopRoom,
 } from "../goods/cartage";
 import { isUsedBy, larderPerUnit } from "../housing/housing";
 import { moveIn } from "../families/ages";
@@ -474,8 +476,11 @@ function arrive(ctx: SimContext, i: number): void {
         if (room > 0) {
           const amount = walkers.amount[i] as number;
           const put = amount < room ? amount : room;
-          const cell = target * state.stock.width + good;
-          state.stock.data[cell] = (state.stock.data[cell] as number) + put;
+          if (kindOf(content, b, target).plot !== null) spreadSilt(ctx, target, put);
+          else {
+            const cell = target * state.stock.width + good;
+            state.stock.data[cell] = (state.stock.data[cell] as number) + put;
+          }
           walkers.amount[i] = amount - put;
           if (store && put > 0) {
             // Bread that was bought is no harvest.
@@ -520,7 +525,7 @@ function arrive(ctx: SimContext, i: number): void {
           walkers.targetPlusOne[i] = idOfSlot(b, other) + 1;
           sendOnRoute(ctx, i, lastSearchTile(), MODE_ROAD);
         } else {
-          b.report[owner] = REPORT_STORE_NOTHING;
+          b.report[owner] = nothingToBuy(ctx, owner, here);
           goHome(ctx, i, owner, WALKER_BUY_BACK);
         }
         return;
@@ -529,7 +534,8 @@ function arrive(ctx: SimContext, i: number): void {
       const room = shopRoom(ctx, owner, good);
       const cell = target * state.stock.width + good;
       const held = state.stock.data[cell] as number;
-      let take = held < carry ? held : carry;
+      const sold = forSale(ctx, target, good);
+      let take = sold < carry ? sold : carry;
       if (take > room) take = room > 0 ? room : 0;
       state.stock.data[cell] = held - take;
       walkers.goodPlusOne[i] = take > 0 ? good + 1 : 0;

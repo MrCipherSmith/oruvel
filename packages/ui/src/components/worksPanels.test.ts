@@ -84,6 +84,36 @@ describe("the panel of a plot", () => {
   });
 });
 
+describe("silt on the fields and the reserve of a granary (D_silt_on_the_fields, D_granary_reserve)", () => {
+  const press = (testId: string): void => void act(() => find(testId).click());
+
+  it("a plot says what the flood left dry and turns the silt on and off", () => {
+    const spread = { at, on: false, byTown: true, line: { key: "ui.inspector.spread.dry", params: { dry: 12, tiles: 16, done: 0 } }, wants: null };
+    show({ ...(mockInspector("plot") as PlotInspector), spread });
+    expect(value("spread")).toMatch(/12[^]*16/);
+    press("inspector-spread-switch");
+    show({ ...(mockInspector("plot") as PlotInspector), spread: { ...spread, on: true, wants: { key: "ui.inspector.spread.wants", params: { left: 12, coming: 4, stored: 30 } } } });
+    expect(value("spread-wants")).toMatch(/12[^]*4[^]*30/);
+    expect(value("spread-town")).not.toBe("");
+    press("inspector-spread-switch");
+    expect(bridge.commands).toEqual([{ kind: "setPlotSilt", ...at, spread: true }, { kind: "setPlotSilt", ...at, spread: false }]);
+  });
+
+  it("a silt yard has the choice for the whole town", () => {
+    show(building({ silt: { gathered: 30, left: 12, inSeason: true, fieldsFirst: false, from: 20, to: 90 } }));
+    press("silt-first-switch");
+    expect(bridge.commands).toEqual([{ kind: "setSiltFirst", fields: true }]);
+  });
+
+  it("a granary names its reserve, and the same panel opens all of them", () => {
+    show(building({ store: { goods: [], units: 90, room: 600, reserve: { at, units: 75, held: 75, open: false, choices: [50, 100] } } }));
+    expect(value("reserve-held")).toContain("75");
+    choose("inspector-reserve-units", "100");
+    press("reserves-open");
+    expect(bridge.commands).toEqual([{ kind: "setReserve", ...at, units: 100 }, { kind: "openReserves", open: true }]);
+  });
+});
+
 describe("the panel of a workshop and of a silt yard", () => {
   it("offers the recipes by what they are made from, with a word about the other one when it could go on", () => {
     show(building({ recipe: { at, now: 0, better: 1, choices: [{ inputKey: "good.silt.name" }, { inputKey: "good.clay.name" }] } }));
@@ -93,7 +123,7 @@ describe("the panel of a workshop and of a silt yard", () => {
   });
 
   it("says what was gathered, and out of season why nothing is", () => {
-    show(building({ silt: { gathered: 30, left: 12, inSeason: false, from: 20, to: 90 } }));
+    show(building({ silt: { gathered: 30, left: 12, inSeason: false, fieldsFirst: null, from: 20, to: 90 } }));
     expect(value("gathered")).toMatch(/30[^]*12/);
     expect(value("silt-range")).toMatch(/20[^]*90/);
     expect(value("silt-season")).not.toBe("");

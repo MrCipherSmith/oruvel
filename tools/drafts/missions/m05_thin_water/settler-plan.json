@@ -1,5 +1,5 @@
 {
-  "_note": "Build plan of the scripted settler for the draft of mission 5. The reasons and what was tried stand in reasons.md, section 8.",
+  "_note": "Build plan of the scripted settler for the draft of mission 5. The reasons and what was tried stand in reasons.md, sections 8 and 16.",
   "version": 1,
   "mission": "m05_thin_water",
   "road": "road_dirt",
@@ -216,6 +216,12 @@
       "most": 8
     },
     {
+      "building": "silt_yard",
+      "atResidents": 400,
+      "residentsEach": 400,
+      "most": 3
+    },
+    {
       "building": "drying_floor",
       "atResidents": 800,
       "residentsEach": 600,
@@ -307,5 +313,9 @@
         "atResidents": 450
       }
     ]
+  },
+  "lean": {
+    "reserve": 200,
+    "fieldsFirst": true
   }
 }

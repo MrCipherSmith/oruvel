@@ -3,6 +3,8 @@
 //   works.stage   a stage of a monument is done, or the whole of it: a card, once each;
 //   works.low     the Reading promises the sparing flood of the mission: what can be done until then;
 //   works.hands   many field hands are idle while a site or a silt yard is short of them: once a year;
+//   works.reserve homes run short while food lies in the reserves: once a year;
+//   works.filled  a harvest filled the open reserves, and they closed again;
 //   works.fields  fields lack hands in the growing season because the lodge was told to keep them: once a year.
 // In a town without these rules none of the events comes.
 
@@ -20,6 +22,11 @@ export function createWorksCards(view: SimView, content: ContentDb, placeOf: (sl
   const { buildings } = view;
   const lodge = (): { readonly place: HeraldPlace } | Record<string, never> => {
     for (let slot = 0; slot < buildings.slots; slot++) if (buildings.alive[slot] === 1 && view.works.lodge(slot) !== null) return { place: placeOf(slot) };
+    return {};
+  };
+
+  const store = (): { readonly place: HeraldPlace } | Record<string, never> => {
+    for (let slot = 0; slot < buildings.slots; slot++) if (buildings.alive[slot] === 1 && (view.works.reserve(slot)?.held ?? 0) > 0) return { place: placeOf(slot) };
     return {};
   };
 
@@ -43,6 +50,10 @@ export function createWorksCards(view: SimView, content: ContentDb, placeOf: (sl
           return [{ topic: "works.hands", severity: "info", textKey: "herald.works.hands", textParams: { hands: event.hands }, adviceKey: "guide.works.hands", ...lodge() }];
         case "fieldsWait":
           return [{ topic: "works.fields", severity: "warning", textKey: "herald.works.fields", textParams: { fields: event.fields }, adviceKey: "herald.works.fields.advice", ...lodge() }];
+        case "reserveAsked":
+          return [{ topic: "works.reserve", severity: "warning", textKey: "herald.works.reserve", textParams: { people: event.short, units: event.units }, adviceKey: "herald.works.reserve.advice", ...store() }];
+        case "reservesClosed":
+          return [{ topic: "works.filled", severity: "info", textKey: "herald.works.filled", textParams: { units: event.units } }];
         default:
           return [];
       }

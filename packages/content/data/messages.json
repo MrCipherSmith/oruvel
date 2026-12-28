@@ -7,7 +7,7 @@
   "rest": "council",
   "subjects": [
     { "id": "fire", "danger": true, "shows": "card", "topics": ["fire", "left.fire", "sign:fireRisk"] },
-    { "id": "food", "danger": true, "shows": "card", "topics": ["town.famine", "town.thirst", "town.fed", "town.watered", "left.hunger", "left.thirst", "left.noWaterNoFood", "houseDry", "storesEmpty", "stallEmpty", "stallCut", "sign:noGoods", "own.fields"] },
+    { "id": "food", "danger": true, "shows": "card", "topics": ["stallHeld", "works.reserve", "works.filled", "town.famine", "town.thirst", "town.fed", "town.watered", "left.hunger", "left.thirst", "left.noWaterNoFood", "houseDry", "storesEmpty", "stallEmpty", "stallCut", "sign:noGoods", "own.fields"] },
     { "id": "health", "danger": true, "shows": "card", "topics": ["care.health", "care.sick", "care.well", "left.sick", "sign:sick"] },
     { "id": "leaving", "danger": true, "shows": "card", "topics": ["left", "fell", "houseFalling", "town.few", "town.back", "care.unhappy"] },
     { "id": "buildings", "danger": false, "shows": "card", "topics": ["care", "noRoad", "roadFlooded", "noRoute", "noWay", "storeFull", "noWorkers", "own.idle", "own.idleHall", "own.craft", "sign"] },

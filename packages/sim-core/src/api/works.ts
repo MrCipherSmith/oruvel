@@ -12,9 +12,12 @@ import { crewReady, crewsOut, knowsTrade } from "../systems/works/crews";
 import { cropsFor } from "../systems/works/orders";
 import { fieldsCall, ownCrews } from "../systems/works/seasonal";
 import { labourAllowed, siteComplete, stageOf, stagePercent } from "../systems/works/site";
+import { foodIn, freeFood, hasReserves } from "../systems/works/reserve";
+import { dryTiles, hasSpread, spreadOf, wantsSilt } from "../systems/works/spread";
+import { dateAtTickInto } from "../kernel/calendar";
 import { siltUnits } from "../systems/works/silt";
 import {
-  COL_EXTRA, COL_FIELDS_LAST, COL_GATHERED, COL_LABOUR, COL_LEARN, COL_NEXT_CROP, COL_ORDER, COL_PAUSED, COL_SPENT, COL_STAGE, COL_TRADE, COL_TRADES, rowOf,
+  COL_DOSES, COL_EXTRA, COL_FIELDS_LAST, COL_GATHERED, COL_LABOUR, COL_LEARN, COL_NEXT_CROP, COL_ORDER, COL_PAUSED, COL_RESERVE, COL_SILT, COL_SPENT, COL_STAGE, COL_TRADE, COL_TRADES, rowOf,
 } from "../systems/works/works-state";
 
 /** Why a site stands still, one plain cause: the first in this order that holds. */
@@ -112,11 +115,56 @@ export interface GatheringAnswer {
   readonly byStrength: readonly number[];
 }
 
+/** What a store keeps back for a lean year (systems/works/reserve.ts). */
+export interface ReserveAnswer {
+  /** Units it is told to keep, and the most it may be told: its room. */
+  readonly units: number;
+  readonly most: number;
+  /** Units of food that lie in it, and those of them the stalls may not take now. */
+  readonly food: number;
+  readonly held: number;
+}
+
+export interface ReservesAnswer {
+  readonly open: boolean;
+  /** Units all stores together are told to keep, and how much of that lies there. */
+  readonly units: number;
+  readonly filled: number;
+}
+
+/** Silt on a field (systems/works/spread.ts). */
+export interface SpreadAnswer {
+  /** It is to have silt; `ownWord`: because the steward said so at this field, not for the town. */
+  readonly on: boolean;
+  readonly ownWord: boolean;
+  /** Tiles of it, those this year's flood does not reach, and those of them that had their silt. */
+  readonly tiles: number;
+  readonly dry: number;
+  readonly done: number;
+  /** Units all dry tiles take, those spread, and those on the way. */
+  readonly needs: number;
+  readonly spread: number;
+  readonly coming: number;
+  /** The months of silt: still to come this year, now, or over. */
+  readonly season: "before" | "now" | "over";
+  /** Index of the good, and the fertility a tile gains in thousandths of the cap. */
+  readonly good: number;
+  readonly gainPermille: number;
+}
+
 export interface WorksView {
   /** False in a town without these rules; every answer below is null there. */
   readonly on: boolean;
   /** The plot in a slot, or null. */
   crop(slot: number): CropAnswer | null;
+  /** What the store in a slot keeps back; null for one that cannot. */
+  reserve(slot: number): ReserveAnswer | null;
+  /** All reserves together; null in a town whose stores keep none. */
+  reserves(): ReservesAnswer | null;
+  /** Silt on the field in a slot; null where none can be spread. */
+  spread(slot: number): SpreadAnswer | null;
+  /** True while silt goes to the fields before the workshops; null in a town whose fields take none. */
+  readonly fieldsFirst: boolean | null;
   /** The silt yard in a slot, or null. */
   gathering(slot: number): GatheringAnswer | null;
   /** Another recipe of the workshop in a slot for which the stores hold every input, or -1. */
@@ -232,6 +280,41 @@ export function worksView(ctx: SimContext): WorksView {
       const now = (ctx.state.buildings.cropPlusOne[slot] as number) - 1;
       const next = rowOf(ctx.state.works, slot, COL_NEXT_CROP);
       return { choices: cropsFor(ctx, slot), now, next: next === 0 ? now : next - 1 };
+    },
+    reserve(slot) {
+      const storage = kindAt(slot)?.storage;
+      if (storage?.reserve === undefined) return null;
+      const food = foodIn(ctx, slot);
+      return { units: rowOf(ctx.state.works, slot, COL_RESERVE), most: storage.capacity, food, held: food - freeFood(ctx, slot) };
+    },
+    reserves() {
+      if (!hasReserves(ctx)) return null;
+      let [units, filled] = [0, 0];
+      for (let i = 0; i < ctx.state.buildings.highWater; i++) {
+        if (kindAt(i)?.storage?.reserve === undefined) continue;
+        const kept = rowOf(ctx.state.works, i, COL_RESERVE);
+        const food = foodIn(ctx, i);
+        units += kept;
+        filled += food < kept ? food : kept;
+      }
+      return { open: ctx.state.works.reservesOpen !== 0, units, filled };
+    },
+    get fieldsFirst() { return hasSpread(ctx) ? ctx.state.works.fieldsFirst === 1 : null; },
+    spread(slot) {
+      if (kindAt(slot) === null) return null;
+      const rule = spreadOf(ctx, slot);
+      if (rule === null) return null;
+      const b = ctx.state.buildings;
+      const dry = dryTiles(ctx, slot);
+      const units = rowOf(ctx.state.works, slot, COL_DOSES);
+      const { monthIndex } = dateAtTickInto(content.calendar, ctx.state.tick, { yearIndex: 0, monthIndex: 0, seasonIndex: 0, dayIndex: 0, dayOfYear: 0, tickOfDay: 0 });
+      return {
+        on: wantsSilt(ctx, slot), ownWord: rowOf(ctx.state.works, slot, COL_SILT) !== 0,
+        tiles: (b.w[slot] as number) * (b.h[slot] as number), dry, done: (units / rule.unitsPerTile) | 0,
+        needs: dry * rule.unitsPerTile, spread: units, coming: underWayTo(ctx, slot, rule.good),
+        season: rule.months.includes(monthIndex) ? "now" : rule.months.every((month) => month < monthIndex) ? "over" : "before",
+        good: rule.good, gainPermille: ((rule.fertility * 1000) / content.flood.fertilityCap) | 0,
+      };
     },
     gathering(slot) {
       const producer = kindAt(slot)?.producer ?? null;

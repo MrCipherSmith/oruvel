@@ -10,7 +10,7 @@ import type { GoodRoomSample, MakingSample, ReasonLine, StoreSample, SwitchSampl
 
 import { craftWords } from "../refbook/craftFacts";
 import type { GoodPicture } from "./cityReadings";
-import { storeLimits } from "./storeLimits";
+import { storeLimits, storeReserve } from "./storeLimits";
 
 export interface TownBuildings {
   making(slot: number, kind: BuildingKindDef): MakingSample | undefined;
@@ -44,9 +44,10 @@ export function createTownBuildings(view: SimView, content: ContentDb, mission: 
       const room = kind.storage?.capacity ?? kind.vendor?.stockRoom;
       if (room === undefined) return undefined;
       const limits = storeLimits(view, content, mission, picture, slot, limitStep);
+      const reserve = storeReserve(view, slot, limitStep);
       return {
         goods: content.goods.flatMap((good, index) => (buildings.stock(slot, index) > 0 ? [{ goodKey: good.nameKey, picture: pictureOf(index), units: buildings.stock(slot, index) }] : [])),
-        units: buildings.stockTotal(slot), room, ...(limits === undefined ? {} : { limits }),
+        units: buildings.stockTotal(slot), room, ...(limits === undefined ? {} : { limits }), ...(reserve === undefined ? {} : { reserve }),
       };
     },
     switchOf(slot) {

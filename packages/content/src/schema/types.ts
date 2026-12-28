@@ -192,6 +192,26 @@ export interface StorageDef {
   readonly trades: RouteKind | null;
   /** Who comes with a visit, a walker of the valley or the one that steers a boat: index into `ContentDb.walkers.kinds`, or -1 where nobody is seen and a visit stands there on its day. */
   readonly callerWalker: number;
+  /** Absent for a store that cannot keep a part of its food back from the stalls (D_granary_reserve). */
+  readonly reserve?: ReserveDef;
+}
+
+/** A store in which the steward may name a reserve of food (D_granary_reserve). */
+export interface ReserveDef {
+  /** Share of the residents with less than a month in the larder, in percent, at which the Herald asks whether to open what is held. */
+  readonly askAtPercent: number;
+}
+
+/** What a field takes from the silt gathered in the valley (D_silt_on_the_fields). */
+export interface SpreadDef {
+  /** Index into `ContentDb.goods`. */
+  readonly good: number;
+  /** Units one tile takes in a year. */
+  readonly unitsPerTile: number;
+  /** Fertility a tile gains by them, up to `FloodDef.fertilityCap`. */
+  readonly fertility: number;
+  /** Indices into `CalendarDef.months`: when it may be spread. */
+  readonly months: readonly number[];
 }
 
 export interface VendorDef {
@@ -230,6 +250,8 @@ export interface PlotDef {
   /** Share of its fertility a tile loses when its crop is cut, in percent. */
   readonly harvestSpendPercent: number;
   readonly crops: readonly CropDef[];
+  /** Absent for a plot that silt cannot be spread on. */
+  readonly spread?: SpreadDef;
 }
 
 export interface BuildingKindDef {

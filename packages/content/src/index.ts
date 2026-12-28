@@ -1,6 +1,6 @@
 export type {
   GuestChoiceDef, GuestPeopleDef, GuestsDef, LaterVisitorsDef, VisitorsDef,
-  BridgeDef, BuildingKindDef, BuildingRole, CalendarDef, ClosureDef, ContentDb, CropDef, EconomyDef, FloodCurvePoint,
+  BridgeDef, BuildingKindDef, BuildingRole, CalendarDef, ClosureDef, ContentDb, CropDef, EconomyDef, ReserveDef, SpreadDef, FloodCurvePoint,
   FloodDef, FloodStrengthDef, GoalDef, GoodCategory, GoodDef, HousingDef, HousingTierDef, LabourDef, MissionSpec,
   MonthDef, MoodDef, PatrolDef, PlanBuildingDef, PlanPlotDef, PlanRoadDef, PlotDef, RawContent, ReferencePlanDef, RiskDef,
   RoadAccessRule, RoadKindDef, SeasonDef, SectorDef, ServiceDef, StorageDef, TerrainKindDef, TextCatalogue, TextCatalogues,

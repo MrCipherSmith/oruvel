@@ -874,7 +874,24 @@ export interface FieldsWaitEvent {
   readonly fields: number;
 }
 
+/** The reserves were open and closed again by themselves: a harvest has filled them. */
+export interface ReservesClosedEvent {
+  readonly kind: "reservesClosed";
+  /** Units all of them keep together. */
+  readonly units: number;
+}
+
+/** Homes run short while food lies in the reserves. Once a year at the most. */
+export interface ReserveAskedEvent {
+  readonly kind: "reserveAsked";
+  readonly units: number;
+  /** Residents with less than a month in the larder. */
+  readonly short: number;
+}
+
 export type SimEvent =
+  | ReservesClosedEvent
+  | ReserveAskedEvent
   | GuestsArrivedEvent
   | GuestsAnsweredEvent
   | GuestsLeftEvent

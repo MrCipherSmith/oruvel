@@ -9,7 +9,7 @@ import { NO_ENTITY } from "../../entities/stores";
 import { RUIN_RUBBLE } from "../../entities/buildings";
 import type { SimContext } from "../../kernel/state";
 import { footprintDistance, kindOf } from "../city/rules";
-import { COL_GATHERED, COL_SPENT, rowOf, setRow } from "./works-state";
+import { COL_DOSES, COL_GATHERED, COL_SPENT, rowOf, setRow } from "./works-state";
 
 /** True when an older yard than the one in `slot` reaches the tile. */
 function olderYardReaches(ctx: SimContext, slot: number, x: number, y: number): boolean {
@@ -72,5 +72,6 @@ export function forgetSilt(ctx: SimContext): void {
     if (b.alive[i] !== 1) continue;
     setRow(works, i, COL_GATHERED, 0);
     setRow(works, i, COL_SPENT, 0);
+    setRow(works, i, COL_DOSES, 0);
   }
 }

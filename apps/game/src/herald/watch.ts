@@ -850,6 +850,8 @@ export function createTownWatch(options: TownWatchOptions): TownWatch {
           adviceKey: advice.key, ...(advice.params === undefined ? {} : { adviceParams: advice.params }), place: words.place,
         };
       }
+      case "report.store.held":
+        return buildings.stockTotal(slot) > 0 ? null : { topic: "stallHeld", severity: "notice", textKey: "herald.works.held", adviceKey: "herald.works.reserve.advice", place };
       default:
         // Fire and rubble are not told from reports: they have their own states (see the header).
         return null;

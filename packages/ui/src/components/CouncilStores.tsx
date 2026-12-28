@@ -14,6 +14,7 @@ import { button, Fact, NO_WORDS } from "./councilParts";
 import styles from "./Council.module.css";
 import own from "./CouncilTown.module.css";
 import { CheckGlyph, WarnGlyph } from "./glyphs";
+import { Reserves, SiltFirst } from "./WorksPanels";
 import { ChevronGlyph, DownGlyph, EvenGlyph, StoresGlyph, UpGlyph } from "./townGlyphs";
 
 /** Tenths of a month as a number a person says: "4,5", and from ten months on without the tenth. */
@@ -98,6 +99,8 @@ export function StoresPage({ sample }: { readonly sample: StoresSample }) {
           <span>{t(food.fields.key, food.fields.params)}</span>
         </p>
       )}
+      {sample.reserves === null ? null : <Reserves reserves={sample.reserves} />}
+      {sample.fieldsFirst === null ? null : <SiltFirst fields={sample.fieldsFirst} />}
       <div>
         <h3 class={styles.heading}>{t("council.stores.goods")}</h3>
         <p class={styles.note}>{t("council.stores.hint")}</p>

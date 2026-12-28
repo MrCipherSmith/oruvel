@@ -179,6 +179,12 @@ export interface SettlerPlan {
   readonly budgetRuns?: { readonly seeds: readonly number[]; readonly years: number };
   /** The most a building of a kind may keep of a good: "keep at most", as a steward sets it so that one good does not fill the yards. */
   readonly limits?: readonly { readonly building: string; readonly good: string; readonly limit: number }[];
+  /**
+   * What the town does for lean years where its stores can keep a reserve and its fields take silt (D_granary_reserve,
+   * D_silt_on_the_fields). `reserve`: units of food each granary keeps back, named once it holds half as much again; all are opened
+   * when a tenth of the people have less than a month at home. `fieldsFirst`: silt goes to the fields before the workshops.
+   */
+  readonly lean?: { readonly reserve: number; readonly fieldsFirst: boolean };
   /** Trade with partner towns and the requests of neighbours (mission 4; market.ts). Absent: no route is opened and no request answered, which declines it. */
   readonly market?: MarketPlan;
   /** Jobs a new building may create beyond the present workforce. */
@@ -449,6 +455,11 @@ export function parsePlan(doc: unknown): SettlerPlan {
       }
       if (list === "crops" && typeof read(entry, "feeds") !== "boolean") throw new Error(`settler plan: crops[${String(k)}].feeds must be true or false`);
     });
+  }
+  if (read(doc, "lean") !== undefined) {
+    const reserve = read(doc, "lean.reserve");
+    if (typeof reserve !== "number" || !Number.isInteger(reserve) || reserve < 0) throw new Error("settler plan: lean.reserve must be a whole number from 0");
+    if (typeof read(doc, "lean.fieldsFirst") !== "boolean") throw new Error("settler plan: lean.fieldsFirst must be true or false");
   }
   if (read(doc, "market") !== undefined) {
     if (!(REQUEST_POLICIES as readonly unknown[]).includes(read(doc, "market.requests"))) throw new Error(`settler plan: market.requests must be one of ${REQUEST_POLICIES.join(", ")}`);

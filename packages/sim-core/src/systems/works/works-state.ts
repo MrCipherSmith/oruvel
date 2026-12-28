@@ -22,9 +22,11 @@ import { hashInt } from "../../kernel/hash";
  * `on`: 1 in a town with these rules. `firstStageDay`: the day on which the first stage of any monument was done, plus one.
  * `lastStageDay`: the same of the latest stage.
  * The scripted flood (low-year.ts): `lowPhase`, `lowYear` the year (from 1) of that flood, `lowWorst` the worst month end since its peak,
- * homes without food in a thousand. `toldHands`, `toldFields`: the year (from 1) in which the Herald last spoke of idle field hands, and of unsown fields.
+ * homes without food in a thousand.
+ * Reserves (reserve.ts): `reservesOpen` the day they were opened, plus one, 0 while they are closed; `toldHeld` the year (from 1) in which the Herald
+ * asked about them. `fieldsFirst`: 1 while silt goes to the fields before the workshops (spread.ts). `toldHands`, `toldFields`: the year (from 1) in which the Herald last spoke of idle field hands, and of unsown fields.
  */
-export const WORKS_NUMBERS = ["on", "firstStageDay", "lastStageDay", "lowPhase", "lowYear", "lowWorst", "toldHands", "toldFields"] as const;
+export const WORKS_NUMBERS = ["on", "firstStageDay", "lastStageDay", "lowPhase", "lowYear", "lowWorst", "toldHands", "toldFields", "reservesOpen", "fieldsFirst", "toldHeld"] as const;
 export type WorksNumber = (typeof WORKS_NUMBERS)[number];
 
 /** Crews of a lodge, its own first and the seasonal ones behind them; the content allows no more. */
@@ -37,6 +39,8 @@ export const MOST_CREWS = 8;
  * Lodge: `trades` 1 while the steward names the trades, 0 while the crews follow the site; `fieldsLast` 1 while it may keep field hands
  * at sowing time; `extra` its seasonal crews; `order0..` the trade the steward named, `trade0..` the trade the crew has,
  * `learn0..` days of learning left, `shift0..` days worked and rested of the running shift.
+ * Plot: `silt` what the steward said of silt for this field, 0 as the town, 1 yes, 2 no; `doses` units spread on it this year.
+ * Store: `reserve` units of food it keeps back from the stalls.
  * Monument: `stage` stages done; `labour` shifts given to the running one; `paused`.
  */
 export const ROW_NUMBERS = [
@@ -45,6 +49,7 @@ export const ROW_NUMBERS = [
   "trade0", "trade1", "trade2", "trade3", "trade4", "trade5", "trade6", "trade7",
   "learn0", "learn1", "learn2", "learn3", "learn4", "learn5", "learn6", "learn7",
   "shift0", "shift1", "shift2", "shift3", "shift4", "shift5", "shift6", "shift7",
+  "silt", "doses", "reserve",
 ] as const;
 export type RowNumber = (typeof ROW_NUMBERS)[number];
 
@@ -64,6 +69,9 @@ export const COL_ORDER = 11;
 export const COL_TRADE = COL_ORDER + MOST_CREWS;
 export const COL_LEARN = COL_TRADE + MOST_CREWS;
 export const COL_SHIFT = COL_LEARN + MOST_CREWS;
+export const COL_SILT = COL_SHIFT + MOST_CREWS;
+export const COL_DOSES = COL_SILT + 1;
+export const COL_RESERVE = COL_SILT + 2;
 /** Columns that hold a good's index plus one. */
 const GOOD_COLUMNS = [COL_NEXT_CROP, COL_GREW] as const;
 
@@ -80,7 +88,7 @@ export interface SavedWorks {
 }
 
 export function noWorks(): WorksState {
-  return { on: 0, firstStageDay: 0, lastStageDay: 0, lowPhase: 0, lowYear: 0, lowWorst: 0, toldHands: 0, toldFields: 0, rows: createWide(Uint16Array, ROW_NUMBERS.length, 0) };
+  return { on: 0, firstStageDay: 0, lastStageDay: 0, lowPhase: 0, lowYear: 0, lowWorst: 0, toldHands: 0, toldFields: 0, reservesOpen: 0, fieldsFirst: 0, toldHeld: 0, rows: createWide(Uint16Array, ROW_NUMBERS.length, 0) };
 }
 
 /** A new town: it has these rules when its content does. */
@@ -160,6 +168,8 @@ export function worksProblems(works: WorksState, content: ContentDb, b: Building
     const kind = content.buildings[b.kind[i] as number];
     if (rowOf(works, i, COL_STAGE) > (kind?.monument?.stages.length ?? 0)) problems.push(`works: slot ${String(i)} has more stages done than its kind has`);
     if (rowOf(works, i, COL_EXTRA) > (kind?.role === "lodge" ? (content.works?.seasonalCrews ?? 0) : 0)) problems.push(`works: slot ${String(i)} has more seasonal crews than it may`);
+    if (rowOf(works, i, COL_RESERVE) > (kind?.storage?.reserve === undefined ? 0 : kind.storage.capacity)) problems.push(`works: slot ${String(i)} keeps back more than it may`);
+    if (rowOf(works, i, COL_SILT) > (kind?.plot?.spread === undefined ? 0 : 2)) problems.push(`works: slot ${String(i)} is told of silt it cannot take`);
   }
   return problems;
 }

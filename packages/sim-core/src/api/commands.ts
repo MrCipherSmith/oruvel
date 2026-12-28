@@ -320,6 +320,34 @@ export interface PauseSiteCommand {
   readonly paused: boolean;
 }
 
+/** Names how many units of food the store that covers tile (x, y) keeps back from the stalls; 0 for none (systems/works/reserve.ts). */
+export interface SetReserveCommand {
+  readonly kind: "setReserve";
+  readonly x: number;
+  readonly y: number;
+  readonly units: number;
+}
+
+/** Opens every reserve of the town at once, or closes them. */
+export interface OpenReservesCommand {
+  readonly kind: "openReserves";
+  readonly open: boolean;
+}
+
+/** Who gets silt first, for the whole town: the fields, or the workshops (systems/works/spread.ts). */
+export interface SetSiltFirstCommand {
+  readonly kind: "setSiltFirst";
+  readonly fields: boolean;
+}
+
+/** Whether silt is spread on the plot that covers tile (x, y), whatever the town's choice. */
+export interface SetPlotSiltCommand {
+  readonly kind: "setPlotSilt";
+  readonly x: number;
+  readonly y: number;
+  readonly spread: boolean;
+}
+
 // Developer commands (FR-SAVE-16). They exist for tests and developer builds and are not
 // reachable from the release interface. The first one a city accepts marks its state for
 // good: `SimView.devCommandsUsed` is true from then on and nothing clears it.
@@ -366,6 +394,7 @@ export type Command =
   | AnswerWareOrderCommand | SendWareOrderCommand | TradeWithVisitorsCommand | AdmitVisitorsCommand | LetVisitorsBuyCommand | AnswerGuestsCommand | RaiseFamiliesCommand | NameFirstChildCommand | SetOfferingCommand | HoldFeastCommand
   | AnswerRequestCommand | SendRequestCommand | OpenRouteCommand | SetTradePolicyCommand
   | SetPlotCropCommand | SetRecipeCommand | SetLodgeCommand | PauseSiteCommand
+  | SetReserveCommand | OpenReservesCommand | SetSiltFirstCommand | SetPlotSiltCommand
   | DevCommand;
 export type CommandKind = Command["kind"];
 
@@ -643,6 +672,24 @@ export function normalizeCommand(input: unknown): Command | RejectReason {
       const paused = raw["paused"];
       if (!isInt32(x) || !isInt32(y) || typeof paused !== "boolean") return "reject.command.malformed";
       return Object.freeze({ kind: "pauseSite", x, y, paused });
+    }
+    case "setReserve": {
+      const { x, y, units } = raw;
+      if (!isInt32(x) || !isInt32(y) || !isInt32(units)) return "reject.command.malformed";
+      return Object.freeze({ kind: "setReserve", x, y, units });
+    }
+    case "openReserves": {
+      const { open } = raw;
+      return typeof open === "boolean" ? Object.freeze({ kind: "openReserves", open }) : "reject.command.malformed";
+    }
+    case "setSiltFirst": {
+      const { fields } = raw;
+      return typeof fields === "boolean" ? Object.freeze({ kind: "setSiltFirst", fields }) : "reject.command.malformed";
+    }
+    case "setPlotSilt": {
+      const { x, y, spread } = raw;
+      if (!isInt32(x) || !isInt32(y) || typeof spread !== "boolean") return "reject.command.malformed";
+      return Object.freeze({ kind: "setPlotSilt", x, y, spread });
     }
     case "undoLastPlacement":
       return Object.freeze({ kind: "undoLastPlacement" });

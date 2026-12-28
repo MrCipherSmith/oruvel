@@ -12,7 +12,7 @@ import type { Command, GoalKind } from "@rc/sim-core";
 import type { LayerStep } from "./overview";
 import type { TextParams } from "./text/format";
 import type { ShrineSample } from "./keepers";
-import type { CropSample, GatheringSample, LodgeSample, RecipeSample, SiteSample } from "./works";
+import type { CropSample, GatheringSample, LodgeSample, RecipeSample, SiteSample, SpreadSample } from "./works";
 import type { CouncilPage, MakingSample, StoreSample, SwitchSample, TownSample } from "./town";
 
 /** The running speeds the time control offers; pause is separate (FR-TIME-01). */
@@ -484,6 +484,8 @@ export interface PlotInspector extends InspectorCommon {
   readonly slot: "plot";
   /** Where more than one crop may be sown. */
   readonly crop?: CropSample;
+  /** Where silt can be spread. */
+  readonly spread?: SpreadSample;
   readonly tiles: number | null;
   readonly cropKey: TextKey | null;
   readonly expectedYield: number | null;

@@ -12,8 +12,8 @@ All numbers are tunables. "Must" = without it the mission is not the mission of 
 |---|---|---|---|
 | 1 | Groves that mature | FR-FARM-05 | **built** |
 | 2 | The dry season of the drying floor | known (FR-FARM-10, FR-PROD-06) | must |
-| 3 | Gathering and spreading silt | known (FR-FLOD-09, FR-FARM-08, FR-FARM-09) | must |
-| 4 | Store policies | known (FR-STOR-02, -03); interplay with buyers new | must |
+| 3 | Gathering and spreading silt | FR-FLOD-09, FR-FARM-08, FR-FARM-09 | **built** |
+| 4 | Store policies | FR-STOR-02, -03; the reserve new | **built**, but for one good a granary |
 | 5 | The pair of thin years and the halved quota | the turn known (PRD 8.7), its schedule and guards new | must |
 | 6 | The neighbour who sells grain | known (FR-TRAD-01 to -08); two fixed months new | must |
 | 7 | Months of food, and early signs | page **built** (FR-STOR-05); signs new | must |
@@ -62,7 +62,10 @@ food of its own in a larder.
 - Given 15 fish in the granaries and `keepFish` 20, when a carter is free, then none is sent to the floor.
 - Given a house with fish and dried fish only, then its larder counts two kinds of food.
 
-## 3. Gathering and spreading silt (must)
+## 3. Gathering and spreading silt (**built**)
+
+> Built 2026-12-28 as `D_silt_on_the_fields`. Otherwise than below: the choice of the town also decides for the fields (with "fields first" every field asks; at a field one may say always or never), no tile keeps a bit (the units
+> spread this year say which tiles are done, in their order), and the yard gathers by the rule of mission 3. Not built: silt ground in the water lens.
 
 **Rule, gathering.** In Mudfoot and Sprout a `silt_yard` (4 hands, touches floodplain or marsh) gathers 1 unit from each silt-holding tile within `silt.reach` = 6, at most `silt.gatherPerDay` = 2 a day,
 so 96 a year. A floodplain tile holds silt if this year's flood covered it and nothing stands on it; a marsh tile always. What is not gathered by the end of Sprout is gone. A tile in
@@ -84,7 +87,9 @@ The water lens shows silt ground of this year and whose yard it is.
 - Given `silt.first` = `bricks` and silt for only one of them, then the brickyard is served first.
 - Given a harvest after spreading, then the next year keeps 35 % of what is left, as for flood silt.
 
-## 4. Store policies (must)
+## 4. Store policies (**built**)
+
+> The rules per good came with mission 3. `holdBack` was built 2026-12-28 as `D_granary_reserve`, simpler than below: one number of units for all the food of a granary, not one for each good. The reserves close again when a harvest has filled them.
 
 **Rule.** Per granary and goods yard and per good: `accept`, `refuse`, `keepAtMost n`, `emptyOut`.
 - `keepAtMost n`: carters bring no more once stock plus what is on the way reaches n; what is above n stays until eaten.

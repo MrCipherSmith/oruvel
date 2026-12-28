@@ -30,7 +30,7 @@ The owner took mission 5 up again. Branch `fix-/project-thread-cipn09`, on `main
 |---|---|
 | Trial goals 1,100 / 60 / 900 | 1,500 residents, 200 in garden residences or better, Year in Store, Memory 3 |
 | No scripted pair of thin years: the draw brings them, unannounced | the turn, `core-needs.md` 5. **The texts of the turn are in the catalogues but nothing plays them yet** |
-| Floors that dry all year, silt only for bricks (groves have their real rule since 2026-12-26) | `core-needs.md` 2 and 3 |
+| Floors that dry all year (groves have their real rule since 2026-12-26, silt and the reserve since 2026-12-28) | `core-needs.md` 2 |
 | `sesame_bed` | a plot with the crop sesame |
 | No share for the valley, no Keepers | `core-needs.md` 8 and 9 |
 
@@ -88,7 +88,7 @@ In words only, `core-needs.md` 8: a pale upright slab with a slanted top and sev
 
 ## Joining the draft into the game
 
-1. Build the rules of `core-needs.md` in this order: 3 silt, 2 dry season, 4 store policies, 6 the route, 5 the pair, 8 Nehiru, 10 goals (1 and the count of 7 are built). After each, run the table of ten seeds again.
+1. Build the rules of `core-needs.md` in this order: 2 dry season, 5 the pair, 8 Nehiru, 10 goals (1, 3, 4, 6 and the count of 7 are built). After each, run the table of ten seeds again.
 2. Copy `mission.json`, `map.json`, `layers.bin`, `settler-plan.json` to `packages/content/data/missions/m05_thin_water/`. Drop `sesame_bed` and the change of the carrier station from `own.json` or decide question 7.
 3. Freeze the map anew into that folder with the same seed; the hash must stay `d7b32c7c`. Move the paths in its origin record.
 4. Move the texts into `packages/content/text/ru.json` and `en.json`. The keys `herald.orrin.*`, `letter.orrin.*`, `count.orrin.*`, `guide.orrin.*`, `keeper.nehiru.*` are proposals; rename them to the catalogue's order.

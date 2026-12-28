@@ -14,7 +14,7 @@ import { stageOf } from "./site";
 import { COL_FIELDS_LAST, COL_NEXT_CROP, COL_ORDER, COL_PAUSED, COL_TRADES, setRow } from "./works-state";
 
 /** The slot of what stands on a tile, or -1; rubble takes no orders. */
-function standing(ctx: SimContext, x: number, y: number): number {
+export function standing(ctx: SimContext, x: number, y: number): number {
   const { grid, buildings } = ctx.state;
   if (x < 0 || y < 0 || x >= grid.width || y >= grid.height) return -1;
   const id = grid.layers.occupant[y * grid.width + x] as number;

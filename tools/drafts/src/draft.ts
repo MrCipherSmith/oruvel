@@ -10,6 +10,7 @@ import { compileContent, contentTextKeys, textCatalogues } from "@rc/content";
 import type { ContentDb, OwnKinds, RawContent, TextCatalogue } from "@rc/content";
 import { keeperTexts, withKeepers } from "@rc/content/keepers";
 import { routeTexts, withRoutes } from "@rc/content/routes";
+import { withWorks, worksTexts } from "@rc/content/works";
 import { joinKinds, withCrops } from "@rc/content/mission-set";
 import { OWN_KINDS, SHRINES } from "@rc/settler";
 import { mission2Texts, rawMission2Content } from "@rc/content/mission-2";
@@ -120,14 +121,17 @@ export const later = readJson(resolve(SHARED, "later-kinds.json")) as unknown as
 /** True for a draft whose mission.json names Keepers who have arrived (`keepers`, D_keepers): then their documents are laid on. */
 export const hasKeepers = (draft: Draft): boolean => draft.mission["keepers"] !== undefined;
 
+/** True for a draft one of whose own kinds gathers from the ground: then the rules of works are laid on (D_works), and with them silt on the fields and reserves. */
+export const hasWorks = (draft: Draft): boolean => (draft.own.buildings ?? []).some((kind) => (kind["producer"] as Json | undefined)?.["gathers"] !== undefined);
+
 /** True for a draft whose mission.json names partner towns (`trade`, D_trade_routes): then the caravan rest, the dock and who comes to them are laid on. */
 export const hasRoutes = (draft: Draft): boolean => draft.mission["trade"] !== undefined;
 
 const PLAIN = "export const rawMission2Content: RawContent =";
-/** The source of the content package's `src/mission2.ts` for the page, with the Keepers and the routes laid on as `rawDraft` does it. */
-export function withMoreInSource(source: string, more: { readonly keepers: boolean; readonly routes: boolean }): string {
+/** The source of the content package's `src/mission2.ts` for the page, with the Keepers, the works and the routes laid on as `rawDraft` does it. */
+export function withMoreInSource(source: string, more: { readonly keepers: boolean; readonly works: boolean; readonly routes: boolean }): string {
   if (source.split(PLAIN).length !== 2) throw new Error("src/mission2.ts names its raw documents in another way than tools/drafts expects");
-  const layers = [...(more.keepers ? [["withKeepers", "./keepersSet"]] : []), ...(more.routes ? [["withRoutes", "./routesSet"]] : [])] as [string, string][];
+  const layers = [...(more.keepers ? [["withKeepers", "./keepersSet"]] : []), ...(more.works ? [["withWorks", "./worksSet"]] : []), ...(more.routes ? [["withRoutes", "./routesSet"]] : [])] as [string, string][];
   if (layers.length === 0) return source;
   const imports = layers.map(([name, file]) => `import { ${name} } from "${file}";\n`).join("");
   const laidOn = layers.reduce((inner, [name]) => `${name}(${inner})`, "plainContent");
@@ -149,7 +153,7 @@ export function overlayOf(draft: Draft): Overlay {
   const housing = readJson(resolve(DATA, "housing-tiers.json"));
   const models = readJson(resolve(DATA, "building-models.json"));
   const { own } = draft;
-  const kept = (language: Language): TextCatalogue => ({ ...(hasKeepers(draft) ? keeperTexts[language] : {}), ...(hasRoutes(draft) ? routeTexts[language] : {}) });
+  const kept = (language: Language): TextCatalogue => ({ ...(hasKeepers(draft) ? keeperTexts[language] : {}), ...(hasWorks(draft) ? worksTexts[language] : {}), ...(hasRoutes(draft) ? routeTexts[language] : {}) });
   const plots = withCrops(set1["kinds"] as Json[], [...later.crops, ...(own.crops ?? [])]);
   return {
     "data/buildings/set-1.json": { ...set1, kinds: joinKinds(plots, [], own.changes) },
@@ -181,7 +185,8 @@ export function rawDraft(draft: Draft): RawContent {
     missions: [overlay[`data/missions/${STAND_IN}/mission.json`]],
   };
   const kept = hasKeepers(draft) ? withKeepers(raw) : raw;
-  return hasRoutes(draft) ? withRoutes(kept) : kept;
+  const worked = hasWorks(draft) ? withWorks(kept) : kept;
+  return hasRoutes(draft) ? withRoutes(worked) : worked;
 }
 
 export const contentOf = (draft: Draft): ContentDb => compileContent(rawDraft(draft));

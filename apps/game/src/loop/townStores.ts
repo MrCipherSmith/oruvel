@@ -174,7 +174,7 @@ export function createStoresReader({ view, content, mission, picture, tuning }: 
     const running = goods.reduce((sum, good) => sum + (yearly(good) ? (book.get(good)?.madeNow ?? 0) : 0), 0);
     const { last } = lastHarvests(view.annals(), calendar.months.length, yearIndex, inHarvest() ? running : 0);
     const stored = goods.reduce((sum, good) => sum + (isFood(good) ? (book.get(good)?.stored ?? 0) : 0), 0);
-    return { food: foodOf(homes, stored, people), goods: goods.map((good) => rowOf(good, book.get(good) ?? NO_FLOW, homes, people, last)) };
+    return { food: foodOf(homes, stored, people), goods: goods.map((good) => rowOf(good, book.get(good) ?? NO_FLOW, homes, people, last)), reserves: view.works.reserves(), fieldsFirst: view.works.fieldsFirst };
   };
 
   function inHarvest(): boolean {

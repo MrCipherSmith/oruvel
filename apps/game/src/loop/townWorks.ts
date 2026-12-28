@@ -3,12 +3,13 @@
 
 import type { ContentDb, TextKey } from "@rc/content";
 import type { SiteAnswer, SiteHold, SimView } from "@rc/sim-core";
-import type { CropSample, GatheringSample, LodgeSample, PlaceSample, ReasonLine, RecipeSample, SiteSample } from "@rc/ui";
+import type { CropSample, GatheringSample, LodgeSample, PlaceSample, ReasonLine, RecipeSample, SiteSample, SpreadSample } from "@rc/ui";
 
 import type { GoodPicture } from "./cityReadings";
 
 export interface TownWorks {
   crop(slot: number): CropSample | undefined;
+  spread(slot: number): SpreadSample | undefined;
   recipe(slot: number): RecipeSample | undefined;
   silt(slot: number): GatheringSample | undefined;
   lodge(slot: number): LodgeSample | undefined;
@@ -97,6 +98,21 @@ export function createTownWorks(view: SimView, content: ContentDb, picture: Good
       return crop === null || crop.choices.length < 2 ? undefined
         : { at: placeOf(slot), choices: crop.choices.map((good) => ({ id: goodId(good), nameKey: goodKey(good) })), now: goodId(crop.now), next: goodId(crop.next) };
     },
+    spread(slot) {
+      const found = works.spread(slot);
+      if (found === null) return undefined;
+      const { dry, tiles, done, needs, spread, coming, season } = found;
+      const left = needs - spread;
+      const line: ReasonLine = season === "before" ? { key: "ui.inspector.spread.before" }
+        : dry === 0 ? { key: "ui.inspector.spread.wet" }
+          : left <= 0 ? { key: "ui.inspector.spread.done" }
+            : { key: season === "over" ? "ui.inspector.spread.over" : "ui.inspector.spread.dry", params: { dry, tiles, done } };
+      const stored = view.goodsBook().find((row) => row.good === found.good)?.stored ?? 0;
+      return {
+        at: placeOf(slot), on: found.on, byTown: !found.ownWord, line,
+        wants: found.on && season === "now" && left > 0 ? { key: "ui.inspector.spread.wants", params: { left, coming, stored } } : null,
+      };
+    },
     recipe(slot) {
       const recipes = content.buildings[buildings.kind[slot] ?? -1]?.producer?.recipes ?? [];
       const now = buildings.producer(slot);
@@ -107,7 +123,7 @@ export function createTownWorks(view: SimView, content: ContentDb, picture: Good
     },
     silt(slot) {
       const found = works.gathering(slot);
-      return found === null ? undefined : { gathered: found.gathered, left: found.left, inSeason: found.inSeason, from: Math.min(...found.byStrength), to: Math.max(...found.byStrength) };
+      return found === null ? undefined : { gathered: found.gathered, left: found.left, inSeason: found.inSeason, fieldsFirst: works.fieldsFirst, from: Math.min(...found.byStrength), to: Math.max(...found.byStrength) };
     },
     lodge(slot) {
       const lodge = works.lodge(slot);
