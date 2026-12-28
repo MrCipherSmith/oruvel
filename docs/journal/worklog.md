@@ -575,3 +575,7 @@ This repository starts from one commit, so the earlier steps are listed here onc
   of 14; Dovar changes little; great feasts cost victories. Nothing in the game was changed.
 - The guide tells a grown town of Dalmuth that lacks bread and good ground by its roads to lay a footbridge and sow on the other bank (`D_bridge_hint`), chosen by the owner after the measuring. Words only, no rule and no number changed.
   `pnpm shot --dalmuth` shows it in both languages.
+
+## 2026-12-28
+
+- The owner has said that mission 4 is to be merged and opened on the site. Its branch is level with `main`, save version 21 is still free, and the full check on GitHub runs on pull request 66.

@@ -1539,3 +1539,4 @@
   - **Where.** Only in a mission that allows the bridge, so missions 1 to 3 say what they said. The words lie with the bridge's own texts.
   - **Set aside.** A hint only when the whole bank is full: in the town looked at (seed 2, year 8) good strips for some 14 fields were left in the far north and south, away from every road, and the hint would never have come.
   - **Not measured:** whether a person who follows it wins sooner. The settler does not read the guide.
+- D_mission_4_goes_in: 2026-12-28. The owner takes back the hold of `D_mission_4`: Dalmuth goes to `main` and opens on the site after the victory in mission 3, once the full check is green. Known and accepted: no person has played it, and its new lines have no recordings.
