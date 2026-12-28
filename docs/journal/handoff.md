@@ -24,7 +24,8 @@ The diary of the work for the owner is kept in a repository of its own. The game
 (`D_messages_into_the_bell`), models that got lost asked for again (`D_models_try_again`), the people of
 mission 2, families and ages deliveries A and B (`D_families_and_ages`, `D_families_street`), fairer caravan prices, a level as a folder,
 the Keepers, deliveries A to D (`D_keepers`, `D_keepers_day`, `D_keepers_page`, `D_keepers_feast`), seen in mission 3, a second caravan in mission 2 (`D_imrel_in_mission_2`),
-and the play by finger on a phone and a tablet (`D_home_screen_and_copies`, `D_two_rows_to_build`, `D_tablet_by_finger`), checked in emulation only.
+the play by finger on a phone and a tablet (`D_home_screen_and_copies`, `D_two_rows_to_build`, `D_tablet_by_finger`), checked in emulation only,
+and the three repairs before the test on outside players (`D_first_view_on_the_river`, `D_food_seen_ahead`, `D_no_traps_in_building`).
 
 ## 3. Branches that matter
 
