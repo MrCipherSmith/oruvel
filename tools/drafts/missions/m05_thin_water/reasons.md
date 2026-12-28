@@ -326,3 +326,27 @@ All ten won, median year 11.05, with the caravan 13.05: at the quick end of the 
 
 - **The ground holds 1,200.** Six towns of ten passed it at some time, the smallest best was 1,150, on the same 110 lots. 1,500 was reached nowhere.
 - **A larger town fills its store later.** Five of ten had all three goals (still 900 people) in these runs, against seven of ten by the end of year 12 in section 13. A goal of 1,200 has to be measured over 20 years together with the grain goal.
+
+## 15. Carriers water empty lots (2026-12-28)
+
+The owner chose the rule for this mission only (`D_water_for_empty_lots`). The shipped settler plan, 20 years, trial goals 900 / 60 / 900:
+
+| seed | won in year | most people | 1,200 people in year | lowest purse at a year's end | years ended in debt |
+|---|---|---|---|---|---|
+| 1 | 13.5 | 1292 | 12.1 | -110 | 1 |
+| 2 | 13.6 | 1345 | 10.0 | -18 | 2 |
+| 3 | 10.7 | 1191 | never | -169 | 3 |
+| 4 | 11.6 | 1297 | 11.3 | -43 | 1 |
+| 5 | 11.6 | 1220 | 17.5 | -127 | 2 |
+| 6 | 16.4 | 1241 | 12.1 | -95 | 2 |
+| 7 | 11.6 | 1267 | 10.5 | -44 | 2 |
+| 8 | 13.6 | 1236 | 13.1 | -85 | 6 |
+| 9 | 12.6 | 1274 | 11.5 | -158 | 2 |
+| 10 | 10.6 | 1212 | 12.4 | -44 | 1 |
+
+All ten won, median year 12.1; without the rule 11.05 (section 13). The towns are larger, eat more and fill their store a little later.
+
+- **1,100 people** were reached by all ten, always before the grain goal: as a goal it would cost no town a year.
+- **1,200 people** were reached by nine. As a goal it would be met with the others in years 11.6 to 17.5, median 13.6; seed 3 stops at 1,191. These years are read from the runs above, not from runs with that goal set.
+- **1,500 people**, the number of the design, was reached nowhere; the best town had 1,345.
+- A person places buildings worse than the settler, so a goal at the settler's edge would be hard.

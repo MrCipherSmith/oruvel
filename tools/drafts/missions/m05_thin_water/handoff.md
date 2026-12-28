@@ -6,11 +6,12 @@ The owner took mission 5 up again. Branch `fix-/project-thread-cipn09`, on `main
 
 - **Done:** groves (FR-FARM-05, `D_groves`) in core, data, panel, looks and Almanac, without a new save version; the panel was seen at 1280x800 and 390x844, in English at both sizes, in Russian on the small one and, before a last change of its layout, on the large one. The mission opens on the river (`start.look`).
 - **The river route** to Upper Nabet stands in place of the caravan, by the rules of mission 4.
-- **Measured:** ten seeds, 10 of 10 won, median year 11.05 (`reasons.md`, 13; without the route and before mission 4, section 12).
-- **What holds the town at 1,000:** a quarter of the lots stand empty for want of water, because a carrier's round is not counted for an empty lot (`reasons.md`, 14). With that rule, tried outside the branch, six towns of ten passed 1,200.
-- **The goal stays at 900 residents for now** (the owner, 2026-12-28), to be decided by the measurement.
-- **Next:** build what the owner's answers allow, question 2 first; then measure a goal of 1,200 over 20 years; then the rest of `core-needs.md`, and measure after each rule.
-- **With the owner:** questions 2 to 7 below, asked again on 2026-12-28. Question 8 is settled: a mission can name its first view since mission 3.
+- **Measured before the next point:** ten seeds, 10 of 10 won, median year 11.05 (`reasons.md`, 13; without the route and before mission 4, section 12).
+- **Carriers water empty lots** in this mission (the owner, 2026-12-28; `D_water_for_empty_lots`). Before, a quarter of the lots stood empty and the towns stopped at 1,000 people.
+- **Measured with it:** 10 of 10 won, median year 12.1; all ten passed 1,100 people, nine 1,200 (`reasons.md`, 15).
+- **The goal stays at 900 residents** until the owner has seen these numbers.
+- **Next:** build what the owner's answers allow; then the rest of `core-needs.md`, and measure after each rule.
+- **With the owner:** questions 3 to 7 below, asked again on 2026-12-28. Question 8 is settled: a mission can name its first view since mission 3.
 
 ## Ready
 
