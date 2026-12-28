@@ -31,10 +31,11 @@
 // voice's words are held back and stand in the log (D_upright_one_line); what the one place for
 // news holds, and when, is walked by oneLine.ts.
 //
-// Three windows: 402 x 874 (the smallest phone the arrangement was drawn for), 440 x 956 (the
-// larger one) and 402 x 690 (what a browser's own bars leave of the first).
+// Four windows: 402 x 874 (the smallest phone the arrangement was drawn for), 440 x 956 (the
+// larger one), 402 x 690 (what a browser's own bars leave of the first) and 360 x 690 (a
+// smaller phone in a browser's tab).
 //
-// A fourth window, 826 x 378, is the phone held sideways (the low arrangement, whose places
+// A fifth window, 826 x 378, is the phone held sideways (the low arrangement, whose places
 // touchLayout.ts measures with a mouse). It is walked by touch here for what a finger does
 // there: the top bar is one line, a tray folds as soon as a card is taken and the bar above
 // the dock names the tool, a refusal stands above the dock and goes at the next touch, the
@@ -61,6 +62,8 @@ const WINDOWS: readonly UprightWindow[] = [
   { name: "upright-402x874", width: 402, height: 874, held: "upright" },
   { name: "upright-440x956", width: 440, height: 956, held: "upright" },
   { name: "upright-402x690", width: 402, height: 690, held: "upright" },
+  // A common smaller phone in a browser's tab: 360 px wide, the narrowest that is walked.
+  { name: "upright-360x690", width: 360, height: 690, held: "upright" },
   // What a phone held sideways showed in a browser tab once the page filled it.
   { name: "sideways-826x378", width: 826, height: 378, held: "sideways" },
 ];
@@ -148,22 +151,22 @@ const PARTS: Readonly<Record<string, string>> = {
  * nothing and the next press takes it back.
  */
 const SIZES: Readonly<Record<string, readonly [number, number]>> = {
-  "status": [380, 40],
+  "status": [340, 40],
   "goals": [90, 36],
   "guide switch": [36, 36],
   "letter chip": [36, 36],
   "bell": [36, 36],
   "menu button": [36, 36],
-  "pause": [44, 34],
-  "speed": [44, 34],
-  "undo chip": [44, 40],
+  "pause": [40, 34],
+  "speed": [40, 34],
+  "undo chip": [40, 40],
   "map button": [36, 34],
   "turn against the clock": [36, 34],
   "turn with the clock": [36, 34],
   "zoom out": [36, 34],
   "zoom in": [36, 34],
-  "dock": [380, 44],
-  "demolish": [34, 34],
+  "dock": [344, 94],
+  "demolish": [44, 44],
   "letter: listen": [44, 44],
   "letter: begin": [120, 44],
   "letter: close": [36, 36],
@@ -565,7 +568,7 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
     if (!(await paused())) fail("a tap on the pause button did not pause the town");
     await reachable([...TOP, ...BOTTOM, "camera buttons", "demolish"]);
     await apart([...TOP, ...BOTTOM]);
-    await reachableInside("the dock's buttons", `${id("build-dock")} button`, 10, [34, 34]);
+    await reachableInside("the dock's buttons", `${id("build-dock")} button`, 10, [44, 44]);
     if ((await count(`${id("guide")} [data-value="line"]`)) !== 0) fail("the guide's line is on screen before it was called");
     if ((await count(id("voice-open"))) !== 0) fail("the voice setting stands on the screen; in this arrangement it is a row of the menu");
     await sizes([...TOP, ...BOTTOM, "camera buttons", "demolish"]);
@@ -834,7 +837,7 @@ async function walk(window: UprightWindow, args: ReadonlyMap<string, string>): P
       if (sheet.h > strip.height * 0.4 + 1) fail(`the inspector is ${String(Math.round(sheet.h))} px high, more than two fifths of the window`);
     }
     await apart(["inspector", ...TOP]);
-    await reachableInside("the inspector's actions", `${id("inspector")} [data-testid^="inspector-action-"]`, 1, [88, 44]);
+    await reachableInside("the inspector's actions", `${id("inspector")} [data-testid^="inspector-action-"]`, 1, [80, 44]);
     await sizes(["inspector", "inspector: close"]);
     await shoot();
 

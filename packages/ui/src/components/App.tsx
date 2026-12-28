@@ -18,7 +18,7 @@
 // (`TallShell`): reading at the top, the thumb's controls at the bottom, and between them
 // the map. The status is one strip across the window; under it the goals and the guide's
 // switch at the left, the letter, the bell and the menu at the right. At the bottom the dock
-// is one row; above it stand pause with one speed button, "undo", and as one plate the
+// is two rows of five; above it stand pause with one speed button, "undo", and as one plate the
 // overview's button with the camera's; the tray opens between the two. The inspector and the
 // Herald log rise from the lower edge as sheets over the dock. The voice setting is in the
 // settings there.

@@ -34,8 +34,8 @@ const WINDOWS = [
   { width: 402, height: 874, language: "RU" }, { width: 402, height: 690, language: "RU" }, { width: 360, height: 740, language: "RU" },
   { width: 360, height: 740, language: "EN" }, { width: 440, height: 956, language: "EN" },
 ] as const;
-/** The least of a window that stays free with a tool in hand, a danger's line included: a playable map in the lowest window walked. */
-const FREE_BUILDING = 70;
+/** The least of a window that stays free with a tool in hand, a danger's line included, in the lowest window walked. It was 70 with the build bar in one row; two rows of buttons for a finger cost the rest (D_two_rows_to_build). */
+const FREE_BUILDING = 62;
 /** What a phone keeps at its edges when the page is on the home screen: the clock's row and the home bar. */
 const SAFE = { top: 59, bottom: 34 } as const;
 

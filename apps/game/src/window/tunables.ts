@@ -11,7 +11,7 @@ export interface WindowTunables {
   /**
    * A window narrower than this many CSS pixels is a "tall" window, whatever its height: a
    * phone held upright. The interface takes its upright arrangement (the status as one strip
-   * at the top, the dock in one row at the bottom, panels as sheets from the lower edge).
+   * at the top, the dock in two rows at the bottom, panels as sheets from the lower edge).
    * The width is asked before the height.
    */
   readonly tallWindowWidthPx: number;
