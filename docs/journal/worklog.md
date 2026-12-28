@@ -579,3 +579,4 @@ This repository starts from one commit, so the earlier steps are listed here onc
 ## 2026-12-28
 
 - The owner has said that mission 4 is to be merged and opened on the site. Its branch is level with `main`, save version 21 is still free, and the full check on GitHub runs on pull request 66.
+- Mission 4, Dalmuth, is merged (pull request 66) after a green full check. Before it, towns of missions 1, 2 and 3 saved by the `main` of that day were opened with the new rules: they load and play on with the same hashes. `main` is at save version 21.
