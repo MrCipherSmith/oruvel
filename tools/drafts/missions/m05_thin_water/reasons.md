@@ -327,26 +327,30 @@ All ten won, median year 11.05, with the caravan 13.05: at the quick end of the 
 - **The ground holds 1,200.** Six towns of ten passed it at some time, the smallest best was 1,150, on the same 110 lots. 1,500 was reached nowhere.
 - **A larger town fills its store later.** Five of ten had all three goals (still 900 people) in these runs, against seven of ten by the end of year 12 in section 13. A goal of 1,200 has to be measured over 20 years together with the grain goal.
 
-## 15. Carriers water empty lots (2026-12-28)
+## 15. Carriers water empty lots, and what "won" means in these tables (2026-12-28)
 
-The owner chose the rule for this mission only (`D_water_for_empty_lots`). The shipped settler plan, 20 years, trial goals 900 / 60 / 900:
+**A correction.** Up to section 14 "won in year" is the year in which the last goal was met for the first time. The game asks for all goals at the same moment, and the painted houses or the store often slip again, so the victory comes later. From here on `measure/run.ts` prints the
+mission's own victory. With it section 13 reads: ten of ten won, median year 12.05, not 11.05. The tables of sections 1 to 12 were not run again.
 
-| seed | won in year | most people | 1,200 people in year | lowest purse at a year's end | years ended in debt |
-|---|---|---|---|---|---|
-| 1 | 13.5 | 1292 | 12.1 | -110 | 1 |
-| 2 | 13.6 | 1345 | 10.0 | -18 | 2 |
-| 3 | 10.7 | 1191 | never | -169 | 3 |
-| 4 | 11.6 | 1297 | 11.3 | -43 | 1 |
-| 5 | 11.6 | 1220 | 17.5 | -127 | 2 |
-| 6 | 16.4 | 1241 | 12.1 | -95 | 2 |
-| 7 | 11.6 | 1267 | 10.5 | -44 | 2 |
-| 8 | 13.6 | 1236 | 13.1 | -85 | 6 |
-| 9 | 12.6 | 1274 | 11.5 | -158 | 2 |
-| 10 | 10.6 | 1212 | 12.4 | -44 | 1 |
+The owner chose the rule for this mission only (`D_water_for_empty_lots`). The shipped settler plan, up to 20 years, trial goals 900 / 60 / 900:
 
-All ten won, median year 12.1; without the rule 11.05 (section 13). The towns are larger, eat more and fill their store a little later.
+| seed | won, without the rule | won, with the rule | most people with the rule | all goals at once with 1,200 people |
+|---|---|---|---|---|
+| 1 | 13.6 | 13.5 | 1292 | 13.5 |
+| 2 | 10.8 | 12.6 | 1345 | 13.6 |
+| 3 | 10.9 | 15.5 | 1191 | never |
+| 4 | 12.2 | 12.6 | 1297 | 12.6 |
+| 5 | 11.9 | 13.7 | 1220 | 17.2 |
+| 6 | 15.1 | 16.4 | 1241 | 18.5 |
+| 7 | 10.5 | 13.5 | 1267 | 14.2 |
+| 8 | 17.4 | 14.9 | 1236 | 15.8 |
+| 9 | 16.1 | 13.4 | 1274 | 13.5 |
+| 10 | 10.4 | 12.5 | 1212 | never |
 
-- **1,100 people** were reached by all ten, always before the grain goal: as a goal it would cost no town a year.
-- **1,200 people** were reached by nine. As a goal it would be met with the others in years 11.6 to 17.5, median 13.6; seed 3 stops at 1,191. These years are read from the runs above, not from runs with that goal set.
-- **1,500 people**, the number of the design, was reached nowhere; the best town had 1,345.
+All ten are won either way, median year 13.5 with the rule. The towns are larger, eat more and fill their store later.
+
+- **A goal of 1,100 people** would be met by all ten, and on the same day as 900: when the other goals hold, the town is that large already.
+- **A goal of 1,200** would be met by eight of ten, years 12.6 to 18.5.
+- **1,500**, the number of the design, was reached nowhere; the best town had 1,345.
+- The last column counts the end of each day, so it can miss a goal that held for some hours. The settler did not know of the higher goal.
 - A person places buildings worse than the settler, so a goal at the settler's edge would be hard.

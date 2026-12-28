@@ -54,11 +54,18 @@ const world = { plan, start: { ...read.start, mission: { ...read.start.mission, 
 const floods = Object.entries(JSON.parse(values.floods) as Record<string, string>).map(([year, id]) => ({ year: Number(year), strength: id }));
 const perYear = content.calendar.daysPerMonth * content.calendar.months.length;
 
+const RESIDENTS = [900, 1000, 1100, 1200, 1300];
+
 for (const seed of values.seeds.split(",").map(Number)) {
   const counts: string[] = [];
+  /** The first day on which all goals hold at once, with other numbers of residents in place of the mission's. */
+  const together = new Map<number, number>();
   const { report, log } = runSettler(world, seed, {
     years: Number(values.years), ...(values.quick ? { by: restful(world.start, plan, seed) } : {}), ...(floods.length === 0 ? {} : { floods }),
     onDay: (view) => {
+      const goals = view.goals();
+      const others = goals.length > 0 && goals.every((goal) => goal.kind === "population" || goal.met);
+      if (others) for (const people of RESIDENTS) if (!together.has(people) && view.city().population >= people) together.set(people, (Math.trunc(view.tick / content.calendar.ticksPerDay) - Math.trunc(view.start.startTick / content.calendar.ticksPerDay)) / perYear + 1);
       if (!values.detail || (view.tick / content.calendar.ticksPerDay) % perYear !== perYear - 1) return;
       const by = new Map<string, number>();
       const b = view.buildings;
@@ -74,7 +81,8 @@ for (const seed of values.seeds.split(",").map(Number)) {
     const [from, to] = [i * perYear * content.calendar.ticksPerDay, (i + 1) * perYear * content.calendar.ticksPerDay];
     console.log(`      blocked: ${log.filter((d) => d.command === null && d.tick >= from && d.tick < to).map((d) => `${d.rule}: ${String(d.verdict)}`).filter((s, k, all) => all.indexOf(s) === k).join("; ")}`);
   });
-  const days = report.goals.map((goal) => goal.day);
-  const won = days.every((day) => day !== null) ? (Math.max(...days.map((day) => day ?? 0)) / perYear + 1).toFixed(1) : "-";
+  // The mission's own victory: every goal met at the same time, not each of them once.
+  const won = report.wonDay === null ? "-" : (report.wonDay / perYear + 1).toFixed(1);
   console.log(`s${String(seed)} WON ${won}  goals ${report.goals.map((goal) => `${goal.kind} ${String(goal.best)}/${String(goal.atLeast)}@${goal.day === null ? "-" : (goal.day / perYear + 1).toFixed(1)}`).join("  ")}  debt ${String(report.yearly.filter((y) => y.funds < 0).length)}  empty ${String(report.yearly.filter((y) => y.year > 1 && y.stored === 0).length)}`);
+  console.log(`s${String(seed)} TOGETHER ${RESIDENTS.map((people) => `${String(people)}@${together.get(people)?.toFixed(1) ?? "-"}`).join(" ")}`);
 }

@@ -8,7 +8,7 @@ The owner took mission 5 up again. Branch `fix-/project-thread-cipn09`, on `main
 - **The river route** to Upper Nabet stands in place of the caravan, by the rules of mission 4.
 - **Measured before the next point:** ten seeds, 10 of 10 won, median year 11.05 (`reasons.md`, 13; without the route and before mission 4, section 12).
 - **Carriers water empty lots** in this mission (the owner, 2026-12-28; `D_water_for_empty_lots`). Before, a quarter of the lots stood empty and the towns stopped at 1,000 people.
-- **Measured with it:** 10 of 10 won, median year 12.1; all ten passed 1,100 people, nine 1,200 (`reasons.md`, 15).
+- **Measured with it:** 10 of 10 won, median year 13.5 (the real victory; older tables count each goal once, `reasons.md`, 15). A goal of 1,100 people would be met by all ten, 1,200 by eight.
 - **The goal stays at 900 residents** until the owner has seen these numbers.
 - **Next:** build what the owner's answers allow; then the rest of `core-needs.md`, and measure after each rule.
 - **With the owner:** questions 3 to 7 below, asked again on 2026-12-28. Question 8 is settled: a mission can name its first view since mission 3.
