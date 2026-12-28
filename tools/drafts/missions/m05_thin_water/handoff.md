@@ -11,7 +11,8 @@ The owner took mission 5 up again. Branch `fix-/project-thread-cipn09`, on `main
 - **Measured with it:** 10 of 10 won, median year 13.5 (the real victory; older tables count each goal once, `reasons.md`, 15). A goal of 1,100 people would be met by all ten, 1,200 by eight.
 - **The goal is 1,100 residents** (the owner, 2026-12-28, after these numbers).
 - **The station** stands by the river or a marsh in every mission (`D_station_by_the_marsh`); this mission needs no distance of its own any more.
-- **Next:** build what the owner's answers allow; then the rest of `core-needs.md`, and measure after each rule.
+- **A reserve in the granaries and silt on the fields** (the owner, 2026-12-28; `D_granary_reserve`, `D_silt_on_the_fields`), no save version. With them, and with the rules of works of mission 3 that silt brings along (hands of the season), 10 of 10 won, median year 12.5 (`reasons.md`, 16).
+- **Next:** the drying season (`core-needs.md` 2), then the pair of thin years (5), and measure after each rule.
 - **With the owner:** nothing. All questions below are answered (`D_orrin_marsh_answers`, `D_water_for_empty_lots`, `D_station_by_the_marsh`).
 
 ## Ready
@@ -37,6 +38,7 @@ The owner took mission 5 up again. Branch `fix-/project-thread-cipn09`, on `main
 ## Not done, or only assumed
 
 - **Nobody has played it by hand.** All tables are the scripted settler's. The minutes in `design.md` are estimates from the calendar, not a clock.
+- **What a person will do with the reserve is not known.** The settler keeps 200 units in each granary and opens them when a tenth of the people run short; a person may forget either.
 - **The turn is too soft on today's rules.** Two Meagre floods set by hand cost no style more than a few people (`playtest.md`, 1); the announced pair with the halved quota could not be played at all. What the halved quota does is a sum on paper.
 - **The trader and the planter do not get through alone** within 20 years in the trial (`reasons.md`, 7): the planter lacks a second granary, the trader cannot sell, because the scripted settler does not.
 - With one silt yard a back pocket gives 24 to 34 silt in a Meagre year, the sum of PRD 8.10 G7 counts on 48 (`reasons.md`, 4).

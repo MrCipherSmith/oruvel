@@ -354,3 +354,27 @@ All ten are won either way, median year 13.5 with the rule. The towns are larger
 - **1,500**, the number of the design, was reached nowhere; the best town had 1,345.
 - The last column counts the end of each day, so it can miss a goal that held for some hours. The settler did not know of the higher goal.
 - A person places buildings worse than the settler, so a goal at the settler's edge would be hard.
+
+## 16. A reserve in the granaries and silt on the fields (2026-12-28)
+
+Goals 1,100 / 60 / 900, 17 years. Both columns play with the rules of works of mission 3, which the draft now has for the sake of silt (hands of the season among them). "With": the settler builds up to three silt yards from 400 people on, sends silt to the fields first, keeps 200 units in every
+granary and opens the reserves when a tenth of the people have less than a month at home. "Without": the same plan with neither. The harvest is what was cut in years 7 to 12 together.
+
+| seed | won, without | won, with | years ended with empty stores, without | with | harvest, without | with | all goals at once with 1,200 people, without | with |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 13.4 | 12.5 | 2 | 2 | 2504 | 2966 | 17.2 | 12.5 |
+| 2 | 10.6 | 12.5 | 1 | 0 | 3082 | 3501 | 11.5 | 12.5 |
+| 3 | 15.8 | 12.4 | 6 | 4 | 2866 | 3482 | never | 12.4 |
+| 4 | 13.0 | 11.6 | 4 | 4 | 3713 | 3860 | 13.0 | never |
+| 5 | 11.6 | 10.6 | 3 | 3 | 2674 | 3360 | never | 13.8 |
+| 6 | 17.5 | 15.6 | 1 | 1 | 2339 | 2757 | never | 15.7 |
+| 7 | 10.7 | 11.6 | 6 | 6 | 3549 | 4020 | 12.1 | 11.7 |
+| 8 | 15.8 | 13.6 | 0 | 0 | 2666 | 3113 | 16.4 | 13.6 |
+| 9 | 12.6 | 13.1 | 2 | 2 | 3036 | 3554 | 14.8 | 14.1 |
+| 10 | 10.8 | 10.4 | 3 | 3 | 3074 | 3647 | never | 10.9 |
+
+- **Ten of ten are won either way**, median year 12.8 without and 12.5 with. Seven towns are earlier, three later. Ten towns are too few to call that a gain.
+- **The fields give more:** 16 % over all ten, and more in every one of them.
+- **A town of 1,200** is reached at the moment of victory or later by nine of ten, against six of ten without.
+- **The reserve is hardly tested by this.** The years with empty stores are almost the same: they lie early, before a granary has 300 units to begin a reserve with. The lean years this rule is for come with the scripted pair (`core-needs.md`, 5).
+- Not tried: another size of the reserve, silt without a reserve, a person's choices.
