@@ -16,7 +16,11 @@
     "month": "mudfoot",
     "day": 1,
     "funds": 1600,
-    "councilPaysWages": false
+    "councilPaysWages": false,
+    "look": {
+      "x": 36,
+      "y": 72
+    }
   },
   "questions": null,
   "treasury": {

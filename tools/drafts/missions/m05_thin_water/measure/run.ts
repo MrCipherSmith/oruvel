@@ -34,10 +34,19 @@ const { content } = read.start;
 const styleFile = values.style === undefined ? null : resolve(HERE, `${values.style}.json`);
 if (styleFile !== null && !existsSync(styleFile)) throw new Error(`no style "${String(values.style)}"`);
 const style = styleFile === null ? {} : (JSON.parse(readFileSync(styleFile, "utf8")) as Json);
-// `lines` of a style replace single lines of the plan's chains, by building.
-const { lines = {}, ...changes } = style as { lines?: Record<string, Json>; _note?: string };
+// `lines` of a style replace single lines of the plan's chains, by building; `before` moves the first line of a building up to
+// stand before the first line of another. The settler pays for the chains in their order, so a lower threshold alone changes nothing.
+const { lines = {}, before = {}, ...changes } = style as { lines?: Record<string, Json>; before?: Record<string, string>; _note?: string };
 const basePlan = JSON.parse(readFileSync(resolve(draft.folder, "settler-plan.json"), "utf8")) as Json;
-const lined = { ...basePlan, chains: (basePlan["chains"] as Json[]).map((line) => ({ ...line, ...lines[String(line["building"])] })) };
+const chains = (basePlan["chains"] as Json[]).map((line) => ({ ...line, ...lines[String(line["building"])] }));
+for (const [moved, other] of Object.entries(before)) {
+  const from = chains.findIndex((line) => (line as Json)["building"] === moved);
+  const [line] = from < 0 ? [] : chains.splice(from, 1);
+  const to = chains.findIndex((entry) => (entry as Json)["building"] === other);
+  if (line === undefined || to < 0) throw new Error(`the plan has no line for ${moved} or ${other}`);
+  chains.splice(to, 0, line);
+}
+const lined = { ...basePlan, chains };
 const plan = parsePlan(over(over(lined, changes), JSON.parse(values.plan)));
 const visitors = read.start.mission.visitors;
 const smaller = values.load === undefined || visitors === undefined ? {} : { visitors: { ...visitors, wares: visitors.wares.map((ware) => ({ ...ware, load: Number(values.load) })) } };

@@ -232,3 +232,42 @@ Same plan and same data as section 10, with the core of `ba4be04` and still the 
 | 10 | 9.7 | 1133 | -44 | 1 | 2 |
 
 Seven won in 15 years where section 10 has ten. Whether the other three win by year 20, and what in the newer core slows them, is not known.
+
+## 12. Real groves, and why towns stood still (2026-12-28)
+
+`measure/run.ts`, 20 years, seeds 1 to 10, on `main` of `4c0e2db`. Every row is ten towns. "In 15" counts victories before the end of year 15.
+
+| what was played | won in 15 years | won in 20 | median year of those won |
+|---|---|---|---|
+| stand-in groves, the plan of section 10 | 7 | 7 | 11.70 |
+| real groves, the same plan | 7 | 8 | 12.80 |
+| real groves, the first one in year 2 and paid for before the clay pit | 5 | 9 | 15.60 |
+| real groves, grain bought only for what lacks until the harvest (`trade: button`) | 2 | 7 | 16.50 |
+| the two above together | 1 | 7 | 17.50 |
+| **real groves, porches and stages beside the homes that lack them (the kept plan)** | 10 | 10 | 13.05 |
+| the same rule for healers, carriers and courts as well | 8 | 10 | 13.35 |
+| the kept plan with the first grove in year 2 (style `early`) | 7 | 10 | 15.05 |
+
+**The cause of the lost victories** was looked up in seed 9, house by house: no courtyard house ever had a tutor, so none became a painted house. The strip in the middle of the streets was full, and
+the settler put five porches side by side at the nearest free path, out of reach of every house that wanted them, where they also took fifteen hands. That is the settler's mistake and not the mission's balance.
+The plan's lines may now say `nearHomes`: the building goes beside the path from which most homes without its service are within half a round, and is not built where it would reach none. No other plan uses it.
+
+**What it does not say.** Ten towns a row are few, and one town changes a lot with a small change of plan: differences of one or two victories between rows mean nothing. Only seed 9 was looked at house by house.
+Buying less grain made towns win later, because the store is a goal and 180 units a year is all the caravan brings. An early grove brings no victory sooner here (the ten towns won about two years later); it is meant for the pair of thin years, which is not built.
+
+The kept plan, town by town:
+
+| seed | won in year | most people | lowest purse at a year's end | years ended in debt | years ended with empty stores |
+|---|---|---|---|---|---|
+| 1 | 13.5 | 1002 | -110 | 1 | 2 |
+| 2 | 12.0 | 1018 | -5 | 1 | 0 |
+| 3 | 15.5 | 1031 | -125 | 2 | 3 |
+| 4 | 12.5 | 1194 | -43 | 1 | 3 |
+| 5 | 14.4 | 1056 | -127 | 1 | 3 |
+| 6 | 15.5 | 1029 | -300 | 5 | 0 |
+| 7 | 10.5 | 1053 | -47 | 3 | 4 |
+| 8 | 15.9 | 1011 | -85 | 4 | 0 |
+| 9 | 12.6 | 1016 | -158 | 1 | 2 |
+| 10 | 10.6 | 1066 | -44 | 1 | 3 |
+
+The ladder of section 10 is met: median year 13.05 (asked 11 to 14), 10 of 10 won, median 1 year in debt. The largest town had 1,194 people, so on today's rules neither 1,200 nor 1,500 residents can be asked for; the river route has to bring grain first.

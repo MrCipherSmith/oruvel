@@ -225,7 +225,8 @@
       "building": "tutor_porch",
       "atResidents": 500,
       "residentsEach": 180,
-      "most": 7
+      "most": 7,
+      "nearHomes": true
     },
     {
       "building": "sesame_bed",
@@ -255,7 +256,8 @@
       "building": "music_stage",
       "atResidents": 600,
       "residentsEach": 300,
-      "most": 5
+      "most": 5,
+      "nearHomes": true
     },
     {
       "building": "well",
