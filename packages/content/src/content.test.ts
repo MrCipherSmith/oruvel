@@ -249,6 +249,8 @@ describe("cross-references: a broken reference stops the compile", () => {
     "weight missing for a flood strength": [mission((doc) => { delete (doc["floodWeights"] as Json)["wild"]; }), /floodWeights\.wild: expected an integer/],
     "first flood of an unknown strength": [mission((doc) => { doc["firstFloodStrength"] = "fare"; }), /firstFloodStrength: unknown flood strength "fare"/],
     "first flood of a strength the mission rules out": [mission((doc) => { doc["firstFloodStrength"] = "wild"; }), /the mission's weights rule this strength out/],
+    "mission whose first view opens beyond its map": [mission((doc) => { ((doc["start"] as Json)["look"] as Json)["x"] = 96; }), /start\.look\.x/],
+    "mission whose phone view is further than the furthest step": [mission((doc) => { ((doc["start"] as Json)["look"] as Json)["tall"] = { x: 30, y: 16, zoomStep: 6 }; }), /start\.look\.tall\.zoomStep/],
     "mission starting in an unknown month": [mission((doc) => { (doc["start"] as Json)["month"] = "mudfeet"; }), /start\.month: unknown month "mudfeet"/],
     "plan with a building the mission does not allow": [mission((doc) => { doc["allowedBuildings"] = ["house_lot", "well", "flood_plot", "granary", "food_stall"]; }), /referencePlan\.buildings\[2\]\.building: the mission does not allow "watch_post"/],
     "plan with a road the mission does not allow": [mission((doc) => { (((doc["referencePlan"] as Json)["roads"]) as Json[])[0]!["road"] = "road_paved"; }), /the mission does not allow this road/],

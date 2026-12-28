@@ -278,3 +278,11 @@ The notes of `missions/m05_thin_water/own.json`, `mission.json` and `settler-pla
 | goals 1,100 residents, 60 in painted houses or better, 900 food in store | the owner's, after ten measured towns (`reasons.md`, 20): the PRD's 1,500 and 200 in garden residences were reached by none |
 | no brickyard, quarry and block yard | no chalk on this ground, and no building here takes bricks |
 | budget runs: seeds 1, 2 and 5 over 14 years | three towns that win in that time |
+
+## The first view (`start.look` of missions 1 and 2, `D_first_view_on_the_river`)
+
+| Value | Reason |
+|---|---|
+| zoom step 4 (24 pixels a unit) | the nearest step at which river, plain and dry ground fit into 1280x800 together; at step 2, where a town opened before, the plain alone fills the window |
+| zoom step 5 for a phone held sideways | its window shows only 260 pixels of height between the bars |
+| the tiles | set by eye on pictures at 1280x800, 402x874 and 826x378, so that no bar covers the river |

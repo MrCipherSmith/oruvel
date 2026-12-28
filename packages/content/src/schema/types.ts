@@ -690,6 +690,13 @@ export interface GuestsDef {
   readonly peoples: readonly GuestPeopleDef[];
 }
 
+/** The middle of a first view, and its zoom step counted from the nearest; null is the game's own first step. */
+export interface StartLook {
+  readonly x: number;
+  readonly y: number;
+  readonly zoomStep: number | null;
+}
+
 export interface MissionSpec extends MissionDef {
   /** Place in the campaign, 1 for the first mission. */
   readonly order: number;
@@ -705,8 +712,12 @@ export interface MissionSpec extends MissionDef {
   readonly startYear: number;
   readonly startMonth: number;
   readonly startDay: number;
-  /** The tile a new town's view opens on, or null: from where people walk in, some way towards the middle. No rule reads it. */
-  readonly startLook: { readonly x: number; readonly y: number } | null;
+  /**
+   * What a new town's view opens on, or null: from where people walk in, some way towards the middle.
+   * `tall` and `low` are the same for a phone held upright and sideways (the window classes of the interface), whose
+   * windows show another part of the valley; null is the look of a full window. No rule reads it.
+   */
+  readonly startLook: (StartLook & { readonly tall: StartLook | null; readonly low: StartLook | null }) | null;
   readonly startFunds: number;
   /** Whether the Council pays the town's wages (PRD FR-ECON-01). */
   readonly councilPaysWages: boolean;

@@ -2,7 +2,7 @@
   "_note": "Golden replay 'first order' of mission 2. The commands are the scripted settler's (tools/settler, seed 1), recorded once; the hashes are written by tests/replays/golden-mission-2.test.ts. Do not edit by hand: regenerate with UPDATE_GOLDEN=1 pnpm replay and give the reason in the commit message (TST-M2).",
   "format": "rcreplay",
   "version": 1,
-  "contentVersion": "e481ac09",
+  "contentVersion": "289b7750",
   "mapId": "soku_bend",
   "missionId": "m02_clay_and_reed",
   "seed": 1,

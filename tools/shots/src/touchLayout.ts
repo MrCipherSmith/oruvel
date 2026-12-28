@@ -296,6 +296,9 @@ async function walk(window: TouchWindow, args: ReadonlyMap<string, string>): Pro
       await page.mouse.up({ button: "right" });
       await sleep(500);
     }
+    // The view stops at the map's edge, and from far off that is before a tile near the edge comes to the middle: it is enough that it lies free.
+    const now = await at(tile);
+    if (now.x > strip.left + 24 && now.x < strip.left + strip.width - 24 && Math.abs(now.y - free().y) < 70) return;
     fail(`the tile ${String(tile.x)},${String(tile.y)} could not be brought to the free part of the map`);
   };
   const paused = (): Promise<boolean> => call<boolean>("window.__game.paused === true");

@@ -96,15 +96,35 @@ describe.each(MISSIONS)("mission $id", ({ id, content: contentOf }) => {
       expect(joinMapForSim(content, decoded, mission)).toMatchObject({ ok: true });
     });
 
-    it("has water in the first view, when the mission names the tile that view opens on", () => {
+    it("shows the river and the floodplain in the first view, in every window the mission names one for", () => {
       const { startLook } = mission;
       if (startLook === null) return;
       const { map } = frozen();
-      const water: number[] = [];
-      map.layers.terrain.forEach((ground, tile) => {
-        if (ground === TERRAIN.river) water.push(Math.hypot((tile % map.width) - startLook.x, Math.floor(tile / map.width) - startLook.y));
-      });
-      expect(Math.min(...water)).toBeLessThanOrEqual(12);
+      // The part of each window that no bar covers, from its middle, in pixels; the renderer's zoom steps from the nearest.
+      const windows = [
+        { look: startLook, left: -640, right: 640, top: -260, bottom: 330 },
+        { look: startLook.tall, left: -201, right: 201, top: -300, bottom: 270 },
+        { look: startLook.low, left: -413, right: 413, top: -140, bottom: 120 },
+      ];
+      const pixels = [120, 81, 54, 36, 24, 16];
+      for (const { look, left, right, top, bottom } of windows) {
+        if (look === null) continue;
+        const tile = pixels[look.zoomStep ?? 2] ?? 0;
+        const seen = (ground: number): number => {
+          let count = 0;
+          map.layers.terrain.forEach((at, index) => {
+            if (at !== ground) return;
+            const dx = (index % map.width) - look.x;
+            const dy = Math.floor(index / map.width) - look.y;
+            const x = (dx - dy) * tile * Math.SQRT1_2;
+            const y = ((dx + dy) * tile * Math.SQRT1_2) / 2;
+            if (x > left && x < right && y > top && y < bottom) count += 1;
+          });
+          return count;
+        };
+        expect(seen(TERRAIN.river)).toBeGreaterThan(5);
+        expect(seen(TERRAIN.floodplain)).toBeGreaterThan(20);
+      }
     });
 
     it("is what its generator makes from the parameters it records, which are the parameter file's", () => {

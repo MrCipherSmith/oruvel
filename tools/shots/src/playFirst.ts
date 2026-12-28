@@ -236,8 +236,9 @@ async function runIn(language: "ru" | "en", args: ReadonlyMap<string, string>, r
     await shoot("first-guide-hint");
 
     // ---- Where a tool may stand (the owner's session on a phone: "nowhere is allowed"). Before anything is built and
-    // before the view is moved, a well in hand marks the ground that takes a well. On the opening view next to none of
-    // it is on screen, so the refusal in the middle must say beyond which edge the marked ground lies. ----
+    // before the view is moved, a well in hand marks the ground that takes a well. The mission opens on the river
+    // (D_first_view_on_the_river): much of that ground is on screen and the middle takes the well. Over the dry ground
+    // by the valley's entry the refusal must still say where the marked ground is. ----
     const marks = async (): Promise<{ shown: number; now: number; roadFirst: number }> => {
       const inView = (await page.evaluate("JSON.parse(JSON.stringify(window.__game.marksInView()))")) as { now: number; roadFirst: number };
       return { shown: (await facts()).marksShown, ...inView };
@@ -249,12 +250,18 @@ async function runIn(language: "ru" | "en", args: ReadonlyMap<string, string>, r
     const opening = await marks();
     console.log(`  a well in hand on the opening view: ${String(opening.shown)} tiles of the map take a well; ${String(opening.now)} of them are in the view`);
     if (opening.shown < 1) fail("a well in hand marks no ground");
+    if (opening.now < 20) fail(`the opening view shows ${String(opening.now)} tiles that take a well: the river is not in it`);
+    const offered = await textOf(hint);
+    console.log(`  the well held over the middle of the opening view: "${offered}"`);
+    if ((await attribute(hint, "verdict")) !== "allowed") fail(`the middle of the opening view does not take a well: "${offered}"`);
     // The words under the resting pointer are those a tap is refused with (the tools' own test holds the two together);
     // nothing is tapped here, so that the session's last refusal stays what the later steps expect.
+    const dry = await at(entry);
+    await page.mouse.move(dry.x, dry.y);
+    await sleep(400);
     const said = await textOf(hint);
-    console.log(`  the well held over the middle of the opening view: "${said}"`);
+    console.log(`  the well held by the valley's entry: "${said}"`);
     if (!/краем экрана|за экраном|отмечено на земле/.test(said) && !/edge of the screen|off screen|marked on the ground/.test(said)) fail(`the well's refusal does not say where the marked ground is: "${said}"`);
-    if (opening.now < 20 && !/краем экрана|за экраном|edge of the screen|off screen/.test(said)) fail(`with ${String(opening.now)} marked tiles in view the well's refusal names no side of the screen: "${said}"`);
     await shoot("first-marks-opening");
     await putDown();
     if ((await marks()).shown !== 0) fail("the well's marks stay on the ground after the tool was put down");

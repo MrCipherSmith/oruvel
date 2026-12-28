@@ -6,7 +6,8 @@
   "titleKey": "mission.m01_first_furrow.title",
   "briefingKey": "mission.m01_first_furrow.briefing",
   "map": { "id": "naveth", "hash": "1c0a2160", "width": 96, "height": 96 },
-  "start": { "year": 1, "month": "mudfoot", "day": 1, "funds": 500, "councilPaysWages": true },
+  "start": { "year": 1, "month": "mudfoot", "day": 1, "funds": 500, "councilPaysWages": true,
+    "look": { "x": 48, "y": 10, "zoomStep": 4, "tall": { "x": 32, "y": 16, "zoomStep": 4 }, "low": { "x": 38, "y": 12, "zoomStep": 5 } } },
   "treasury": {
     "yearlyAllowance": 130, "lowFundsBelow": 100, "debtLimit": -100, "debtOnlyFor": ["well", "flood_plot", "granary", "food_stall"],
     "rescueGift": 0, "councilGrain": 20,

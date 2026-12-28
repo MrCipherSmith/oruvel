@@ -3,7 +3,7 @@
 // does not exist or that it does not allow.
 import type {
   BuildingKindDef, CalendarDef, CouncilQuestionDef, CouncilQuestionsDef, CouncilStepDef, FloodDef, GoalDef, GoodDef, HousingDef, MissionSpec, PlanBuildingDef, PlanPlotDef,
-  PlanRoadDef, ReferencePlanDef, RoadKindDef, WalkersDef,
+  PlanRoadDef, ReferencePlanDef, RoadKindDef, StartLook, WalkersDef,
 } from "../schema/types";
 import type { FamiliesDef } from "../schema/families";
 import type { LowYearDef, ThinPairDef, WorksDef } from "../schema/works";
@@ -476,14 +476,25 @@ function compileMission(raw: unknown, path: string, refs: MissionRefs): MissionS
   };
 }
 
-/** The tile the first view opens on. It must lie on the mission's map. */
-function startLookOf(raw: unknown, path: string, map: Readonly<Record<string, unknown>>, mapPath: string): { readonly x: number; readonly y: number } {
+/** The furthest zoom step of the view: ZOOM_STEPS_PIXELS_PER_UNIT of the renderer has six. */
+const FURTHEST_ZOOM_STEP = 5;
+
+/** What the first view opens on. It must lie on the mission's map. */
+function startLookOf(raw: unknown, path: string, map: Readonly<Record<string, unknown>>, mapPath: string): NonNullable<MissionSpec["startLook"]> {
   const look = asObject(raw, path);
-  rejectUnknownKeys(look, path, ["x", "y"]);
-  return {
-    x: asInt(look["x"], `${path}.x`, 0, asInt(map["width"], `${mapPath}.width`, 1, MAX_MAP_SIDE) - 1),
-    y: asInt(look["y"], `${path}.y`, 0, asInt(map["height"], `${mapPath}.height`, 1, MAX_MAP_SIDE) - 1),
+  rejectUnknownKeys(look, path, ["x", "y", "zoomStep", "tall", "low"]);
+  const place = (from: Readonly<Record<string, unknown>>, at: string): StartLook => ({
+    x: asInt(from["x"], `${at}.x`, 0, asInt(map["width"], `${mapPath}.width`, 1, MAX_MAP_SIDE) - 1),
+    y: asInt(from["y"], `${at}.y`, 0, asInt(map["height"], `${mapPath}.height`, 1, MAX_MAP_SIDE) - 1),
+    zoomStep: from["zoomStep"] === undefined ? null : asInt(from["zoomStep"], `${at}.zoomStep`, 0, FURTHEST_ZOOM_STEP),
+  });
+  const inWindow = (name: "tall" | "low"): StartLook | null => {
+    if (look[name] === undefined) return null;
+    const own = asObject(look[name], `${path}.${name}`);
+    rejectUnknownKeys(own, `${path}.${name}`, ["x", "y", "zoomStep"]);
+    return place(own, `${path}.${name}`);
   };
+  return { ...place(look, path), tall: inWindow("tall"), low: inWindow("low") };
 }
 
 /** Compiles every mission file and sorts the missions into campaign order. */

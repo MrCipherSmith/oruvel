@@ -6,7 +6,8 @@
   "titleKey": "mission.m02_clay_and_reed.title",
   "briefingKey": "mission.m02_clay_and_reed.briefing",
   "map": { "id": "soku_bend", "hash": "b3c4894c", "width": 112, "height": 112 },
-  "start": { "year": 1, "month": "mudfoot", "day": 1, "funds": 800, "councilPaysWages": false },
+  "start": { "year": 1, "month": "mudfoot", "day": 1, "funds": 800, "councilPaysWages": false,
+    "look": { "x": 43, "y": 96, "zoomStep": 4, "tall": { "x": 34, "y": 94, "zoomStep": 4 }, "low": { "x": 34, "y": 90, "zoomStep": 5 } } },
   "questions": null,
   "treasury": {
     "yearlyAllowance": 0,
