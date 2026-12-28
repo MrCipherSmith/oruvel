@@ -207,6 +207,10 @@
   grid-column: 1 / -1;
 }
 
+.making > .row {
+  grid-column: 1 / -1;
+}
+
 .making > .bar {
   grid-column: 1 / -1;
   padding-block-start: 0.3125rem;
