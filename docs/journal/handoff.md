@@ -1,4 +1,4 @@
-# Handoff, 2026-12-27
+# Handoff, 2026-12-28
 
 The work goes on in several lines at once, and one line of its own joins them (section 3). This page is enough to go on from a fresh
 clone. It says what is where, what is finished, what is half done and in which order to go on.
@@ -23,7 +23,8 @@ The diary of the work for the owner is kept in a repository of its own. The game
 `main` holds, and the site shows: missions 1 to 4 (`D_mission_3`, `D_mission_4`; each opens after the victory in the one before), save version 21, the messages that go into the bell
 (`D_messages_into_the_bell`), models that got lost asked for again (`D_models_try_again`), the people of
 mission 2, families and ages deliveries A and B (`D_families_and_ages`, `D_families_street`), fairer caravan prices, a level as a folder,
-the Keepers, deliveries A to D (`D_keepers`, `D_keepers_day`, `D_keepers_page`, `D_keepers_feast`), seen in mission 3, and a second caravan in mission 2 (`D_imrel_in_mission_2`).
+the Keepers, deliveries A to D (`D_keepers`, `D_keepers_day`, `D_keepers_page`, `D_keepers_feast`), seen in mission 3, a second caravan in mission 2 (`D_imrel_in_mission_2`),
+and the play by finger on a phone and a tablet (`D_home_screen_and_copies`, `D_two_rows_to_build`, `D_tablet_by_finger`), checked in emulation only.
 
 ## 3. Branches that matter
 
@@ -33,7 +34,7 @@ of merging: `main` is at 21, the next change of the save takes 22.
 
 | Branch | State | Next step |
 |---|---|---|
-| `fix-/project-thread-cipn09`, `feat/m05-orrin-marsh` | mission 5, **set aside by the owner**; the first branch goes on from the draft and holds groves that mature | nothing for now |
+| `fix-/project-thread-cipn09` | mission 5, taken up again on 2026-12-28: groves that mature and the draft on the current core, draft pull request 81 | the owner's answers to its open questions; rebase on `main` before it is called ready |
 | `fix-/project-thread-icbzc0`, `feat/m06-kurem-dovar` | mission 6, **set aside by the owner**; the first branch goes on from the draft and holds rules of its own | nothing for now |
 
 Every other branch is a leftover: its content was reworked and is in `main`. Git still calls some of them
@@ -121,5 +122,5 @@ pnpm install --frozen-lockfile && pnpm assets && pnpm check
 pnpm build && pnpm shot --game
 ```
 
-`pnpm assets` builds the models; without it buildings are plain boxes. A save version may only grow: the next free one is 21. Two kinds of work do not mix well on
+`pnpm assets` builds the models; without it buildings are plain boxes. A save version may only grow: the next free one is 22. Two kinds of work do not mix well on
 one machine: the browser walks wait by the clock, so do not run several of them beside the tests.
