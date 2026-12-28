@@ -439,7 +439,9 @@ const SITE_REASONS: readonly { readonly id: string; readonly reason: RejectReaso
 function siteReason(content: ContentDb, kind: BuildingKindDef): RejectReason {
   if (kind.monument !== null && kind.monument !== undefined) return "reject.site.bank";
   const site = kind.site;
+  // Fresh water of either sort: the carriers dip it from the river or from a marsh.
   const id = site === null ? undefined : (site.resources[0] ?? content.terrain[site.terrain[0] ?? -1]?.id);
+  if (id === "river" && site !== null && site.terrain.length > 1) return "reject.building.siteWater";
   for (let i = 0; i < SITE_REASONS.length; i++) if (SITE_REASONS[i]?.id === id) return SITE_REASONS[i]?.reason as RejectReason;
   return "reject.building.site";
 }

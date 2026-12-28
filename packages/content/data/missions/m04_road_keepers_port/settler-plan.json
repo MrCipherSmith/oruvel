@@ -44,7 +44,7 @@
     {"building": "mender_yard", "atResidents": 150, "residentsEach": 220, "most": 6},
     {"building": "clay_pit", "atResidents": 230, "residentsEach": 300, "most": 5},
     {"building": "kiln", "atResidents": 230, "residentsEach": 250, "most": 5},
-    {"building": "carrier_station", "atResidents": 260, "residentsEach": 130, "most": 12},
+    {"building": "carrier_station", "atResidents": 260, "residentsEach": 130, "most": 3},
     {"building": "caravan_rest", "atResidents": 280, "residentsEach": 5000, "most": 1, "keeps": 100},
     {"building": "plaza", "atResidents": 280, "residentsEach": 50, "most": 28},
     {"building": "river_dock", "atResidents": 380, "residentsEach": 5000, "most": 1, "keeps": 200},

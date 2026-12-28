@@ -91,7 +91,7 @@ in the way that service accepts, and a misread name is a reason to render the li
 | Oruveli | оруве́льцы | oh-roo-VEL-ee |
 | Tehal | Теха́л | teh-HAHL |
 | Dalmuth | Дальму́т (proposed form) | DAL-mooth |
-| Orrin Marsh | О́рринская топь (proposed form) | OR-rin Marsh |
+| Orrin Marsh | О́рринская топь | OR-rin Marsh |
 | Kurem-Dovar | Куре́м-Дова́р | koo-REM doh-VAR |
 | Ummel Narrows | Умме́льская тесни́на (proposed form) | OOM-mel Narrows |
 | Sarhavel | Сархаве́ль (proposed form) | sar-hah-VEL |

@@ -44,14 +44,14 @@ describe("the site rule (FR-PROD-01)", () => {
       ["clay_pit", 2, 5, null], ["clay_pit", 3, 5, "reject.building.siteClay"], ["clay_pit", 2, 8, "reject.building.siteClay"], ["clay_pit", 20, 5, "reject.building.siteClay"],
       ["reed_camp", 2, 8, null], ["reed_camp", 3, 8, "reject.building.siteReeds"], ["reed_camp", 2, 4, "reject.building.siteReeds"],
       // Six columns of plain lie between the land and the river here.
-      ["carrier_station", 32, 5, "reject.building.siteRiver"], ["kiln", 20, 5, null],
+      ["carrier_station", 32, 5, "reject.building.siteWater"], ["kiln", 20, 5, null],
     ] as const) {
       expect([kind, x, y, town.view.canPlaceBuilding(kind, x, y)]).toEqual([kind, x, y, reason]);
     }
     expect(town.order(placeBuilding("clay_pit", 20, 5))).toEqual(["reject.building.siteClay"]);
     // With a narrower plain the river is within reach.
     const near = townOf(createSim(content2, valley(20, 5, 14), sandbox2(), 5), content2);
-    expect(near.order(placeRoad("road_dirt", [2, 7], [19, 7]), placeBuilding("carrier_station", 18, 5), placeBuilding("carrier_station", 16, 5))).toEqual(["reject.building.siteRiver"]);
+    expect(near.order(placeRoad("road_dirt", [2, 7], [19, 7]), placeBuilding("carrier_station", 18, 5), placeBuilding("carrier_station", 16, 5))).toEqual(["reject.building.siteWater"]);
   });
 
   it("asks a marsh of a camp as well as reeds (the data names both)", () => {
@@ -424,7 +424,7 @@ describe("a house of tier 3 (PRD 7.1)", () => {
   /** The purse's town with a court and a yard full of baskets beside the street, and no healer yet. */
   const cottageTown = (healer: boolean): Town => {
     const town = purseTown({ startFunds: 6000 }, { hall: false, healer });
-    expect(town.order(placeBuilding("trading_court", 12, 5), placeBuilding("goods_yard", 11, 8), placeBuilding("carrier_station", 32, 5))).toEqual(["reject.building.siteRiver"]);
+    expect(town.order(placeBuilding("trading_court", 12, 5), placeBuilding("goods_yard", 11, 8), placeBuilding("carrier_station", 32, 5))).toEqual(["reject.building.siteWater"]);
     return town;
   };
   const tiers = (town: Town): number[] => {

@@ -1571,3 +1571,8 @@
   - **Where.** Off by default, so missions 1 to 4 play as before. The draft of Orrin Marsh sets it for its carrier station (`own.json`).
   - **Words.** Four lines that said such a house "can only be fed", or that only a well helps, have a second form that names the carrier (`....carried`), used only where the switch is on.
   - **No new save version:** the water of a house was always saved as a time that runs out.
+- **D_station_by_the_marsh** (2026-12-28), chosen by the owner for every mission. The water-carriers' station stands within 6 tiles of the river **or of a marsh**; every place it could stand before stays good. Orrin Marsh gives up its own distance of 10 tiles, and its towns grow exactly as before.
+  - **Room.** The map of mission 2 has 387 level places for it instead of 38.
+  - **The refusal** has a sentence of its own ("too far from water"); the one about the river no longer speaks of carriers, since a dock and a jetty are refused by it too.
+  - **The settler in mission 4** asked for up to twelve stations, of which only three ever found a place. With room for all of them it spent its rings and hands on ten and won 0 of 3 towns. Its plan now asks for three: 8 of 12 towns won, as before the change.
+- **D_orrin_marsh_answers** (2026-12-28), the owner's answers for mission 5: the goal is 1,100 residents; the Russian name is «Орринская топь»; Tavela's sentence about the cellar stays; a granary reserve the stalls may not touch without leave; silt is chosen by one switch for the whole town and by one for each field.

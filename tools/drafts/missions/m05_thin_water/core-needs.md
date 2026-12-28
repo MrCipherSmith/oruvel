@@ -210,5 +210,5 @@ FR-ECON-08 with `treasury.valleySharePercent` = 25 in this mission against 40 in
 - **An empty lot counts only wells.** *Settled (`D_water_for_empty_lots`): in this mission the carrier's visit counts for an empty lot too.* Before, a street beyond the wells' reach stayed empty for good although carriers passed it.
 - **A plot grows its kind's first crop.** Sesame needed a stand-in building (`sesame_bed`) although `allowedCrops` names it.
 - **The settler opens end streets that wells cannot reach** (`well` looks 16 rows up and down) and spends the whole purse on the caravan's load (`trade: "load"` ignores `tradeKeep`).
-- **The carrier station** must stand within 6 tiles of the river. This town stands behind 17 tiles of plain, so own.json sets 10 for this mission. The same question will come in every town with a wide plain; a rule "river *or* marsh" would solve it better.
+- **The carrier station** *Settled (`D_station_by_the_marsh`): it stands by the river or a marsh, in every mission.*
 - **Emergency quests.** Not needed. The mission is complete without any.

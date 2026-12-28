@@ -9,9 +9,10 @@ The owner took mission 5 up again. Branch `fix-/project-thread-cipn09`, on `main
 - **Measured before the next point:** ten seeds, 10 of 10 won, median year 11.05 (`reasons.md`, 13; without the route and before mission 4, section 12).
 - **Carriers water empty lots** in this mission (the owner, 2026-12-28; `D_water_for_empty_lots`). Before, a quarter of the lots stood empty and the towns stopped at 1,000 people.
 - **Measured with it:** 10 of 10 won, median year 13.5 (the real victory; older tables count each goal once, `reasons.md`, 15). A goal of 1,100 people would be met by all ten, 1,200 by eight.
-- **The goal stays at 900 residents** until the owner has seen these numbers.
+- **The goal is 1,100 residents** (the owner, 2026-12-28, after these numbers).
+- **The station** stands by the river or a marsh in every mission (`D_station_by_the_marsh`); this mission needs no distance of its own any more.
 - **Next:** build what the owner's answers allow; then the rest of `core-needs.md`, and measure after each rule.
-- **With the owner:** questions 3 to 7 below, asked again on 2026-12-28. Question 8 is settled: a mission can name its first view since mission 3.
+- **With the owner:** nothing. All questions below are answered (`D_orrin_marsh_answers`, `D_water_for_empty_lots`, `D_station_by_the_marsh`).
 
 ## Ready
 
@@ -27,11 +28,10 @@ The owner took mission 5 up again. Branch `fix-/project-thread-cipn09`, on `main
 
 | Today | Instead of |
 |---|---|
-| Trial goals 900 / 60 / 900 | 1,500 residents, 200 in garden residences or better, Year in Store, Memory 3 |
+| Trial goals 1,100 / 60 / 900 | 1,500 residents, 200 in garden residences or better, Year in Store, Memory 3 |
 | No scripted pair of thin years: the draw brings them, unannounced | the turn, `core-needs.md` 5. **The texts of the turn are in the catalogues but nothing plays them yet** |
 | Floors that dry all year, silt only for bricks (groves have their real rule since 2026-12-26) | `core-needs.md` 2 and 3 |
 | `sesame_bed` | a plot with the crop sesame |
-| Carrier station within 10 tiles of the river | the rule says 6 |
 | No share for the valley, no Keepers | `core-needs.md` 8 and 9 |
 
 ## Not done, or only assumed

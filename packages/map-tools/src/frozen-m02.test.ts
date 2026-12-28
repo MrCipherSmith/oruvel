@@ -94,7 +94,7 @@ describe("the ground of Soku Bend", () => {
   });
 
   it("has room for every kind with a site rule, several times over", () => {
-    expect(of("carrier_station").level).toBe(38);
+    expect(of("carrier_station").level).toBe(387);
     expect(of("clay_pit").level).toBe(154);
     expect(of("reed_camp").level).toBe(18);
   });

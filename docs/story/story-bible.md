@@ -89,7 +89,7 @@ yet checked by the owner".
 | Soku Bend | Излучина Соку | catalogue |
 | Tehal | Техал | catalogue |
 | Dalmuth | Дальмут | **proposed** |
-| Orrin Marsh | Орринская топь | **proposed** |
+| Orrin Marsh | Орринская топь | approved 2026-12-28 |
 | Kurem-Dovar | Курем-Довар | naming check |
 | Ummel Narrows | Уммельская теснина | **proposed** |
 | Sarhavel | Сархавель | **proposed** |

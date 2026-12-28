@@ -98,7 +98,7 @@ to a year in people over the balanced plan and lost three or more at the store (
 **Real:** 1,500 residents; 200 in garden residences or better; the knot Year in Store; three knots of Memory. The lower valley takes a quarter
 of the tax, not two fifths. Nehiru, the Rememberer, comes with this mission: a store is a memory that can be eaten.
 
-**Trial, on today's core:** 900 residents; 60 in painted houses or better; **900 units of all food in the stores**. The last stands for the knot and says the
+**Trial, on today's core:** 1,100 residents; 60 in painted houses or better; **900 units of all food in the stores**. The last stands for the knot and says the
 same sentence with the first: for everybody who lives here, a year in the stores. The player can watch the number grow, and while the town is growing no single harvest meets it: a Meagre
 year brings about 330, a Low one about 500, and the town eats more than that. The trial goals are lower than the real ones because the scripted settler, which has to prove them, can water only about 110 lots with its
 one row of streets; `reasons.md`, section 1. The table above describes the real mission.

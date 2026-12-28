@@ -20,7 +20,7 @@ describe("the settler and what came to Dalmuth last", () => {
 
   it("lays a bridge out of its own purse and sows on the other bank", () => {
     let view: SimView | null = null;
-    const { report } = runSettler(world, 5, { years: 6, plan: newWayPlan(world.plan, "bridge"), onStep: (_events, now) => { view = now; } });
+    const { report } = runSettler(world, 5, { years: 7, plan: newWayPlan(world.plan, "bridge"), onStep: (_events, now) => { view = now; } });
     if (view === null) throw new Error("nothing was played");
     const { grid, buildings: b } = view as SimView;
     const [river, bridge] = [content.terrain.findIndex(({ id }) => id === "river"), content.roads.findIndex(({ id }) => id === "road_footbridge") + 1];

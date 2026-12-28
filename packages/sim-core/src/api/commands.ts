@@ -428,6 +428,7 @@ export const REJECT_REASONS = [
   "reject.building.siteClay",
   "reject.building.siteReeds",
   "reject.building.siteRiver",
+  "reject.building.siteWater",
   "reject.policy.noStore",
   "reject.policy.notKept",
   "reject.policy.badLimit",

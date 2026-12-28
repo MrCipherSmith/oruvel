@@ -2,7 +2,7 @@
   "_note": "Golden replay 'first stage' of mission 3. The commands are the scripted settler's (tools/settler, works-scenes, seed 3), recorded once; the hashes are written by tests/replays/golden-mission-3.test.ts. Do not edit by hand: regenerate with UPDATE_GOLDEN=1 pnpm replay and give the reason in the commit message (TST-M2).",
   "format": "rcreplay",
   "version": 1,
-  "contentVersion": "076aa049",
+  "contentVersion": "d1f290b4",
   "mapId": "tehal",
   "missionId": "m03_keepers_hill",
   "seed": 3,

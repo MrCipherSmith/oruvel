@@ -2,7 +2,7 @@
   "_note": "Golden replay 'first boat' of mission 4. The commands are the scripted settler's (tools/settler, trade-scenes, seed 5), recorded once; the hashes are written by tests/replays/golden-mission-4.test.ts. Do not edit by hand: regenerate with UPDATE_GOLDEN=1 pnpm replay and give the reason in the commit message (TST-M2).",
   "format": "rcreplay",
   "version": 1,
-  "contentVersion": "22d1d8f3",
+  "contentVersion": "0bb7706e",
   "mapId": "dalmuth",
   "missionId": "m04_road_keepers_port",
   "seed": 5,

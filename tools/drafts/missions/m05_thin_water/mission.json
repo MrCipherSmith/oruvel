@@ -170,7 +170,7 @@
   "goals": [
     {
       "kind": "population",
-      "atLeast": 900
+      "atLeast": 1100
     },
     {
       "kind": "housing_tier",
