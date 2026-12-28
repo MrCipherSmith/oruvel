@@ -107,8 +107,8 @@ export function Guide() {
           {t(sample.lineKey, sample.lineParams)}
           {sample.hintKey === undefined || !moveHintDue.value ? null : (
             <span class={styles.hint} data-value="hint">
-              {/* The first-time hint names keys and the mouse; a phone held upright has fingers. */}
-              {t(sample.hintKey === "guide.hint.moveView" && tallWindow() ? "guide.hint.moveViewTouch" : sample.hintKey)}
+              {/* The first-time hint names keys and the mouse; a phone held upright, and whoever pressed with a finger, has fingers. */}
+              {t(sample.hintKey === "guide.hint.moveView" && (tallWindow() || store.pointerKind.value === "touch") ? "guide.hint.moveViewTouch" : sample.hintKey)}
             </span>
           )}
         </p>

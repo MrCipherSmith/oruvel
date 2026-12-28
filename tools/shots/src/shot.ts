@@ -102,6 +102,7 @@
 //   pnpm shot --keys                the interface by keyboard alone, the words of the signs, the hints, and
 //                                   the windows it has to fit, from a small phone to 2560x1440 (see keys.ts;
 //                                   --only walk,panels,cards,tips,hints,sizes); writes shots-out/keys-*.png
+//   pnpm shot --tablet              the town by finger in three windows of a tablet (see tablet.ts)
 //   pnpm shot --settings            every page of the settings at four sizes, what the three pictures
 //                                   cost, a graphics context lost and restored, the report after an
 //                                   error, all data cleared (see settings.ts; --only pages,kept,...)
@@ -308,6 +309,14 @@ if (args.has("play")) {
   const problems = await runTitleWalk();
   for (const problem of problems) console.log(`PROBLEM ${problem}`);
   console.log(problems.length === 0 ? "title checks: PASS" : "title checks: FAIL");
+  if (problems.length > 0) process.exitCode = 1;
+} else if (args.has("tablet")) {
+  const { ensureWebBuild } = await import("./browser.js");
+  const { runTabletWalk } = await import("./tablet.js");
+  ensureWebBuild(!args.has("no-build"));
+  const problems = await runTabletWalk();
+  for (const problem of problems) console.log(`PROBLEM ${problem}`);
+  console.log(problems.length === 0 ? "tablet checks: PASS" : "tablet checks: FAIL");
   if (problems.length > 0) process.exitCode = 1;
 } else if (args.has("settings")) {
   const { ensureWebBuild } = await import("./browser.js");

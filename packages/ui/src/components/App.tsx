@@ -70,7 +70,7 @@ import { cardStands, sheetOpen } from "../newsNow";
 import { overview } from "../overview";
 import * as store from "../store";
 import { councilShown, town } from "../town";
-import { windowClass } from "../windowClass";
+import { heldUpright, windowClass } from "../windowClass";
 
 export function App() {
   return (
@@ -157,7 +157,7 @@ function WideShell() {
         <div class={styles.end}>
           <PanelBoundary panel="time">
             {/* A low window has one speed button, as the tall one has: the bar then stays one line. */}
-            {windowClass.value === "low" ? <TimeStepper /> : <TimeControl />}
+            {heldUpright.value ? null : windowClass.value === "low" ? <TimeStepper /> : <TimeControl />}
           </PanelBoundary>
           {/* Two buttons wide: the menu button goes under the other two, and the bar is no wider for it. */}
           <div class={styles.buttons}>
@@ -235,6 +235,12 @@ function WideShell() {
             <PanelBoundary panel="guideChip">
               <GuideChip />
             </PanelBoundary>
+            {/* A tablet held upright: time is at the thumb, not at the top. */}
+            {heldUpright.value ? (
+              <PanelBoundary panel="time">
+                <TimeStepper />
+              </PanelBoundary>
+            ) : null}
           </div>
           <PanelBoundary panel="dock">
             <BuildDock />

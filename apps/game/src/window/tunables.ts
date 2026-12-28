@@ -16,6 +16,11 @@ export interface WindowTunables {
    */
   readonly tallWindowWidthPx: number;
   /**
+   * A full window higher than wide and at most this many CSS pixels wide has the shape of a
+   * tablet held upright: pause and speed stand at the lower edge, by the thumb.
+   */
+  readonly uprightTabletWidthPx: number;
+  /**
    * How far the page's own zoom may be from 1 and still count as "not zoomed". While the
    * player has zoomed the page with two fingers, the box keeps the size it had before: the
    * zoom is theirs, to read small text, and a layout that shrank with it would undo it.
@@ -46,6 +51,9 @@ export const WINDOW_TUNABLES: WindowTunables = {
   // a phone held sideways is 667 px wide or more and stays "low"; a tablet held upright is
   // 744 px wide or more and keeps the wide arrangement until it gets one of its own.
   tallWindowWidthPx: 500,
+  // Tablets held upright are 744 to 1032 px wide; a computer's display turned upright is 1080
+  // or more, and there the mouse keeps the arrangement it has.
+  uprightTabletWidthPx: 1040,
   // Browsers report the scale as a float that is rarely exactly 1 after a zoom was undone;
   // one hundredth is far below the smallest zoom a hand can make on purpose.
   zoomTolerance: 0.01,

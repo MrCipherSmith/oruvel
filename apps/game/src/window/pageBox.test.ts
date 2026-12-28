@@ -78,6 +78,7 @@ describe("the page's box in a browser", () => {
       heard += 1;
     });
     expect(attributes.get("data-rc-window")).toBe("full");
+    expect(attributes.get("data-rc-held")).toBe("no");
     const written = writes();
     // Nothing changed: nothing is written and nobody is called.
     win.fire("resize");

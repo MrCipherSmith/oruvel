@@ -8,6 +8,8 @@
 //                         data-rc-window="tall" | "low" | "full"
 //                         the window class; the interface's compact arrangement hangs on
 //                         "low", its upright one on "tall"
+//                         data-rc-held="upright" | "no"
+//                         a full window the shape of a tablet held upright
 //
 // The box is measured again whenever the window or its visible part changes (the window's
 // `resize`, `load` and `pageshow`, the visual viewport's `resize` and `scroll`, a turn of the device), and whoever
@@ -19,7 +21,7 @@
 // reports.
 
 import { WINDOW_TUNABLES, type WindowTunables } from "./tunables";
-import { factsLine, fitViewBox, sameBox, windowClassOf, type Edges, type ViewBox, type ViewportReport, type VisualReport, type WindowClass } from "./viewBox";
+import { factsLine, fitViewBox, heldUpright, sameBox, windowClassOf, type Edges, type ViewBox, type ViewportReport, type VisualReport, type WindowClass } from "./viewBox";
 
 type Listener = () => void;
 
@@ -69,6 +71,7 @@ export function startPageBox(ports: PageBoxPorts): PageBox {
     ports.setProperty("--rc-safe-bottom", px(next.safe.bottom));
     ports.setProperty("--rc-safe-left", px(next.safe.left));
     ports.setAttribute("data-rc-window", windowClassOf(next, tunables));
+    ports.setAttribute("data-rc-held", heldUpright(next, tunables) ? "upright" : "no");
   };
   const measure = (): ViewBox => {
     const report = ports.read();

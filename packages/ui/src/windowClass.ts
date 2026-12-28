@@ -10,11 +10,12 @@
 // while an interface is mounted: the upright arrangement puts panels in other places, which
 // a style sheet alone cannot do.
 
-import { signal } from "@preact/signals";
+import { batch, signal } from "@preact/signals";
 
 export type WindowClass = "tall" | "low" | "full";
 
 const MARK = "data-rc-window";
+const HELD = "data-rc-held";
 
 function read(): WindowClass {
   const mark = typeof document === "undefined" ? null : document.documentElement.getAttribute(MARK);
@@ -23,6 +24,11 @@ function read(): WindowClass {
 
 /** The window class as the page's mark says it; "full" without a mark. */
 export const windowClass = signal<WindowClass>(read());
+
+const readHeld = (): boolean => typeof document !== "undefined" && read() === "full" && document.documentElement.getAttribute(HELD) === "upright";
+
+/** A full window higher than it is wide, no wider than a tablet: time then stands at the thumb. */
+export const heldUpright = signal<boolean>(readHeld());
 
 /** True while the page's window is a low one. Read at the moment of a press, not while drawing. */
 export function lowWindow(): boolean {
@@ -34,14 +40,18 @@ export function tallWindow(): boolean {
   return read() === "tall";
 }
 
-/** Keeps `windowClass` in step with the page's mark. Returns "stop". */
+/** Keeps `windowClass` and `heldUpright` in step with the page's marks. Returns "stop". */
 export function watchWindowClass(): () => void {
-  windowClass.value = read();
+  const follow = (): void => {
+    batch(() => {
+      windowClass.value = read();
+      heldUpright.value = readHeld();
+    });
+  };
+  follow();
   if (typeof document === "undefined" || typeof MutationObserver === "undefined") return () => undefined;
-  const observer = new MutationObserver(() => {
-    windowClass.value = read();
-  });
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: [MARK] });
+  const observer = new MutationObserver(follow);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: [MARK, HELD] });
   return () => {
     observer.disconnect();
   };

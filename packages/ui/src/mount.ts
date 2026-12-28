@@ -104,6 +104,12 @@ export function mountUi(root: HTMLElement, bridge: UiBridge, options: UiOptions 
     const kind = (event as PointerEvent).pointerType;
     return kind === "touch" || kind === "pen" ? kind : "mouse";
   };
+  // Before the first press: a device whose main pointer is a finger begins with a finger's words.
+  if (view.defaultView?.matchMedia?.("(pointer: coarse)").matches === true) store.pointerKind.value = "touch";
+  // The style sheets make what is pressed as large as a finger needs (D_tablet_by_finger).
+  const stopFinger = effect(() => {
+    page.dataset["rcFinger"] = store.pointerKind.value === "touch" ? "yes" : "no";
+  });
   let closedNote = false;
   const onPress = (event: Event): void => {
     const kind = kindOf(event);
@@ -167,6 +173,8 @@ export function mountUi(root: HTMLElement, bridge: UiBridge, options: UiOptions 
       stopLanguage();
       stopScale();
       stopWindowClass();
+      stopFinger();
+      delete page.dataset["rcFinger"];
       view.removeEventListener("pointerdown", onPress, true);
       view.removeEventListener("pointermove", onMove, true);
       store.pointerKind.value = "mouse";

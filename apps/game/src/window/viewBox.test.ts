@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 
 import { WINDOW_TUNABLES } from "./tunables";
-import { factsLine, fitViewBox, insetsUnderPage, sameBox, windowClassOf, type ViewBox, type ViewportReport, type VisualReport } from "./viewBox";
+import { factsLine, fitViewBox, heldUpright, insetsUnderPage, sameBox, windowClassOf, type ViewBox, type ViewportReport, type VisualReport } from "./viewBox";
 
 const NONE = { top: 0, right: 0, bottom: 0, left: 0 };
 
@@ -36,6 +36,12 @@ describe("the page's box", () => {
     expect(box).toMatchObject({ left: 4, top: 61, width: 826, height: 256 });
     // A browser that reports the part above the page (a bounce) does not pull the box out of it.
     expect(fitViewBox(report({ visual: visual(1280, 800, { offsetTop: -30, offsetLeft: -2 }) }), null)).toMatchObject({ left: 0, top: 0 });
+  });
+
+  it("has the shape of a tablet held upright only when it is one: not a phone, not a display turned upright", () => {
+    const held = (width: number, height: number): boolean => heldUpright({ left: 0, top: 0, width, height, safe: NONE });
+    expect([held(744, 1060), held(820, 1100), held(1032, 1290)]).toEqual([true, true, true]);
+    expect([held(402, 780), held(1100, 820), held(1080, 1860)]).toEqual([false, false, false]);
   });
 
   it("keeps the box it had while the player has zoomed the page", () => {

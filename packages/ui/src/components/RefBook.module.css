@@ -550,3 +550,13 @@
   inline-size: 2.75rem;
   block-size: 3.5rem;
 }
+
+/* A tablet: a finger presses here, so what it presses is 2.75rem (D_tablet_by_finger). */
+:global(html[data-rc-window="full"][data-rc-finger="yes"]) .open {
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+}
+
+:global(html[data-rc-window="full"][data-rc-finger="yes"]) .link {
+  min-block-size: 2.75rem;
+}

@@ -621,3 +621,18 @@
   margin-inline-end: 4.75rem;
   max-block-size: calc(100% - var(--rc-edge));
 }
+
+/* A tablet: the four buttons at the top are 2.75rem each, two and two (D_tablet_by_finger). */
+@container (max-width: 79.9rem) {
+  :global(html[data-rc-window="full"][data-rc-finger="yes"]) .buttons {
+    inline-size: calc(5.5rem + var(--rc-gap));
+  }
+}
+
+/*
+ * A tablet held upright: reading stays at the top, and pause with one speed button stand in the
+ * lower left corner beside the dock, where the thumb of the holding hand is.
+ */
+:global(html[data-rc-window="full"][data-rc-held="upright"]) .dockRow {
+  grid-template-columns: auto auto minmax(0, 1fr);
+}

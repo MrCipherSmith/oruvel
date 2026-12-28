@@ -413,3 +413,39 @@ describe("notes above the dock", () => {
     expect(store.pointerKind.value).toBe("mouse");
   });
 });
+
+describe("a tablet", () => {
+  const time = (): Element | null => root.querySelector('[data-time="pause"]');
+  const beforeDock = (): boolean => ((time() as Element).compareDocumentPosition(find(id("build-dock"))) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+
+  afterEach(() => {
+    document.documentElement.removeAttribute("data-rc-held");
+  });
+
+  it("held upright has pause and one speed button beside the dock, and one time control in all", () => {
+    document.documentElement.setAttribute("data-rc-held", "upright");
+    document.documentElement.setAttribute("data-rc-window", "full");
+    act(() => {
+      ui = mountUi(root, bridge);
+    });
+    expect(root.querySelectorAll('[data-time="pause"]').length).toBe(1);
+    expect(root.querySelector('[data-time="step"]')).not.toBeNull();
+    expect(time()?.closest("section")?.parentElement?.parentElement?.querySelector(id("build-dock"))).not.toBeNull();
+    expect(beforeDock()).toBe(true);
+  });
+
+  it("held sideways keeps the three speeds at the top", () => {
+    mount();
+    expect(root.querySelectorAll("[data-time]").length).toBe(4);
+  });
+
+  it("is marked for the style sheets while a finger is what pressed last", () => {
+    mount();
+    const mark = (): string | undefined => document.documentElement.dataset["rcFinger"];
+    expect(mark()).toBe("no");
+    press("touch");
+    expect(mark()).toBe("yes");
+    press("mouse");
+    expect(mark()).toBe("no");
+  });
+});

@@ -11,6 +11,7 @@ import { createMockBridge, mockBuildList, mockInspector, type MockBridge } from 
 import { shippedCalendar } from "../mock/mockCalendar";
 import { mountUi, type UiHandle } from "../mount";
 import { createFormatter } from "../text/format";
+import * as store from "../store";
 import { setCatalogueOverride, setLanguage, takeMissingKeys } from "../text/runtime";
 import { windowClass } from "../windowClass";
 
@@ -317,6 +318,17 @@ describe("the guide", () => {
     expect(find('[data-testid="guide"] [data-value="hint"]').textContent).toContain("W, A, S, D");
     guidance.push({ ...EMPTY, guide: GUIDE });
     expect(root.querySelector('[data-testid="guide"] [data-value="hint"]')).toBeNull();
+  });
+
+  it("says it for fingers once a finger has pressed", () => {
+    const guidance = fakeGuidance({ ...EMPTY, guide: { ...GUIDE, hintKey: "guide.hint.moveView" } });
+    mount(guidance.port);
+    act(() => {
+      store.pointerKind.value = "touch";
+    });
+    const words = find('[data-testid="guide"] [data-value="hint"]').textContent;
+    expect(words).toContain("пальцем");
+    expect(words).not.toContain("W, A, S, D");
   });
 
   it("can be put away and called back", () => {

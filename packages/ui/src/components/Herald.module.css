@@ -523,3 +523,15 @@
 :global(html[data-rc-window="tall"]) .line {
   padding-inline: 1rem 0.625rem;
 }
+
+/* A tablet: a finger presses here, so what it presses is 2.75rem (D_tablet_by_finger). */
+:global(html[data-rc-window="full"][data-rc-finger="yes"]) .bell,
+:global(html[data-rc-window="full"][data-rc-finger="yes"]) .close {
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+}
+
+:global(html[data-rc-window="full"][data-rc-finger="yes"]) .more,
+:global(html[data-rc-window="full"][data-rc-finger="yes"]) .link {
+  min-block-size: 2.75rem;
+}

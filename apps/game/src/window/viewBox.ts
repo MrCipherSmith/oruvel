@@ -159,6 +159,11 @@ export function windowClassOf(box: Pick<ViewBox, "width" | "height">, tunables: 
   return box.height < tunables.lowWindowHeightPx ? "low" : "full";
 }
 
+/** A tablet held upright, by the size alone: a full window, higher than wide, no wider than such a tablet. */
+export function heldUpright(box: ViewBox, tunables: WindowTunables = WINDOW_TUNABLES): boolean {
+  return windowClassOf(box, tunables) === "full" && box.height > box.width && box.width <= tunables.uprightTabletWidthPx;
+}
+
 const round = (value: number): string => (sane(value) ? String(Math.round(value * 10) / 10) : "?");
 
 /**

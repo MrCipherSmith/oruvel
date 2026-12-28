@@ -383,3 +383,8 @@
   max-block-size: calc(var(--rc-view-height, 100vh) - 8rem);
   overflow-y: auto;
 }
+
+/* A tablet: a finger presses here, so what it presses is 2.75rem (D_tablet_by_finger). */
+:global(html[data-rc-window="full"][data-rc-finger="yes"]) .goal {
+  min-block-size: 2.75rem;
+}

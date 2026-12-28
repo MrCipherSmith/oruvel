@@ -288,3 +288,8 @@
   min-block-size: 3.25rem;
   padding: 0.375rem 0.5rem;
 }
+
+/* A tablet in the hand has no keys: their caps are left out, as on a phone. */
+:global(html[data-rc-window="full"][data-rc-finger="yes"]) .keycap {
+  display: none;
+}
