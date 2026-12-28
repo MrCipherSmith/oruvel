@@ -452,3 +452,7 @@
 :global(html[data-rc-window="full"][data-rc-finger="yes"]) .action {
   min-block-size: 2.75rem;
 }
+
+:global(html[data-rc-window="full"][data-rc-finger="yes"]) .link {
+  min-block-size: 2.75rem;
+}

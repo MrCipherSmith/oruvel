@@ -141,3 +141,9 @@
     font-size: var(--rc-text-m);
   }
 }
+
+/* A tablet: a finger presses here, so what it presses is 2.75rem (D_tablet_by_finger). */
+:global(html[data-rc-window="full"][data-rc-finger="yes"]) .cell {
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+}

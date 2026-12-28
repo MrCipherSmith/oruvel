@@ -303,3 +303,9 @@
   flex: 1 1 0;
   min-block-size: 2.75rem;
 }
+
+/* A tablet: a finger presses here, so what it presses is 2.75rem (D_tablet_by_finger). */
+:global(html[data-rc-window="full"][data-rc-finger="yes"]) .tile {
+  min-inline-size: 2.75rem;
+  min-block-size: 2.75rem;
+}
