@@ -34,7 +34,7 @@ of merging: `main` is at 21, the next change of the save takes 22.
 
 | Branch | State | Next step |
 |---|---|---|
-| `fix-/project-thread-cipn09` | mission 5, taken up again on 2026-12-28: groves that mature and the draft on the current core, draft pull request 81 | the owner's answers to its open questions; rebase on `main` before it is called ready |
+| `fix-/project-thread-cipn09` | mission 5: its core rules and its draft are in `main` (pull request 81), players do not see the mission yet | join the mission into the game in a pull request of its own; the owner is asked before it opens |
 | `fix-/project-thread-icbzc0`, `feat/m06-kurem-dovar` | mission 6, **set aside by the owner**; the first branch goes on from the draft and holds rules of its own | nothing for now |
 
 Every other branch is a leftover: its content was reworked and is in `main`. Git still calls some of them
@@ -46,20 +46,20 @@ deleting them is the owner's decision. The branch `voice/more-lines-ru` keeps th
 Deliveries A to D are built (`docs/planning/keepers.md`, 2.10 to 2.13). D is the feast (`D_keepers_feast`).
 Not drawn yet: baskets afloat and a table with bowls at the place of the feast.
 
-Next: E (vow). F, the toll and Nehiru, is built on the branch of mission 5 (`D_nehiru`). Known from the measurement of B: a town with
+Next: E (vow). F, the toll and Nehiru, is built and in `main`, on by data in the draft of mission 5 alone (`D_nehiru`). Known from the measurement of B: a town with
 shrines is level with one without, where 3 to 10 percent better was wanted; measure again in the town of mission 3
 before changing numbers. Five cords hold too easily after year 8.
 
 ## 5. Missions 3 to 6
 
-Each draft is in `tools/drafts/missions/<id>/` **on its own branch** and nowhere else; read its `handoff.md` first, then
+Each draft is in `tools/drafts/missions/<id>/` on its own branch, that of mission 5 in `main`; read its `handoff.md` first, then
 `core-needs.md`. All four are playable with stand-ins and trial goals; none was played by a person from start to end.
 
 | Mission | Frozen map | Measured on | What its real goals wait for | Open for the owner |
 |---|---|---|---|---|
 | 3, Tehal | seed 229 | the real rules, `D_mission_3` | **joined**; its papers are in `docs/planning/mission-3/` | a person's play; the goal is 800 residents since `D_stair_gets_its_bricks` |
 | 4, Dalmuth | seed 37 | the real rules, `D_mission_4` | **joined**; its papers are in `docs/planning/mission-4/` | a person's play |
-| 5, Orrin Marsh | seed 47 | `dd3adbb` | river route with a quota, the pair of thin years, `holdBack` | eight questions, each with a recommendation |
+| 5, Orrin Marsh | seed 47 | the real rules; `tools/drafts/missions/m05_thin_water/reasons.md`, 12 to 20 | nothing; its draft is in `main` | answered (`D_orrin_marsh_answers`, `D_orrin_marsh_goals`); joining it and opening it |
 | 6, Kurem-Dovar | seed 85 | `45b3e56`; a newer `main` was being merged when this was written, see its handoff | routes, monuments in stages, a source that runs out, upkeep | seven questions, each with a recommendation |
 
 On 2026-12-26 git joins each of the four with the branch of pull request 64 without a conflict. Nothing was built or tested joined.
