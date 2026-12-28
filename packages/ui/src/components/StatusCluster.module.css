@@ -206,6 +206,27 @@
   }
 }
 
+/* A full window of 800 px with buttons for a finger: with the food in the bar the cells keep less air, or the bar is wider than the window. */
+@container (max-width: 60rem) {
+  .date {
+    padding-inline-end: 0.25rem;
+  }
+
+  .item {
+    padding-inline: 0.25rem;
+  }
+
+  .funds {
+    min-inline-size: 6.5rem;
+  }
+
+  .people,
+  .food,
+  .mood {
+    min-inline-size: 5.375rem;
+  }
+}
+
 /*
  * A low window: one row. The ring alone stands for the date; the purse and the people are a
  * caption over a value, and the mood its word over its bar. The second lines are in the notes,
