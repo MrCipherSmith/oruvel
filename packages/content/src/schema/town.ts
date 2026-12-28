@@ -54,6 +54,13 @@ export interface GroveDef {
   readonly youngWorkers: number;
 }
 
+/** A workshop asks for a food only while the stores of the town have `units` of it or more to give; the steward may name another number. */
+export interface LeavesDef {
+  /** Index into `ContentDb.goods`: an input of one of its recipes. */
+  readonly good: number;
+  readonly units: number;
+}
+
 export interface ProducerDef {
   /** The first is the default (PRD FR-PROD-07). */
   readonly recipes: readonly RecipeDef[];
@@ -70,6 +77,8 @@ export interface ProducerDef {
   readonly gathers: GathersDef | null;
   /** Null for a producer that works cycle after cycle. */
   readonly grove: GroveDef | null;
+  /** What it leaves to the stalls (D_dry_season); absent for a workshop that takes whatever there is. */
+  readonly leaves?: LeavesDef;
 }
 
 export interface PavingDef {

@@ -22,6 +22,7 @@ import { admitVisitors, letVisitorsBuy, tradeWithVisitors } from "../systems/mis
 import { answerQuestion } from "../systems/mission/question";
 import { rebuild } from "../systems/risk/fire";
 import { pauseSite, setLodge, setPlotCrop, setRecipe } from "../systems/works/orders";
+import { setLeaves } from "../systems/works/leave";
 import { openReserves, setReserve } from "../systems/works/reserve";
 import { setPlotSilt, setSiltFirst } from "../systems/works/spread";
 import { SimInvariantError } from "./errors";
@@ -69,6 +70,7 @@ function applyCommand(ctx: SimContext, schedule: Schedule<SimContext>, command: 
     case "setLodge": return setLodge(ctx, command);
     case "pauseSite": return pauseSite(ctx, command);
     case "setReserve": return setReserve(ctx, command);
+    case "setLeaves": return setLeaves(ctx, command);
     case "openReserves": return openReserves(ctx, command);
     case "setSiltFirst": return setSiltFirst(ctx, command);
     case "setPlotSilt": return setPlotSilt(ctx, command);

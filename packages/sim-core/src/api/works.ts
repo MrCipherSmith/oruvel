@@ -12,6 +12,7 @@ import { crewReady, crewsOut, knowsTrade } from "../systems/works/crews";
 import { cropsFor } from "../systems/works/orders";
 import { fieldsCall, ownCrews } from "../systems/works/seasonal";
 import { labourAllowed, siteComplete, stageOf, stagePercent } from "../systems/works/site";
+import { inStores, leftBy } from "../systems/works/leave";
 import { foodIn, freeFood, hasReserves } from "../systems/works/reserve";
 import { dryTiles, hasSpread, spreadOf, wantsSilt } from "../systems/works/spread";
 import { dateAtTickInto } from "../kernel/calendar";
@@ -125,6 +126,15 @@ export interface ReserveAnswer {
   readonly held: number;
 }
 
+/** What a workshop leaves to the stalls (systems/works/leave.ts). */
+export interface LeavesAnswer {
+  /** Index of the food. */
+  readonly good: number;
+  readonly units: number;
+  /** Units of it the stores have to give now; below `units` the workshop asks for none. */
+  readonly stored: number;
+}
+
 export interface ReservesAnswer {
   readonly open: boolean;
   /** Units all stores together are told to keep, and how much of that lies there. */
@@ -159,6 +169,8 @@ export interface WorksView {
   crop(slot: number): CropAnswer | null;
   /** What the store in a slot keeps back; null for one that cannot. */
   reserve(slot: number): ReserveAnswer | null;
+  /** What the workshop in a slot leaves to the stalls; null for one that leaves nothing. */
+  leaves(slot: number): LeavesAnswer | null;
   /** All reserves together; null in a town whose stores keep none. */
   reserves(): ReservesAnswer | null;
   /** Silt on the field in a slot; null where none can be spread. */
@@ -286,6 +298,10 @@ export function worksView(ctx: SimContext): WorksView {
       if (storage?.reserve === undefined) return null;
       const food = foodIn(ctx, slot);
       return { units: rowOf(ctx.state.works, slot, COL_RESERVE), most: storage.capacity, food, held: food - freeFood(ctx, slot) };
+    },
+    leaves(slot) {
+      const good = kindAt(slot)?.producer?.leaves?.good;
+      return good === undefined ? null : { good, units: leftBy(ctx, slot), stored: inStores(ctx, good) };
     },
     reserves() {
       if (!hasReserves(ctx)) return null;

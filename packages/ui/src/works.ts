@@ -44,6 +44,15 @@ export interface ReserveSample {
   readonly choices: readonly number[];
 }
 
+/** A workshop with working months, or one that leaves some food to the stalls (D_dry_season). */
+export interface SeasonSample {
+  readonly at: PlaceSample;
+  /** Names of its first and its last month; null for one that works all year. */
+  readonly months: { readonly from: TextKey; readonly to: TextKey } | null;
+  /** The food it leaves, how much of it, and what the stores have to give now; null for one that leaves none. */
+  readonly leaves: { readonly goodKey: TextKey; readonly units: number; readonly stored: number; readonly choices: readonly number[] } | null;
+}
+
 /** All reserves of the town together. */
 export interface ReservesSample {
   readonly open: boolean;

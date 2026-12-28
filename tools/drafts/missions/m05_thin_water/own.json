@@ -1,5 +1,5 @@
 {
-  "_note": "Three things of this mission's own. sesame_bed: a stand-in producer, because a flood plot of today grows only its kind's first crop (barley) and the oil press needs sesame; 6 tiles, 4 hands, 32 rings, 48 sesame a year at full staff, less than half a press; it stands at the edge of the plain or a marsh. changes.carrier_station: its carriers water empty lots too, so that the streets beyond the wells fill (D_water_for_empty_lots). changes.date_grove: the grove by its real rule (FR-FARM-05) in place of the shared stand-in that bears at once: 36 dates a year from its third year on, one hand while it is young, and only where groundwater lies; months, age and hands are those of core-needs.md, section 1, the month of the picking is the PRD's. changes.river_dock: room for two loads of 450 in place of two of 150, because Upper Nabet comes only twice a year. The reasons stand in reasons.md. silt_yard: mission 3's own, by its real rule: what lies on the ground in Mudfoot and Sprout and no more; work_crew only because the rules of works name it. changes.flood_plot.spread (D_silt_on_the_fields): one unit a tile, 120 of 255 fertility, about half a good flood, so that a dry field gives a middling harvest and never a full one; the two months are the yard's. changes.granary.reserve (D_granary_reserve): the Herald asks about held food when a tenth of the residents has less than a month in the larder, early enough to act and late enough not to nag.",
+  "_note": "Three things of this mission's own. sesame_bed: a stand-in producer, because a flood plot of today grows only its kind's first crop (barley) and the oil press needs sesame; 6 tiles, 4 hands, 32 rings, 48 sesame a year at full staff, less than half a press; it stands at the edge of the plain or a marsh. changes.carrier_station: its carriers water empty lots too, so that the streets beyond the wells fill (D_water_for_empty_lots). changes.date_grove: the grove by its real rule (FR-FARM-05) in place of the shared stand-in that bears at once: 36 dates a year from its third year on, one hand while it is young, and only where groundwater lies; months, age and hands are those of core-needs.md, section 1, the month of the picking is the PRD's. changes.river_dock: room for two loads of 450 in place of two of 150, because Upper Nabet comes only twice a year. The reasons stand in reasons.md. silt_yard: mission 3's own, by its real rule: what lies on the ground in Mudfoot and Sprout and no more; work_crew only because the rules of works name it. changes.flood_plot.spread (D_silt_on_the_fields): one unit a tile, 120 of 255 fertility, about half a good flood, so that a dry field gives a middling harvest and never a full one; the two months are the yard's. changes.granary.reserve (D_granary_reserve): the Herald asks about held food when a tenth of the residents has less than a month in the larder, early enough to act and late enough not to nag. changes.drying_floor (D_dry_season): the five months are those in which the air of the valley is dry, from Stalk to Dust, and a cycle of 4 days in place of the 8 of the stand-in that worked all year gives the same 60 fish in them; it asks for fish only while the stores have 20 for the stalls, one buyer's load, so that a floor never empties them.",
   "buildings": [
     {
       "id": "sesame_bed",
@@ -198,6 +198,40 @@
             "mudfoot",
             "sprout"
           ]
+        }
+      }
+    },
+    "drying_floor": {
+      "producer": {
+        "recipes": [
+          {
+            "cycleDays": 4,
+            "inputs": [
+              {
+                "good": "fish",
+                "units": 2
+              }
+            ],
+            "output": {
+              "good": "dried_fish",
+              "units": 2
+            }
+          }
+        ],
+        "inputRoom": 24,
+        "outputRoom": 24,
+        "carter": "carter",
+        "carters": 1,
+        "months": [
+          "stalk",
+          "ear",
+          "sickle",
+          "thresh",
+          "dust"
+        ],
+        "leaves": {
+          "good": "fish",
+          "units": 20
         }
       }
     },

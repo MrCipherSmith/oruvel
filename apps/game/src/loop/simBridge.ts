@@ -748,7 +748,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
     // A shrine without hands says which work got them first, and leads to the order of work (D_keepers_page).
     const reason = keeper !== undefined && (told?.key === "report.noWorkers" || told?.key === "report.idle")
       ? handsLine(view, content, kind.sector, { have: buildings.workers(slot), need: buildings.workersNeeded(slot) }) : (works?.hold(slot) ?? told);
-    const [recipe, silt, lodge, site] = [works?.recipe(slot), works?.silt(slot), works?.lodge(slot), works?.site(slot)];
+    const [recipe, silt, season, lodge, site] = [works?.recipe(slot), works?.silt(slot), works?.season(slot), works?.lodge(slot), works?.site(slot)];
     const shrine = shrineOf(slot, keeper);
     const gifts = kind.producer == null ? [] : kind.producer.recipes.slice(0, 1).flatMap((recipe) => boonNotes("output", recipe.output.good));
     // That it is the last it will get is worth a word, and why: an empty store, or a road.
@@ -780,7 +780,7 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
       actions: [...(switched === undefined || switched.off === "sector" ? [] : [switched.off === null ? "switchOff" as const : "switchOn" as const]), ...turnAction(kind), "demolish"],
       ...(town === null || kind.water !== null ? {} : { purposeKey: orderWords(mission ?? undefined, purposeKeyOf(kind.nameKey)) }),
       ...(making === undefined ? {} : { making }), ...(store === undefined ? {} : { store }), ...(switched === undefined ? {} : { switch: switched }), ...(shrine === undefined ? {} : { shrine }),
-      ...(recipe === undefined ? {} : { recipe }), ...(silt === undefined ? {} : { silt }), ...(lodge === undefined ? {} : { lodge }), ...(site === undefined ? {} : { site }),
+      ...(recipe === undefined ? {} : { recipe }), ...(silt === undefined ? {} : { silt }), ...(season === undefined ? {} : { season }), ...(lodge === undefined ? {} : { lodge }), ...(site === undefined ? {} : { site }),
       ...(shrine !== undefined ? { page: "keepers" as const } : content.town !== null && buildings.kind[slot] === content.town.taxHall ? { page: "treasury" as const } : kind.storage != null && kind.storage.trades != null ? { page: "trade" as const } : caresFor(kind) ? { page: "care" as const } : content.town !== null && kind.storage !== null ? { page: "stores" as const } : {}), ...fireOf(slot), ...wearOf(slot), ...water,
       ...(round === null && cut === null && !inTheStreet && !donkey && gifts.length === 0 ? {} : {
         notes: [

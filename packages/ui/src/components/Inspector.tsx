@@ -31,7 +31,7 @@ import { HouseNeeds } from "./GuideHouseNeeds"; // guidance
 import { isBookTopic } from "../refbook";
 import { BookLink } from "./RefBook";
 import { BecomesGlyph } from "./townGlyphs";
-import { CropChoice, Gathering, Lodge, RecipeChoice, Reserve, Site, Spread } from "./WorksPanels";
+import { CropChoice, Gathering, Lodge, RecipeChoice, Reserve, Season, Site, Spread } from "./WorksPanels";
 import styles from "./Inspector.module.css";
 
 const ACTION_KEYS: Readonly<Record<InspectorActionId, string>> = {
@@ -151,6 +151,7 @@ function BuildingSlot({ data }: { readonly data: BuildingInspector }) {
       {data.lodge === undefined ? null : <Lodge lodge={data.lodge} />}
       {data.making === undefined ? null : <Making making={data.making} />}
       {data.recipe === undefined ? null : <RecipeChoice recipe={data.recipe} />}
+      {data.season === undefined ? null : <Season season={data.season} />}
       {data.silt === undefined ? null : <Gathering silt={data.silt} />}
       {data.store === undefined ? null : <Store store={data.store} />}
       {data.workers?.need === 0 ? null : (

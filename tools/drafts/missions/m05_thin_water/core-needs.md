@@ -11,7 +11,7 @@ All numbers are tunables. "Must" = without it the mission is not the mission of 
 | | Rule | Known or new | Need |
 |---|---|---|---|
 | 1 | Groves that mature | FR-FARM-05 | **built** |
-| 2 | The dry season of the drying floor | known (FR-FARM-10, FR-PROD-06) | must |
+| 2 | The dry season of the drying floor | known (FR-FARM-10, FR-PROD-06) | **built** |
 | 3 | Gathering and spreading silt | FR-FLOD-09, FR-FARM-08, FR-FARM-09 | **built** |
 | 4 | Store policies | FR-STOR-02, -03; the reserve new | **built**, but for one good a granary |
 | 5 | The pair of thin years and the halved quota | the turn known (PRD 8.7), its schedule and guards new | must |
@@ -44,7 +44,9 @@ The Almanac has a page for it.
 
 **Not built.** The question before a young grove is pulled down.
 
-## 2. The dry season (must)
+## 2. The dry season (**built**)
+
+> Built 2026-12-28 as `D_dry_season`. Not built: the month beside the price in the list of buildings. Granaries send nothing to workshops, so the fish of a floor comes straight from the jetties, while the stores have enough of it.
 
 **Rule.** `drying_floor` works only in `dry.months` = Stalk, Ear, Sickle, Thresh, Dust. Outside them it is *out of season*: it takes in no fish, makes nothing, asks for no
 hands and pays no wages; what lies on the floor stays. In season: 2 fish to 2 dried fish a cycle, 60 units a floor and season at 2 hands. **Dried fish** is a kind of

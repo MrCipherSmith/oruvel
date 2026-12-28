@@ -4,9 +4,9 @@
 
 import { TRADES, type Trade } from "@rc/content";
 
-import { openReserves, pauseSite, setLodge, setPlotCrop, setPlotSilt, setRecipe, setReserve, setSiltFirst } from "../actions";
+import { openReserves, pauseSite, setLeaves, setLodge, setPlotCrop, setPlotSilt, setRecipe, setReserve, setSiltFirst } from "../actions";
 import { num, t } from "../text/runtime";
-import { tradesAfter, type CropSample, type GatheringSample, type LodgeSample, type RecipeSample, type ReserveSample, type ReservesSample, type SiteSample, type SiteStageSample, type SpreadSample } from "../works";
+import { tradesAfter, type CropSample, type GatheringSample, type LodgeSample, type RecipeSample, type ReserveSample, type ReservesSample, type SeasonSample, type SiteSample, type SiteStageSample, type SpreadSample } from "../works";
 import { Cord } from "./Cord";
 import { CategoryGlyph, CheckGlyph } from "./glyphs";
 // The shared plate styles come first, so that a panel's own rules win over the bare button's.
@@ -69,7 +69,7 @@ function OpenKey({ open }: { readonly open: boolean }) {
 
 /** What this store keeps back for a lean year. */
 export function Reserve({ reserve }: { readonly reserve: ReserveSample }) {
-  const units = reserve.units === 0 || reserve.choices.includes(reserve.units) ? reserve.choices : [...reserve.choices, reserve.units].sort((a, b) => a - b);
+  const units = reserve.units === 0 ? reserve.choices : withOwn(reserve.choices, reserve.units);
   return (
     <div class={styles.box} data-testid="inspector-reserve">
       <label class={styles.line}>
@@ -84,6 +84,28 @@ export function Reserve({ reserve }: { readonly reserve: ReserveSample }) {
     </div>
   );
 }
+
+/** When a workshop works, and what it leaves to the stalls before it asks for anything. */
+export function Season({ season }: { readonly season: SeasonSample }) {
+  const { months, leaves } = season;
+  return (
+    <div class={styles.box} data-testid="inspector-season">
+      {months === null ? null : <p class={styles.row} data-value="season-months">{t("ui.inspector.season.months", { from: { key: months.from }, to: { key: months.to } })}</p>}
+      {leaves === null ? null : (
+        <label class={styles.line}>
+          <span class={styles.name}>{t("ui.inspector.leaves", { good: { key: leaves.goodKey } })}</span>
+          <select class={choice} data-testid="inspector-leaves-units" value={String(leaves.units)} onChange={(event) => setLeaves(season.at, Number(event.currentTarget.value))}>
+            {withOwn(leaves.choices, leaves.units).map((units) => <option key={units} value={String(units)}>{num(units)}</option>)}
+          </select>
+        </label>
+      )}
+      {leaves === null || leaves.stored >= leaves.units ? null : <p class={styles.quiet} data-value="leaves-waits">{t("ui.inspector.leaves.waits", { good: { key: leaves.goodKey }, stored: leaves.stored })}</p>}
+    </div>
+  );
+}
+
+/** The numbers of a list, and the one that stands now if it is none of them. */
+const withOwn = (choices: readonly number[], now: number): readonly number[] => (choices.includes(now) ? choices : [...choices, now].sort((a, b) => a - b));
 
 export function RecipeChoice({ recipe }: { readonly recipe: RecipeSample }) {
   const better = recipe.better === null ? undefined : recipe.choices[recipe.better];

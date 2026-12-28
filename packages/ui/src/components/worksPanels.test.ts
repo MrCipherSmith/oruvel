@@ -112,6 +112,15 @@ describe("silt on the fields and the reserve of a granary (D_silt_on_the_fields,
     press("reserves-open");
     expect(bridge.commands).toEqual([{ kind: "setReserve", ...at, units: 100 }, { kind: "openReserves", open: true }]);
   });
+
+  it("a workshop with a season names its months and what it leaves to the stalls (D_dry_season)", () => {
+    const leaves = { goodKey: "good.fish.name", units: 20, stored: 15, choices: [0, 10, 40] };
+    show(building({ season: { at, months: { from: "calendar.month.stalk", to: "calendar.month.dust" }, leaves } }));
+    expect(value("season-months")).toMatch(/Стебель[^]*Пыльник/);
+    expect(value("leaves-waits")).toContain("15");
+    choose("inspector-leaves-units", "0");
+    expect(bridge.commands).toEqual([{ kind: "setLeaves", ...at, units: 0 }]);
+  });
 });
 
 describe("the panel of a workshop and of a silt yard", () => {

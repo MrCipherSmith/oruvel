@@ -141,6 +141,7 @@ export function hashCommand(h: number, command: Command): number {
     case "pauseSite":
       return hashInt(hashInt(hashInt(h, command.x), command.y), command.paused ? 1 : 0);
     case "setReserve":
+    case "setLeaves":
       return hashInt(hashInt(hashInt(h, command.x), command.y), command.units);
     case "openReserves":
       return hashInt(h, command.open ? 1 : 0);

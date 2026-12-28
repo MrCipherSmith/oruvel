@@ -19,7 +19,7 @@ export type {
   CareSample, CareYearRow, CoverSample, HealthPartSample, TaxStepSample, TownSample, TreasurySample, WageStepSample, WaveSample,
   AdviceSample, FamiliesSample, FoodOutlookSample, GoalHoldSample, GoodRowSample, MoodReasonSample, StoresSample, TownOverviewSample, TownYearRow,
 } from "./town";
-export type { CrewSample, CropSample, GatheringSample, LodgeSample, PlaceSample, RecipeSample, ReserveSample, ReservesSample, SpreadSample, SiteMaterialSample, SiteSample, SiteStageSample } from "./works";
+export type { CrewSample, CropSample, GatheringSample, LodgeSample, PlaceSample, RecipeSample, ReserveSample, ReservesSample, SeasonSample, SpreadSample, SiteMaterialSample, SiteSample, SiteStageSample } from "./works";
 export type { GreatFeastSample, KeeperBoonSample, KeeperFeastedSample, KeeperOfferedSample, KeeperOutcome, KeeperSample, KeepersSample, KeeperTendedSample, ShrineSample } from "./keepers";
 export type { OpenRequestSample, PartnerGoodSample, PartnerSample, RequestsSample, TradeGoodSample, TradeRule, TradeSample } from "./trade";
 // --- the town that pays its own way: end ---

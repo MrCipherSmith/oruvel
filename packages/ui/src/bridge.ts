@@ -12,7 +12,7 @@ import type { Command, GoalKind } from "@rc/sim-core";
 import type { LayerStep } from "./overview";
 import type { TextParams } from "./text/format";
 import type { ShrineSample } from "./keepers";
-import type { CropSample, GatheringSample, LodgeSample, RecipeSample, SiteSample, SpreadSample } from "./works";
+import type { CropSample, GatheringSample, LodgeSample, RecipeSample, SeasonSample, SiteSample, SpreadSample } from "./works";
 import type { CouncilPage, MakingSample, StoreSample, SwitchSample, TownSample } from "./town";
 
 /** The running speeds the time control offers; pause is separate (FR-TIME-01). */
@@ -474,6 +474,8 @@ export interface BuildingInspector extends InspectorCommon {
   /** Great works (D_works): the recipe of a workshop with two, what a silt yard finds, a lodge's crews, a monument's stages. */
   readonly recipe?: RecipeSample;
   readonly silt?: GatheringSample;
+  /** Its working months, and the food it leaves to the stalls (D_dry_season). */
+  readonly season?: SeasonSample;
   readonly lodge?: LodgeSample;
   readonly site?: SiteSample;
   /** The page of the town's sheet this building is about (the hall: the treasury). */

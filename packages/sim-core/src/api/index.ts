@@ -9,7 +9,7 @@ export type {
   DevFillStorageCommand, DevGrantFundsCommand, DevSetNextFloodCommand, LoggedCommand,
   SendWareOrderCommand, SetGoodPolicyCommand, SetOfferingCommand, HoldFeastCommand, SetSectorOrderCommand, SetTaxStepCommand, SetWageStepCommand, SwitchBuildingCommand, SwitchSectorCommand,
   PlaceBuildingCommand, PlaceLotsCommand, PlacePlotCommand, PlaceRectCommand, PlaceRoadCommand, RebuildCommand, RejectReason, Rejection,
-  AdmitVisitorsCommand, PauseSiteCommand, SetReserveCommand, OpenReservesCommand, SetSiltFirstCommand, SetPlotSiltCommand, SetLodgeCommand, SetPlotCropCommand, SetRecipeCommand, AnswerGuestsCommand, AnswerRequestCommand, SendRequestCommand, OpenRouteCommand, SetTradePolicyCommand, LetVisitorsBuyCommand, RaiseFamiliesCommand, NameFirstChildCommand, TradeWithVisitorsCommand, TurnBuildingCommand, UndoLastPlacementCommand,
+  AdmitVisitorsCommand, PauseSiteCommand, SetReserveCommand, SetLeavesCommand, OpenReservesCommand, SetSiltFirstCommand, SetPlotSiltCommand, SetLodgeCommand, SetPlotCropCommand, SetRecipeCommand, AnswerGuestsCommand, AnswerRequestCommand, SendRequestCommand, OpenRouteCommand, SetTradePolicyCommand, LetVisitorsBuyCommand, RaiseFamiliesCommand, NameFirstChildCommand, TradeWithVisitorsCommand, TurnBuildingCommand, UndoLastPlacementCommand,
 } from "./commands";
 export type {
   BuildingAddedEvent, BuildingBurntEvent, BuildingRebuiltEvent, BuildingRemovedEvent, BuildingTurnedEvent, CouncilGiftEvent, CouncilQuestionAnsweredEvent, CouncilQuestionAskedEvent, CouncilQuestionMetEvent, CouncilQuestionMissedEvent, DevCommandUsedEvent, FireOutEvent,
@@ -40,7 +40,7 @@ export type { BirthHold } from "../systems/families/months";
 export { FEAST_STAGES, OFFERING_WAITS } from "./keepers";
 export type { BoonAnswer, DayAnswer, FeastAnswer, FeastStage, KeeperAnswer, OfferingAnswer, OfferingWait, TendedAnswer, YesAnswer } from "./keepers";
 export { SITE_HOLDS } from "./works";
-export type { CrewAnswer, CropAnswer, GatheringAnswer, LodgeAnswer, ReserveAnswer, ReservesAnswer, SpreadAnswer, SiteAnswer, SiteHold, SiteMaterial, SiteStage, WorksView } from "./works";
+export type { CrewAnswer, CropAnswer, GatheringAnswer, LeavesAnswer, LodgeAnswer, ReserveAnswer, ReservesAnswer, SpreadAnswer, SiteAnswer, SiteHold, SiteMaterial, SiteStage, WorksView } from "./works";
 export type { CallerAnswer, TreatAnswer, VisitorsAnswer } from "./visitors";
 // What a deal with a visiting caravan comes to: the page asks the same function as the command.
 export { quoteDeal } from "../systems/mission/deal";

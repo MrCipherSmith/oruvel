@@ -167,6 +167,10 @@ export function setPlotCrop({ x, y }: PlaceSample, good: string): void {
 export function setReserve({ x, y }: PlaceSample, units: number): void {
   enqueueCommand({ kind: "setReserve", x, y, units });
 }
+/** Units of its food the workshop at this place leaves to the stalls. */
+export function setLeaves({ x, y }: PlaceSample, units: number): void {
+  enqueueCommand({ kind: "setLeaves", x, y, units });
+}
 export function openReserves(open: boolean): void {
   enqueueCommand({ kind: "openReserves", open });
 }

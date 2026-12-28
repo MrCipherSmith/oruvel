@@ -8,7 +8,7 @@ import type {
   WalkerKindDef,
 } from "../schema/types";
 import type {
-  ClosureTownDef, FamilyWaveDef, GoodAmountDef, GroveDef, KnotCondition, KnotDef, ProducerDef, RecipeDef, SiteDef, StampDef, StrandDef,
+  ClosureTownDef, FamilyWaveDef, GoodAmountDef, GroveDef, LeavesDef, KnotCondition, KnotDef, ProducerDef, RecipeDef, SiteDef, StampDef, StrandDef,
   StrandsDef, TownDef, TownRiskDef, WareOrderDef,
 } from "../schema/town";
 import { compileGathers } from "./works";
@@ -53,7 +53,7 @@ export function compileProducer(
   raw: unknown, path: string, goods: readonly GoodDef[], calendar: CalendarDef, terrain: readonly TerrainKindDef[], carterOf: (value: unknown, path: string) => number,
 ): ProducerDef {
   const doc = asObject(raw, path);
-  rejectUnknownKeys(doc, path, ["recipes", "inputRoom", "outputRoom", "carter", "carters", "months", "gathers", "grove"]);
+  rejectUnknownKeys(doc, path, ["recipes", "inputRoom", "outputRoom", "carter", "carters", "months", "gathers", "grove", "leaves"]);
   const daysPerYear = calendar.daysPerMonth * calendar.months.length;
   const recipes = asArray(doc["recipes"], `${path}.recipes`, 1).map((entry, i): RecipeDef => {
     const at = `${path}.recipes[${String(i)}]`;
@@ -81,8 +81,14 @@ export function compileProducer(
   if (grove !== null && (months.length > 0 || gathers !== null)) throw new ContentError(`${path}.grove`, "a grove is tended all year and gathers nothing from the flood");
   return {
     recipes, inputRoom, outputRoom, carterWalker: carterOf(doc["carter"], `${path}.carter`), carters: asInt(doc["carters"], `${path}.carters`, 1, MAX_CARTERS),
-    months, gathers, grove,
+    months, gathers, grove, ...(doc["leaves"] === undefined ? {} : { leaves: compileLeaves(doc["leaves"], `${path}.leaves`, recipes, goods) }),
   };
+}
+
+function compileLeaves(raw: unknown, path: string, recipes: readonly RecipeDef[], goods: readonly GoodDef[]): LeavesDef {
+  const leaves = compileAmount(raw, path, goods);
+  if (goods[leaves.good]?.category !== "food" || !recipes.some((recipe) => recipe.inputs.some(({ good }) => good === leaves.good))) throw new ContentError(`${path}.good`, "only a food the workshop takes can be left to the stalls");
+  return leaves;
 }
 
 function compileGrove(raw: unknown, path: string, recipes: readonly RecipeDef[], calendar: CalendarDef): GroveDef {

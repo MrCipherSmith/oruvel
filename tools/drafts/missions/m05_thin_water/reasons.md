@@ -112,7 +112,7 @@ The 48 doses are the open point of this table: a back pocket of this map holds 2
 | | S, today | R |
 |---|---|---|
 | Date grove, 50 rings, 3 hands | 34 a year from the first | nothing for two years, then 36 |
-| Drying floor, 35, 2 hands | all year, 60 fish to 60 dried fish | Stalk to Dust only |
+| Drying floor, 35, 2 hands | 60 fish to 60 dried fish, Stalk to Dust (until 2026-12-28 all year) | built |
 | Sesame bed, 32, 4 hands (own.json) | 48 sesame a year; a plot grows only barley today | gone: a plot with the crop sesame |
 | Carrier station within 10 tiles of the river, not 6 (own.json) | the plain is 17 wide; with 6 all stations stand at the bend and the end streets stay with bare wells | "river or marsh" would be better (core-needs 11) |
 | Silt yard | its silt goes to a brickyard only; the settler builds none | the heart of the second answer |

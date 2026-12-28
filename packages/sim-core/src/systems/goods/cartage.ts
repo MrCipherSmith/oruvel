@@ -69,12 +69,14 @@ import { spawnWalker } from "../city/entities";
 import {
   POLICY_REFUSE, REPORT_CART_NOWHERE, REPORT_NONE, REPORT_PLOT_UNDER_WATER, REPORT_ROUTE_FLOODED, REPORT_STORE_HELD, REPORT_STORE_NOTHING,
   acceptsCategory, accessTileOf, doorTilesOf, firstGoodHeld, footprintUnderWater, hasRoadAccess, isWorking, kindOf, plotCarterLimit, policyOf, restsForSeason, roomFor, staffOf, storageRoom,
+  inSeason,
   outboundOf,
 } from "../city/rules";
 import { isUsedBy } from "../housing/housing";
 import { offeringAsked } from "../keepers/offering";
 import { keeperOf } from "../keepers/tended";
 import { recipeOf, unitsHeld } from "./production";
+import { leavesIt } from "../works/leave";
 import { foodIn, forSale, freeFood, holdsAllBack } from "../works/reserve";
 import { siteRoom, stageOf } from "../works/site";
 import { hasSpread, siltRoom, spreadOf } from "../works/spread";
@@ -247,6 +249,8 @@ export function unitsAsked(ctx: SimContext, slot: number, good: number): number 
   if (monument !== null && (ctx.content.goods[good]?.category === "block" || rowOf(ctx.state.works, slot, COL_PAUSED) === 1)) return 0;
   const room = workshopRoom(ctx, slot, good);
   if (room === 0) return 0;
+  // Out of its season it takes in nothing, and it never takes the last of a food (systems/works/leave.ts).
+  if (producer !== null && (!inSeason(ctx, producer) || leavesIt(ctx, slot, good))) return 0;
   const left = room - underWayTo(ctx, slot, good);
   if (producer === null) return left > 0 ? left : 0;
   // What is there and on the way, against the share of the room at which it asks.

@@ -41,6 +41,7 @@ export const MOST_CREWS = 8;
  * `learn0..` days of learning left, `shift0..` days worked and rested of the running shift.
  * Plot: `silt` what the steward said of silt for this field, 0 as the town, 1 yes, 2 no; `doses` units spread on it this year.
  * Store: `reserve` units of food it keeps back from the stalls.
+ * Workshop: `leaves` units it leaves to the stalls, plus one; 0 as its kind says (leave.ts).
  * Monument: `stage` stages done; `labour` shifts given to the running one; `paused`.
  */
 export const ROW_NUMBERS = [
@@ -49,7 +50,7 @@ export const ROW_NUMBERS = [
   "trade0", "trade1", "trade2", "trade3", "trade4", "trade5", "trade6", "trade7",
   "learn0", "learn1", "learn2", "learn3", "learn4", "learn5", "learn6", "learn7",
   "shift0", "shift1", "shift2", "shift3", "shift4", "shift5", "shift6", "shift7",
-  "silt", "doses", "reserve",
+  "silt", "doses", "reserve", "leaves",
 ] as const;
 export type RowNumber = (typeof ROW_NUMBERS)[number];
 
@@ -64,6 +65,8 @@ export const COL_STAGE = 7;
 export const COL_LABOUR = 8;
 export const COL_PAUSED = 9;
 export const COL_SPENT = 10;
+/** The most a workshop may be told to leave to the stalls. */
+export const MOST_LEFT = 1000;
 /** The first of MOST_CREWS columns each: add the crew's number. */
 export const COL_ORDER = 11;
 export const COL_TRADE = COL_ORDER + MOST_CREWS;
@@ -72,6 +75,7 @@ export const COL_SHIFT = COL_LEARN + MOST_CREWS;
 export const COL_SILT = COL_SHIFT + MOST_CREWS;
 export const COL_DOSES = COL_SILT + 1;
 export const COL_RESERVE = COL_SILT + 2;
+export const COL_LEAVES = COL_SILT + 3;
 /** Columns that hold a good's index plus one. */
 const GOOD_COLUMNS = [COL_NEXT_CROP, COL_GREW] as const;
 
@@ -169,6 +173,7 @@ export function worksProblems(works: WorksState, content: ContentDb, b: Building
     if (rowOf(works, i, COL_STAGE) > (kind?.monument?.stages.length ?? 0)) problems.push(`works: slot ${String(i)} has more stages done than its kind has`);
     if (rowOf(works, i, COL_EXTRA) > (kind?.role === "lodge" ? (content.works?.seasonalCrews ?? 0) : 0)) problems.push(`works: slot ${String(i)} has more seasonal crews than it may`);
     if (rowOf(works, i, COL_RESERVE) > (kind?.storage?.reserve === undefined ? 0 : kind.storage.capacity)) problems.push(`works: slot ${String(i)} keeps back more than it may`);
+    if (rowOf(works, i, COL_LEAVES) > (kind?.producer?.leaves === undefined ? 0 : MOST_LEFT + 1)) problems.push(`works: slot ${String(i)} leaves more than it may`);
     if (rowOf(works, i, COL_SILT) > (kind?.plot?.spread === undefined ? 0 : 2)) problems.push(`works: slot ${String(i)} is told of silt it cannot take`);
   }
   return problems;

@@ -328,6 +328,14 @@ export interface SetReserveCommand {
   readonly units: number;
 }
 
+/** Names how many units of its food the workshop that covers tile (x, y) leaves to the stalls before it asks for any (systems/works/leave.ts). */
+export interface SetLeavesCommand {
+  readonly kind: "setLeaves";
+  readonly x: number;
+  readonly y: number;
+  readonly units: number;
+}
+
 /** Opens every reserve of the town at once, or closes them. */
 export interface OpenReservesCommand {
   readonly kind: "openReserves";
@@ -394,7 +402,7 @@ export type Command =
   | AnswerWareOrderCommand | SendWareOrderCommand | TradeWithVisitorsCommand | AdmitVisitorsCommand | LetVisitorsBuyCommand | AnswerGuestsCommand | RaiseFamiliesCommand | NameFirstChildCommand | SetOfferingCommand | HoldFeastCommand
   | AnswerRequestCommand | SendRequestCommand | OpenRouteCommand | SetTradePolicyCommand
   | SetPlotCropCommand | SetRecipeCommand | SetLodgeCommand | PauseSiteCommand
-  | SetReserveCommand | OpenReservesCommand | SetSiltFirstCommand | SetPlotSiltCommand
+  | SetReserveCommand | SetLeavesCommand | OpenReservesCommand | SetSiltFirstCommand | SetPlotSiltCommand
   | DevCommand;
 export type CommandKind = Command["kind"];
 
@@ -677,6 +685,11 @@ export function normalizeCommand(input: unknown): Command | RejectReason {
       const { x, y, units } = raw;
       if (!isInt32(x) || !isInt32(y) || !isInt32(units)) return "reject.command.malformed";
       return Object.freeze({ kind: "setReserve", x, y, units });
+    }
+    case "setLeaves": {
+      const { x, y, units } = raw;
+      if (!isInt32(x) || !isInt32(y) || !isInt32(units)) return "reject.command.malformed";
+      return Object.freeze({ kind: "setLeaves", x, y, units });
     }
     case "openReserves": {
       const { open } = raw;

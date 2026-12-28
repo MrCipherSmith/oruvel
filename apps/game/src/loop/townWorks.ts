@@ -3,7 +3,7 @@
 
 import type { ContentDb, TextKey } from "@rc/content";
 import type { SiteAnswer, SiteHold, SimView } from "@rc/sim-core";
-import type { CropSample, GatheringSample, LodgeSample, PlaceSample, ReasonLine, RecipeSample, SiteSample, SpreadSample } from "@rc/ui";
+import type { CropSample, GatheringSample, LodgeSample, PlaceSample, ReasonLine, RecipeSample, SeasonSample, SiteSample, SpreadSample } from "@rc/ui";
 
 import type { GoodPicture } from "./cityReadings";
 
@@ -12,11 +12,15 @@ export interface TownWorks {
   spread(slot: number): SpreadSample | undefined;
   recipe(slot: number): RecipeSample | undefined;
   silt(slot: number): GatheringSample | undefined;
+  season(slot: number): SeasonSample | undefined;
   lodge(slot: number): LodgeSample | undefined;
   site(slot: number): SiteSample | undefined;
   /** Why a site stands still or is slow, with the way to what mends it; null while it goes on. */
   hold(slot: number): ReasonLine | null;
 }
+
+/** What a press can tell a workshop to leave to the stalls, in units. */
+const LEFT_TO_STALLS: readonly number[] = [0, 10, 20, 40, 60, 100, 200];
 
 /** Holds that are about hands or about crews: a lodge's own panel, or the order of work, is where they are mended. */
 const AT_LODGE: ReadonlySet<SiteHold> = new Set(["atFields", "learning", "otherTrade"]);
@@ -124,6 +128,17 @@ export function createTownWorks(view: SimView, content: ContentDb, picture: Good
     silt(slot) {
       const found = works.gathering(slot);
       return found === null ? undefined : { gathered: found.gathered, left: found.left, inSeason: found.inSeason, fieldsFirst: works.fieldsFirst, from: Math.min(...found.byStrength), to: Math.max(...found.byStrength) };
+    },
+    season(slot) {
+      const months = content.buildings[buildings.kind[slot] ?? -1]?.producer?.months ?? [];
+      const left = works.leaves(slot);
+      // A silt yard says its months in its own words.
+      if (works.gathering(slot) !== null || (months.length === 0 && left === null)) return undefined;
+      const nameOf = (month: number | undefined): TextKey => content.calendar.months[month ?? -1]?.nameKey ?? "";
+      return {
+        at: placeOf(slot), months: months.length === 0 ? null : { from: nameOf(months[0]), to: nameOf(months[months.length - 1]) },
+        leaves: left === null ? null : { goodKey: goodKey(left.good), units: left.units, stored: left.stored, choices: LEFT_TO_STALLS },
+      };
     },
     lodge(slot) {
       const lodge = works.lodge(slot);
