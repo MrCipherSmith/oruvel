@@ -1,12 +1,13 @@
 // The curved ground (pure): how far each corner of the tile grid is moved aside when the
 // ground is drawn, so that the edges of terraces, banks and kinds of ground run as smooth
-// lines and not as stairs of right angles. Picture only: the simulation, the pointer ray and
-// the signs of a tool in hand keep the square tiles.
+// lines and not as stairs of right angles. Picture only: the simulation and the pointer
+// ray keep the square tiles.
 //
 // - A corner on an edge line (a change of height or of kind) moves towards the middle of its
 //   neighbours along that line, again and again, but never farther than `REACH`. Corners off
 //   every line stay, so no tile is turned inside out.
 // - The number of triangles does not change: the same corners stand elsewhere.
+// - The signs of a tool in hand are drawn on the curved tile, so a bank never cuts one.
 // - Corners of a tile that carries a road or a building stay on the grid ("pinned"), so what
 //   is built never stands over an edge.
 

@@ -77,23 +77,18 @@ uniform float levelLines;
 float groundSteps(vec2 offset) {
   return texture2D(groundState, vTileUv + offset / mapSize).a * 255.0;
 }
-// The square tile under this point, for the signs of a tool in hand: they show the true grid.
-vec2 squareUv() {
-  return (floor(vec2(vWorld.x, mapSize.y - vWorld.z)) + 0.5) / mapSize;
-}
 // 1.0 when the tile at this offset carries the reach wash.
 float washAt(vec2 offset) {
-  return step(${(WASH_CODE - 0.5).toFixed(1)}, floor(texture2D(groundState, squareUv() + offset / mapSize).b * 255.0 / ${HIGHLIGHT_SCALE.toFixed(1)} + 0.5));
+  return step(${(WASH_CODE - 0.5).toFixed(1)}, floor(texture2D(groundState, vTileUv + offset / mapSize).b * 255.0 / ${HIGHLIGHT_SCALE.toFixed(1)} + 0.5));
 }
 // The placement mark of the tile at this offset: 0 none, else a grade (1..3), plus
 // ${MARK_ROAD_FIRST.toFixed(1)} when a road must come first. It is what is left of the byte below the highlight's scale.
 float markAt(vec2 offset) {
-  float byte = floor(texture2D(groundState, squareUv() + offset / mapSize).b * 255.0 + 0.5);
+  float byte = floor(texture2D(groundState, vTileUv + offset / mapSize).b * 255.0 + 0.5);
   return byte - ${HIGHLIGHT_SCALE.toFixed(1)} * floor(byte / ${HIGHLIGHT_SCALE.toFixed(1)});
 }
 void main(void) {
   vec4 state = texture2D(groundState, vTileUv);
-  state.b = texture2D(groundState, squareUv()).b;
   float top = step(0.5, vNormal.y);
   vec2 ground = vec2(vWorld.x, mapSize.y - vWorld.z);
   // Kinds of ground and the silt run into each other over about half a tile, along a ragged
@@ -140,19 +135,16 @@ void main(void) {
   float raw = floor(stateByte / ${HIGHLIGHT_SCALE.toFixed(1)});
   float wash = step(${(WASH_CODE - 0.5).toFixed(1)}, raw);
   float code = raw - ${WASH_CODE.toFixed(1)} * wash;
-  // From here on the square tile counts, not the curved one.
-  f = fract(ground);
   if (wash > 0.5 && top > 0.5) {
     // The ground a water source serves: an even wash in the water accent, a fine dot in the
     // middle of every tile (so that it is not told by colour alone) and a line along the
     // edge of the reach.
-    vec2 w = fract(vWorld.xz);
     float edge = 0.0;
     edge = max(edge, (1.0 - washAt(vec2(1.0, 0.0))) * (1.0 - step(0.1, 1.0 - f.x)));
     edge = max(edge, (1.0 - washAt(vec2(-1.0, 0.0))) * (1.0 - step(0.1, f.x)));
     edge = max(edge, (1.0 - washAt(vec2(0.0, 1.0))) * (1.0 - step(0.1, 1.0 - f.y)));
     edge = max(edge, (1.0 - washAt(vec2(0.0, -1.0))) * (1.0 - step(0.1, f.y)));
-    float pip = 1.0 - step(0.09, length(w - vec2(0.5)));
+    float pip = 1.0 - step(0.09, length(f - vec2(0.5)));
     lit = mix(lit, reachColor, 0.3 + 0.5 * edge + 0.3 * pip);
   }
   if (mark > 0.5 && top > 0.5) {
@@ -218,7 +210,6 @@ void main(void) {
     // Tile highlight: a tint, a frame along the tile's edge and, for a refusal, a hatch, so
     // that "cannot build here" is never told by colour alone. A warning (code 4) has its own
     // colour and a sparse hatch the other way.
-    vec2 f = fract(vWorld.xz);
     float frame = 1.0 - step(0.07, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
     // What a clearing would remove (code 3) has the refusal's colour as an even tint, without
     // hatch or tile frames: the overlay draws the outline of the whole thing.

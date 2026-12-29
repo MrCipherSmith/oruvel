@@ -375,8 +375,8 @@ The baseline has these materials and no others. A new one needs a written reason
 | Material | Used by | Inputs |
 |---|---|---|
 | `palette-lit` | buildings, props, monuments | palette colour per vertex; sun and ambient; later the detail atlas and a per-instance tint |
-| `terrain` | terrain chunks | palette colours by terrain kind; map data textures (wetness, fertility, lens, grid) |
-| `water` | river and flood sheet | the three river slots by flood state; depth from the height texture |
+| `terrain` | terrain chunks | palette colours by terrain kind, blended between tiles; map data textures (wetness, fertility, lens, grid); a small noise sheet made at the start |
+| `water` | river and flood sheet | the three river slots by flood state; the edge from the height texture, the colour by depth from a smoothed copy of it |
 | `walker` | people and what they carry (the architecture's "walker-VAT") | palette colour per vertex; poses baked in a texture and blended; cloth, accent and skin take a colour per instance; a fade by dots |
 | `contact` | the soft shadow under every person | one dark tone of `soil_wet`, alpha per vertex; not lit |
 | `ghost` | placement ghost | translucent tint, green or red by validity |
@@ -405,6 +405,10 @@ the distance from a fire, and both have to go again. In the models that would be
 every building; in `palette-lit` it would cost every building a few more numbers and a longer
 shader for something that is rarely there. `stain` draws a stained building once more, a hair in front, and
 costs one draw call per model that is stained at the moment, and one for the ground.
+
+**Edges of the ground.** Terraces, banks and kinds of ground end in curves, not in stairs of right
+angles: the corners of the tile grid are moved by at most 0.4 of a tile. Under roads and buildings the
+grid stays square, and pieces keep their one-tile frame (`D_ground_without_stairs`).
 
 **Level ground.** While a tool that needs level ground is in hand, `terrain` draws the edge of every
 terrace as a pale line over a dark foot (`levelLines`). A footprint refused for its levels is

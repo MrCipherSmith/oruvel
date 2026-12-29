@@ -1639,3 +1639,10 @@
   - **The marks.** Ground where the tool will work is lightened, ground that waits for a road or serves badly is darkened, on top of the shapes.
   - **No rule and no save version.** The path is made of commands the core already has; the replays keep their hashes.
   - **What is weak.** Players used to the old number keys will miss once or twice. On a small window the hint can cover a part of the path. Houses and plots keep their own rule of distance and bring no path.
+- **D_ground_without_stairs** (2026-12-29), chosen by the owner from four ways after a trial with pictures. The edges of terraces, banks and kinds of ground are drawn as curves, not as stairs of right angles. Picture only: no rule, map, save version or text.
+  - **The curve.** The ground is still one flat top per tile with risers between levels. The corners of the grid that lie on an edge of height or kind are smoothed along that edge and moved by at most 0.4 of a tile (`groundCurve.ts`), once, when the view is made. The number of triangles stays the same. The water sheet has the same corners, so the shore follows the bank at every level of the flood.
+  - **What is built stands square.** Corners of tiles with a road or a building go back to the grid when it is built and return when it is cleared; only the chunks around it are shaped again.
+  - **Colour.** Kinds of ground and the silt run into each other over about half a tile along a ragged line; large quiet patches replace the chequer of tiles. The colour of the water follows a smoothed bed.
+  - **Signs of a tool in hand** are drawn on the curved tile, so a bank does not cut them; the lines of level ground follow the curve.
+  - **Not taken.** Colours alone (the stairs stay); true slopes in place of terraces (roads, buildings, figures and the pointer would all have to follow the slope).
+  - **What is weak.** The pointer still reads square tiles: at a curved edge it can name the neighbour of the tile that is seen, by less than half a tile. The ground costs more work per pixel.
