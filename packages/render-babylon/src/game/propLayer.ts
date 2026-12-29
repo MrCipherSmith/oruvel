@@ -33,6 +33,8 @@ export class PropLayer {
   private readonly field: GroundField;
   private readonly view: SimView;
   private total = 0;
+  /** Ground something stands on that the simulation knows nothing of (the hippo pen), corners inclusive. */
+  private kept: { readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number } | null = null;
 
   constructor(scene: Scene, material: Material, kit: GameKit, field: GroundField, view: SimView, decor: DecorLayer, standIn: readonly [string, string]) {
     this.decor = decor;
@@ -80,6 +82,7 @@ export class PropLayer {
   refreshRect(x0: number, y0: number, x1: number, y1: number): void {
     const { width, height } = this.field;
     const { road, occupant } = this.view.grid.layers;
+    const { kept } = this;
     for (let y = Math.max(0, y0); y <= Math.min(height - 1, y1); y++) {
       for (let x = Math.max(0, x0); x <= Math.min(width - 1, x1); x++) {
         const t = y * width + x;
@@ -87,7 +90,7 @@ export class PropLayer {
         if (decor === 0) {
           continue;
         }
-        const free = (road[t] ?? 0) === 0 && (occupant[t] ?? -1) < 0;
+        const free = (road[t] ?? 0) === 0 && (occupant[t] ?? -1) < 0 && !(kept !== null && x >= kept.x0 && x <= kept.x1 && y >= kept.y0 && y <= kept.y1);
         const current = this.shown[t] ?? 0;
         if (free && current === 0) {
           const kind = decor - 1;
@@ -117,6 +120,14 @@ export class PropLayer {
         }
       }
     }
+  }
+
+  /** Keeps a rectangle clear of props, or none with null; the one before gets its props back. */
+  keepClear(rect: PropLayer["kept"]): void {
+    const before = this.kept;
+    this.kept = rect;
+    for (const one of [before, rect]) if (one !== null) this.refreshRect(one.x0, one.y0, one.x1, one.y1);
+    this.flush();
   }
 
   resync(): void {

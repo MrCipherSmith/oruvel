@@ -8,6 +8,8 @@
 //   plot       a drag draws the plot; a click places the smallest one.
 //   building   the ghost follows the pointer; a click places one. One that needs a road beside
 //              it and stands a few tiles off brings the missing path along, at one price.
+//   fun        as a building, but free, one of a kind, without a command; then it is put down,
+//              so that the next click is on what was placed (D_hippo_pen).
 //   demolish   a drag clears a rectangle; it asks first when houses with residents, buildings
 //              with goods or workers, many buildings or a long stretch of road would go.
 //
@@ -294,6 +296,16 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
     return { preview: warning === null ? preview : { ...preview, warning }, at };
   };
 
+  const planFun = (tile: Tile): Plan => {
+    const facts = world.fun?.(tool.id) ?? null;
+    if (facts === null) return { preview: priced([], 0, SHELL_REASONS.unknownBuilding, undefined, false), at: tile };
+    const { w, h } = facts;
+    const middle = { x: tile.x - Math.floor((w - 1) / 2), y: tile.y - Math.floor((h - 1) / 2) };
+    const at = settled(tile, middle, w, h, facts.check);
+    const piece = pieceAt({ x: at.x, y: at.y, w, h }, facts.check(at.x, at.y));
+    return { preview: { tool: "fun", id: tool.id, pieces: [piece], valid: piece.valid, reason: piece.reason, cost: 0 }, at };
+  };
+
   const planLots = (facts: BuildingFacts, from: Tile, to: Tile): Plan => {
     const check = (x: number, y: number): ReasonCode | null => world.checkBuilding(tool.id, x, y);
     const lay = (grid: readonly Tile[]): PreviewPiece[] => grid.map((lot) => pieceAt({ x: lot.x, y: lot.y, w: facts.w, h: facts.h }, check(lot.x, lot.y)));
@@ -345,7 +357,7 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
   const planDemolishRect = (rect: TileRect, to: Tile): Plan => {
     const count: DemolishCount = world.demolishCount(rect);
     if (cleared !== null && cleared.preview.demolish === count && sameRect(cleared.rect, rect)) return { preview: cleared.preview, at: to, rect };
-    const reason = count.reason ?? (count.buildings + count.roadTiles > 0 ? null : SHELL_REASONS.nothingThere);
+    const reason = count.reason ?? (count.buildings + count.roadTiles > 0 || count.fun === true ? null : SHELL_REASONS.nothingThere);
     const preview: ToolPreview = { tool: "demolish", id: "", pieces: [pieceAt(rect, reason)], valid: reason === null, reason, cost: 0, demolish: count };
     cleared = { rect, preview };
     return { preview, at: to, rect };
@@ -365,6 +377,8 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
         return planRoad(from, to);
       case "demolish":
         return planDemolish(from, to);
+      case "fun":
+        return planFun(to);
       default: {
         const facts = world.building(tool.id);
         if (facts === null) return { preview: priced([], 0, SHELL_REASONS.unknownBuilding, undefined, false), at: to };
@@ -423,6 +437,10 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
     ({ kind, placement, pieceOf: new Map(), accepted: [], waiting: 0, rejection: null });
 
   const sendDemolish = (rect: TileRect, monument = false): void => {
+    const { fun, buildings, roadTiles } = world.demolishCount(rect);
+    if (fun === true) sink.putFun?.(null);
+    // Nothing but the pen: the core would only say that nothing stands there.
+    if (fun === true && buildings + roadTiles === 0) return;
     track(newBatch("demolish", null), commands.demolish(rect, monument), null);
     answerEarly();
   };
@@ -503,6 +521,10 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
     const end = gesture?.end ?? null;
     gesture = null;
     if (planned === null) return;
+    if (tool.kind === "fun" && planned.preview.valid && planned.at !== null) {
+      sink.putFun?.(planned.at);
+      return setTool(INSPECT);
+    }
     quietTile = commit(planned) ? end : null;
     answerEarly();
     show();
@@ -576,6 +598,7 @@ export function createToolController(deps: ToolControllerDeps): ToolController {
       if (choice === null) return setTool(INSPECT);
       if (choice.kind === "demolish") return setTool({ kind: "demolish", id: "" });
       if (choice.kind === "road") return setTool({ kind: "road", id: choice.id });
+      if (choice.kind === "fun") return setTool({ kind: "fun", id: choice.id });
       const facts = world.building(choice.id);
       if (facts === null) {
         sink.refuse(SHELL_REASONS.unknownBuilding, null);

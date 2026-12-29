@@ -100,12 +100,23 @@ export interface DemolishCount {
   readonly refund: number | null;
   /** The name of a complete monument among them: it goes only with a word typed by the player (FR-MONU-09). */
   readonly monument?: TextKey;
+  /** The hippo pen lies there too: it goes without a command. */
+  readonly fun?: true;
+}
+
+/** Something for the picture only that the player may place, one of a kind (D_hippo_pen). */
+export interface FunFacts {
+  readonly w: number;
+  readonly h: number;
+  /** Null when it may stand with its north-west corner there, else the reason. */
+  check(x: number, y: number): ReasonCode | null;
 }
 
 /** The read side: the town as the tools need to see it. */
 export interface ToolWorld {
   building(id: string): BuildingFacts | null;
   road(id: string): RoadFacts | null;
+  fun?(id: string): FunFacts | null;
   /**
    * Null when the building may stand with its north-west corner there, else the reason. `turn`
    * here and below: the heading the player chose (0 to 3 quarter turns), whose odd values swap
@@ -178,7 +189,7 @@ export interface ToolCommands {
   undo(placement: Placement): readonly Command[] | null;
 }
 
-export type ToolKind = "inspect" | "road" | "lots" | "plot" | "building" | "demolish";
+export type ToolKind = "inspect" | "road" | "lots" | "plot" | "building" | "demolish" | "fun";
 
 export interface ToolState {
   readonly kind: ToolKind;
@@ -237,6 +248,8 @@ export interface ToolSink {
   aimed?(tile: Tile | null): void;
   /** Queue a command; returns its ticket. The outcome comes back through `ToolController.commandResults`. */
   send(command: Command): number;
+  /** Stand the fun thing in hand there, or take the one that stands away with null. No command: the town knows nothing of it. */
+  putFun?(at: Tile | null): void;
   /** Show a refusal at the pointer; nothing fails silently (FR-UI-04). `tile` is what the reason is about. */
   refuse(reason: ReasonCode, tile: Tile | null, params?: TextParams): void;
   /** Ask before a destructive action (FR-UI-12); the answer comes back through `answerConfirm`. */

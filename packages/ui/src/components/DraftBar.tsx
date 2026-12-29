@@ -55,7 +55,7 @@ export const turnTitle = (hotkey: string | null): string => (hotkey === null ? t
 function InHand({ tool, compact }: { readonly tool: ToolSample; readonly compact: boolean }) {
   const { choice, turn } = tool;
   const entry = entryInHand(choice);
-  const rings = entry === undefined ? null : tp("ui.status.rings", entry.cost);
+  const rings = entry === undefined ? null : choice.kind === "fun" ? t("ui.tray.cost.free") : tp("ui.status.rings", entry.cost);
   const away = t(compact ? "ui.hand.putAway.mouse" : "ui.hand.putAway");
   return (
     <div class={styles.hand} data-testid="hand-chip" data-tool={choice.kind} data-id={choice.id} data-form={compact ? "compact" : "full"}>

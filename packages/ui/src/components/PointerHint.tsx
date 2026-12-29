@@ -29,7 +29,7 @@ export function HintWords({ hint }: { readonly hint: HintSample }) {
         ? t(hint.reasonKey, hint.reasonParams)
         : clearing !== null
           ? clearing.what
-          : tp("ui.status.rings", hint.cost ?? 0)}
+          : hint.free === true ? t("ui.tray.cost.free") : tp("ui.status.rings", hint.cost ?? 0)}
       {clearing !== null ? <span class={styles.second}>{clearing.refund}</span> : null}
       {warned && hint.warningKey !== undefined ? <span class={styles.warning} data-value="warning">{t(hint.warningKey, hint.warningParams)}</span> : null}
       {!refused && hint.noteKey !== undefined ? <span class={styles.second} data-value="note">{t(hint.noteKey, hint.noteParams)}</span> : null}

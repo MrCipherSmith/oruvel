@@ -4,7 +4,7 @@
 // keeps the city. No rule lives here.
 
 import { browserVoiceOptions, createWebVoiceOutput } from "@rc/audio"; // voice
-import { loadMusic, loadOverview, loadViewSigns, loadVoice, loadVoiceFiles } from "@rc/content"; // voice, music, signs
+import { loadFun, loadMusic, loadOverview, loadViewSigns, loadVoice, loadVoiceFiles } from "@rc/content"; // voice, music, signs
 import { ZOOM_STEPS_PIXELS_PER_UNIT, createGameView, loadGameKit, modelFilesFor, walkerThing, type PersonHit, type SignOnScreen } from "@rc/render-babylon";
 import { CRASH_FREE, REPORT_FILE_EXTENSION, crashCodeOf, crashNext, crashReportFile, maySave, type CrashState, type RingSpec, type SaveStamp, type SlotKind } from "@rc/save";
 import { RUIN_RUBBLE, type CouncilQuestionAnswer, type SaveDoc, type SimView, type TownStage } from "@rc/sim-core";
@@ -45,7 +45,7 @@ import { createDrawRate, createSlowWatch } from "./settings/picture";
 import { PICTURE_BACK_MS } from "./settings/tunables";
 import type { GameStart } from "./start";
 import { pageBox } from "./window/pageBox";
-import { TOOL_TUNABLES, createClearingUndo, createSimTools, hiddenUnder, type ToolPreview } from "./tools";
+import { TOOL_TUNABLES, createClearingUndo, createHippoPenPlace, createSimTools, hiddenUnder, type ToolPreview } from "./tools";
 import { createViewPort, drawPreview, poseFrom } from "./viewAdapter";
 import { keepVoiceSettings, readVoiceSettings } from "./voice/settings"; // voice
 import { createGameVoice, type VoiceFacts } from "./voice/voice"; // voice
@@ -112,6 +112,8 @@ export interface GameDebug {
   readonly overview: OverviewFacts;
   /** What the layer puts on the town now: tiles washed, plates over buildings. */
   readonly layerDrawn: { readonly tiles: number; readonly plates: number; readonly walks: number };
+  /** The hippo pen: its north-west tile or null, and what the animals do. */
+  readonly hippos: { readonly at: { readonly x: number; readonly y: number } | null; readonly doing: string };
   /** Lengths of the town's cord drawn at the Steward's Hall, 0 for none. */
   readonly cordShown: number;
   /** Whether the pointer would drag the view now: "none", "ready" (the space bar is held) or "dragging". */
@@ -298,7 +300,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   const aim = (): void => {
     // The button that ends it stands in the person's panel: with the panel gone, or a tool in hand, the view is let go.
     if (following !== null && (heldNow !== null || !isSamePerson(following, selectedNow))) follow(null);
-    overview.aim(selectedNow, heldNow === null || heldNow.kind === "road" || heldNow.kind === "demolish" ? null : heldNow.id);
+    overview.aim(selectedNow, heldNow === null || heldNow.kind === "road" || heldNow.kind === "demolish" || heldNow.kind === "fun" ? null : heldNow.id);
   };
   /** Rings a building, or the tile where nothing stands (any more). */
   const markPlace = (x: number, y: number): void => {
@@ -390,10 +392,20 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
   let shownPreview: ToolPreview | null = null;
   /** The placement marks on the ground now (`tools/placeMarks.ts`), for the debug handle. */
   let shownMarks: Uint8Array | null = null;
+  // The hippo pen (D_hippo_pen): the page's own, no command and no rule.
+  const hippoPen = createHippoPenPlace({
+    view: cityView, content, side: loadFun().hippoPen.side, kept: savedUi?.["hippoPen"],
+    draw: (at) => view.hippos.put(at),
+    changed() {
+      touched();
+      if (mayReplaceSaves && maySave(crash)) autosaver.onKept();
+    },
+  });
   const tools = createSimTools({
     view: cityView,
     content,
     loop,
+    fun: hippoPen,
     bridge: {
       ...bridge,
       showRefusal(reasonKey, x, y, reasonParams) {
@@ -422,6 +434,12 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
           guidance.setGuestsOpen?.(true);
           return;
         }
+        // A press on the hippos, or on the ground of their pen, makes them dance and opens no panel.
+        if (selection?.kind === "tile" && hippoPen.covers(selection.x, selection.y)) {
+          view.hippos.cheer();
+          touched();
+          selection = null;
+        }
         selectedNow = selection;
         // Before the bridge asks for the panel's words, so that they already speak of this thing.
         aim();
@@ -435,7 +453,8 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       if (signed >= 0) return { kind: "building", id: signed };
       if (view.signs.visitorsAt(router.pointer.x, router.pointer.y, 0)) return { kind: "walker", id: (cityView.mission.visitors() ?? cityView.mission.guests())?.walker ?? -1 };
       const person = view.personAt(router.pointer.x, router.pointer.y);
-      return person === null ? null : person.kind === "walker" ? { kind: "walker", id: person.id } : { kind: "building", id: person.house, resident: person.index };
+      if (person === null) return overHippos() ? { kind: "tile", ...(hippoPen.at ?? { x: 0, y: 0 }) } : null;
+      return person.kind === "walker" ? { kind: "walker", id: person.id } : { kind: "building", id: person.house, resident: person.index };
     },
     onPreview(preview) {
       if (preview !== null && preview === shownPreview) return; // drawn already
@@ -463,6 +482,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       // interface read it anew, and what was selected may be another thing now.
       follow(null);
       view.resync();
+      hippoPen.check();
       overview.touched();
       bridge.setSelection(null);
       selectedNow = null;
@@ -471,6 +491,14 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       if (mayReplaceSaves && maySave(crash)) autosaver.onCommand();
     },
   });
+  /** The pointer is on an animal of the pen, whose picture is taller than its ground, and not on a building before it. */
+  const overHippos = (): boolean => {
+    const { x, y } = router.pointer;
+    if (hippoPen.at === null || !view.hippos.under(x, y)) return false;
+    const tile = view.pickTile(x, y);
+    return tile === null || (cityView.grid.layers.occupant[tile.y * width + tile.x] ?? -1) < 0;
+  };
+  for (const kind of ["roadsChanged", "buildingAdded", "buildingRebuilt"] as const) loop.onEvent(kind, () => hippoPen.check());
   const root = element("ui-root");
   root.hidden = false;
   const ui = mountUi(root, bridge, params.showsHints ? { hintClock: () => browserClock.now() } : {});
@@ -800,7 +828,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
         start: cityView.start,
         ...(name === undefined ? {} : { name }),
         // guidance: the Herald log and the guide's state; voice: which lines were said
-        ui: { camera: { ...viewPort.camera() }, guidance: guidance.saved(), voice: voice.saved() },
+        ui: { camera: { ...viewPort.camera() }, guidance: guidance.saved(), voice: voice.saved(), ...(hippoPen.at === null ? {} : { hippoPen: { ...hippoPen.at } }) },
       },
     };
   };
@@ -1078,7 +1106,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       if (canvas.dataset["grab"] !== router.grab) canvas.dataset["grab"] = router.grab;
       signPointer.frame();
       const overCaravan = !tools.controller.inHand && view.signs.visitorsAt(router.pointer.x, router.pointer.y, 0);
-      const overSign = signPointer.onSign || overCaravan ? "yes" : "no";
+      const overSign = signPointer.onSign || overCaravan || (!tools.controller.inHand && overHippos()) ? "yes" : "no";
       if (canvas.dataset["sign"] !== overSign) canvas.dataset["sign"] = overSign;
       music.setMood(townMood.look().mood);
       music.setPaused(info.paused);
@@ -1209,6 +1237,7 @@ export async function startGame(update: Promise<AppUpdate>, start: GameStart): P
       get panPace() { return settings.input.panPace; },
       get edge() { return router.edge; },
       get overview() { return overview.facts(); },
+      get hippos() { return { at: hippoPen.at, doing: view.hippos.doing }; },
       get cordShown() { return view.stats.cordShown; },
       get layerDrawn() { return { tiles: view.stats.layerTiles, plates: view.stats.layerPlates, walks: view.stats.walkLines }; },
       get grab() { return router.grab; },

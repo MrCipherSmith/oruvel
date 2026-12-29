@@ -1,0 +1,11 @@
+{
+  "_note": "Things that are only there to amuse the player (D_hippo_pen). They are for the picture only: no rule reads this file, it is not part of ContentDb and does not enter dataVersion, so changing it never changes a save or a replay. hippoPen.side: tiles to a side of the pen; 3 is the least in which three animals stand clear of each other and of the fence while they turn, and as much ground as two houses, so that it is easy to find room for. sizes: the animals, hundredths of a full-grown one; two grown and a calf, whose size alone tells that they are a family. danceTenths: tenths of a second one dance takes; long enough for one full turn and a few steps, short enough that a second click is wanted. lateTenths: how much later than the one before each animal begins, so that they are a little out of step. tiredClicks: that many clicks, each before the dance of the one before is over, and they sit down; more than anybody clicks by chance. restTenths: how long they sit then and take no notice. All values are this project's own and provisional.",
+  "hippoPen": {
+    "side": 3,
+    "sizes": [100, 88, 56],
+    "danceTenths": 62,
+    "lateTenths": 2,
+    "tiredClicks": 6,
+    "restTenths": 60
+  }
+}

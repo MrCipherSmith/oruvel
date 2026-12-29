@@ -35,6 +35,8 @@ export { PACK_DONKEY, PORTRAIT_POSES, compilePortraits, loadPortraits, rawPortra
 export { compileDesignCap, loadDesignCap, type DesignCapDef } from "./designCap";
 export { PACK_BODIES, compilePackAnimals, loadPackAnimals, rawPackAnimals, type PackAnimalsDef, type PackBody, type PackYard } from "./packAnimals";
 export { STREET_ERRANDS, compileStreetLife, loadStreetLife, rawStreetLife } from "./streetLife";
+export { HIPPO_PEN, compileFun, loadFun, rawFun } from "./fun";
+export type { FunDef, HippoPenDef } from "./fun";
 export {
   SIGN_FORMS, SIGN_KINDS, SIGN_PICTURES, compileSignPictures, loadSignPictures, rawSignPictures, triangulate,
   type SignForm, type SignKind, type SignPicture, type SignPictureKind, type SignPicturesDef, type SignShape,

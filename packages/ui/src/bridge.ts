@@ -212,7 +212,8 @@ export type BuildCategoryId = (typeof BUILD_CATEGORIES)[number];
 
 /** What a card stands for: a road kind or a building kind, by content id. */
 export interface ToolChoice {
-  readonly kind: "road" | "building" | "demolish";
+  /** "fun": something for the picture only (D_hippo_pen); it costs nothing and no rule knows of it. */
+  readonly kind: "road" | "building" | "demolish" | "fun";
   /** Content id; empty for "demolish". */
   readonly id: string;
 }
@@ -302,6 +303,8 @@ export interface HintSample {
   readonly reasonParams?: TextParams;
   /** Rings it would cost, or null when a price says nothing (clearing). */
   readonly cost: number | null;
+  /** What costs nothing and is told so, not as a price of 0. */
+  readonly free?: true;
   /**
    * How much a drag lays, said before the price (lots, the size of a plot, the length of a
    * road): a plural key with its count. Absent where one thing is placed.

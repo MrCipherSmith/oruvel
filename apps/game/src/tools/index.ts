@@ -12,3 +12,5 @@ export { SHELL_REASONS, createToolController } from "./toolMachine";
 export type { ToolCommandResult, ToolController, ToolControllerDeps } from "./toolMachine";
 export { TOOL_TUNABLES } from "./tunables";
 export type { ToolTunables } from "./tunables";
+export { createHippoPenPlace } from "./hippoPen";
+export type { HippoPenPlace } from "./hippoPen";

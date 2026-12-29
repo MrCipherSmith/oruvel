@@ -53,7 +53,7 @@ import { createDemolishCount } from "./clearing";
 import { bridgeOf, crossing, waterOf } from "./bridges";
 import { PLACE_NONE, PLACE_POOR, PLACE_ROAD_FIRST, placeMarks } from "./placeMarks";
 import type { ClearingUndo, RewindSim } from "./clearingUndo";
-import type { Placement, ReasonCode, TileRect, ToolCommands, ToolPreview, ToolSink, ToolState, ToolWorld } from "./ports";
+import type { DemolishCount, FunFacts, Placement, ReasonCode, TileRect, ToolCommands, ToolPreview, ToolSink, ToolState, ToolWorld } from "./ports";
 import { neighbourLines } from "../guide/spoils";
 import { createToolController, type ToolCommandResult, type ToolController } from "./toolMachine";
 import { ENTRY_REACH_TILES, type ToolTunables } from "./tunables";
@@ -275,6 +275,25 @@ export interface ToolBridge {
   clearConfirm(): void;
 }
 
+export interface FunPort {
+  readonly id: string;
+  readonly nameKey: TextKey;
+  readonly facts: FunFacts;
+  touches(rect: TileRect): boolean;
+  put(at: Tile | null): void;
+}
+
+/** What a clearing takes, with the pen where it lies in its way. The same object as long as the count is the same one. */
+function withFun(count: ToolWorld["demolishCount"], fun: FunPort): ToolWorld["demolishCount"] {
+  let last: { readonly plain: DemolishCount; readonly more: DemolishCount } | null = null;
+  return (rect) => {
+    const plain = count(rect);
+    if (!fun.touches(rect)) return plain;
+    if (last?.plain !== plain) last = { plain, more: { ...plain, reason: plain.buildings + plain.roadTiles === 0 ? null : plain.reason, fun: true, kinds: [...plain.kinds, { nameKey: fun.nameKey, count: 1 }] } };
+    return last.more;
+  };
+}
+
 export interface SimToolsOptions {
   readonly view: SimView;
   readonly content: ContentDb;
@@ -298,6 +317,8 @@ export interface SimToolsOptions {
   readonly onLevelGround?: (needed: boolean) => void;
   /** The renderer's "follow this walker or townsperson". */
   readonly onFollow?: (selection: SelectionRef) => void;
+  /** The hippo pen (D_hippo_pen): its facts by id, whether it lies on a rectangle, and how it is put or taken away. */
+  readonly fun?: FunPort;
   readonly commands?: Partial<ToolCommands>;
   readonly tunables?: Partial<ToolTunables>;
   /** The way back from a clearing (`clearingUndo.ts`); without it a clearing cannot be taken back. */
@@ -394,13 +415,14 @@ export function hintOf(
     ...(moreNotes.length === 0 ? {} : { moreNotes: moreNotes.map((line) => ({ key: line.key, ...(line.params === undefined ? {} : { params: line.params }) })) }),
     ...(debt === null ? {} : { debt }),
     cost: preview.demolish === undefined ? preview.cost : null,
+    ...(preview.tool === "fun" ? { free: true as const } : {}),
     ...(amount === null ? {} : { amount }),
     ...(preview.demolish === undefined ? {} : { clearing: { kinds: preview.demolish.kinds as readonly ClearingKindSample[], refund: preview.demolish.refund ?? 0 } }),
   };
 }
 
 const choiceOf = (tool: ToolState): ToolChoice | null =>
-  tool.kind === "inspect" ? null : tool.kind === "demolish" ? { kind: "demolish", id: "" } : { kind: tool.kind === "road" ? "road" : "building", id: tool.id };
+  tool.kind === "inspect" ? null : tool.kind === "demolish" ? { kind: "demolish", id: "" } : { kind: tool.kind === "road" || tool.kind === "fun" ? tool.kind : "building", id: tool.id };
 
 /** Builds the tool controller and connects it to the loop, the bridge and the view. */
 export function createSimTools(options: SimToolsOptions): SimTools {
@@ -445,7 +467,7 @@ export function createSimTools(options: SimToolsOptions): SimTools {
     if (options.onReach === undefined) return;
     const rects: TileRect[] = [];
     const buildings = view.buildings;
-    const placing = inHand.kind !== "inspect" && inHand.kind !== "demolish" && inHand.kind !== "road";
+    const placing = inHand.kind !== "inspect" && inHand.kind !== "fun" && inHand.kind !== "demolish" && inHand.kind !== "road";
     if (placing && (waterKind(inHand.id) || houseKind(inHand.id))) {
       for (let slot = 0; slot < buildings.slots; slot++) {
         const reach = buildings.alive[slot] === 1 ? buildings.reach(slot) : null;
@@ -635,7 +657,7 @@ export function createSimTools(options: SimToolsOptions): SimTools {
     toolChanged(tool) {
       inHand = tool;
       turn = undefined;
-      options.onLevelGround?.(tool.kind === "building" || tool.kind === "lots" || tool.kind === "plot");
+      options.onLevelGround?.(tool.kind === "building" || tool.kind === "lots" || tool.kind === "plot" || tool.kind === "fun");
       bridge.setTool(choiceOf(tool));
       updateReach();
       updateMarks(false);
@@ -647,9 +669,12 @@ export function createSimTools(options: SimToolsOptions): SimTools {
       // A square building, or one turned by half, lies on the same tiles.
       if (swaps) updateMarks(true);
     },
+    putFun: (at) => options.fun?.put(at),
     select: selectThing,
   };
-  const world = createSimToolWorld(view, content);
+  const plainWorld = createSimToolWorld(view, content);
+  const { fun } = options;
+  const world: ToolWorld = fun === undefined ? plainWorld : { ...plainWorld, fun: (id) => (id === fun.id ? fun.facts : null), demolishCount: withFun(plainWorld.demolishCount, fun) };
   const controller = createToolController({
     // People are drawn larger than their tile, so the picture is asked before the ground.
     world: { ...world, thingAt: (tile) => options.personAtPointer?.() ?? world.thingAt(tile) }, commands, sink,

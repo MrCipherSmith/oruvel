@@ -1646,3 +1646,12 @@
   - **Signs of a tool in hand** are drawn on the curved tile, so a bank does not cut them; the lines of level ground follow the curve.
   - **Not taken.** Colours alone (the stairs stay); true slopes in place of terraces (roads, buildings, figures and the pointer would all have to follow the slope).
   - **What is weak.** The pointer still reads square tiles: at a curved edge it can name the neighbour of the tile that is seen, by less than half a tile. The ground costs more work per pixel.
+- **D_hippo_pen** (2026-12-29), asked for by the owner: things that amuse the player and change nothing. The first is a pen with three hippos that the player may place and that dance when they are clicked.
+  - **Not a building.** A building costs rings, takes ground, counts against the design cap and enters `dataVersion`. The pen is for the picture only, like the people of the street: no command, no rule, no price. `packages/content/data/fun.json` stands apart from `ContentDb`; its place is kept in the interface section of a save (`hippoPen`), which no hash counts. No save version; the hashes of every replay stay.
+  - **Placed** with the button "Works" of the menu, on 3x3 tiles of dry, level, free ground. There is one: placed again it moves. The tool is put down after it, so that the next click is on the animals. The demolish tool takes it away. It gives way without a word as soon as a road or a building is laid on its ground.
+  - **Why "Works".** That category is empty in the first missions, so one press takes the pen in hand, and a house stays one press away; from mission 3 on the pen is one more card there.
+  - **The dance.** They get up on their hind legs, face the player, step, wave and turn round once, each a little later than the one before; also in a paused town. Six clicks without a pause tire them: they sit and take no notice for six seconds. With "less movement" they stay on all fours and nod.
+  - **A click** on them opens no panel. A person or a building before them is picked first, and with a tool in hand a click is the tool's.
+  - **Cost.** Four instanced meshes and the pen, made by code when a pen is first placed; a town without one pays one question a frame. The animals do not count as drawn figures.
+  - **Originality**, `docs/originality-checklist.md` applied: shapes, movements, words and numbers are this project's own.
+  - **What is weak.** No sound: the game has no short effects yet. Families on their way across open ground may walk through the pen. Phones are emulated.

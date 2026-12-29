@@ -33,6 +33,7 @@ function KeyCap({ hotkey }: { readonly hotkey: string | null }) {
 }
 
 const priceOf = (entry: BuildEntrySample): string => {
+  if (entry.choice.kind === "fun") return t("ui.tray.cost.free");
   const rings = tp("ui.status.rings", entry.cost);
   return entry.costPer === "tile" ? t("ui.tray.cost.perTile", { cost: rings }) : rings;
 };

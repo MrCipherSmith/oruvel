@@ -20,7 +20,7 @@
 //
 // Shared materials (REN-M11): terrain, palette-lit, water, walker, contact, ghost, demolish, flame, stain, smoke.
 
-import { loadOverview, loadStreetLife, loadTroubleLook, loadViewSigns, type ContentDb, type FiguresDef, type StreetLifeDef, type TroubleLookDef, type ViewSignsDef } from "@rc/content";
+import { loadFun, loadOverview, loadStreetLife, loadTroubleLook, loadViewSigns, type ContentDb, type FiguresDef, type StreetLifeDef, type TroubleLookDef, type ViewSignsDef } from "@rc/content";
 import type { SimView } from "@rc/sim-core";
 
 import { Engine } from "@babylonjs/core/Engines/engine.js";
@@ -44,6 +44,7 @@ import { CordLayer } from "./cordLayer.js";
 import { BuildingSigns, signPort, type SignPort } from "./buildingSigns.js";
 import { AreaPreview, Ghost, RampGhost, roadTilesOf, type AreaPiece, type AreaRect } from "./ghost.js";
 import { emptyPerson, STREET_DOINGS } from "./streetLife.js";
+import { HippoPen } from "./hippoPen.js";
 import { pickTile, worldX, worldZ, type GroundField, type TileHit } from "./groundMath.js";
 import { EntryMarker } from "./entryMarker.js"; // entry marker
 import { CHANNEL_FERTILITY, CHANNEL_FLOOD, FLOOD_DEPTH_MAX, GroundState } from "./groundState.js";
@@ -339,6 +340,16 @@ export interface GameView {
    * only draws them (in the terrain shader: no geometry, no cost per frame).
    */
   setMarks(marks: ArrayLike<number> | null): void;
+  /** The pen of the dancing hippos (D_hippo_pen): picture only, the shell says where it stands. */
+  readonly hippos: {
+    /** Stands the pen with its north-west corner on a tile, or takes it away with null. */
+    put(place: { readonly x: number; readonly y: number } | null): void;
+    /** Whether one of the animals is drawn under a pointer position. */
+    under(clientX: number, clientY: number): boolean;
+    /** They were clicked. */
+    cheer(): void;
+    readonly doing: "none" | "dozing" | "dancing" | "resting";
+  };
   /** Dev page: draws a row of every role and errand at a tile in place of everybody; null ends it. */
   setLineUp(tile: { readonly x: number; readonly y: number } | null): void;
   /** Dev page: people of the caller's choice in place of everybody, or a crowd; null ends it. */
@@ -493,6 +504,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
   const roads = new RoadLayer(scene, paletteMaterial, kit, content, decks.field, () => sim.grid.layers.road);
   const props = options.decor ? new PropLayer(scene, paletteMaterial, kit, field, sim, options.decor, look.propStandIn) : null;
   const saplings = new SaplingLayer(scene, paletteMaterial, field, sim, content);
+  const hippos = new HippoPen(scene, paletteMaterial, field, loadFun().hippoPen);
   const cord = new CordLayer(scene, paletteMaterial, field, sim, content);
   const boats = new BoatLayer(scene, paletteMaterial, kit, field, sim, content);
   const people = new PeopleLayer(scene, walkerMaterial, kit, decks.field, sim, content, options.streetLife ?? loadStreetLife(), options.figures);
@@ -519,6 +531,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
   let calm = options.calm ?? false;
   camera.eased = !calm;
   placeMark.still = calm;
+  hippos.calm = calm;
   const input = options.input === false ? null : new CameraInput(camera, canvas, options.scrollMode ?? "zoom");
   const instrumentation = new SceneInstrumentation(scene);
 
@@ -930,6 +943,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
       workSigns.update(renderTime);
       buildingSigns.update(pixelsPerTile, camera.pose.headingDeg);
       placeMark.update(dt);
+      hippos.update(dt, renderTime, camera.camera.position.x, camera.camera.position.z);
       entryMarker?.update(canvas.clientHeight / (2 * camera.pose.zoom), camera.pose.headingDeg); // entry marker
       scene.render();
       checkHash(before, "a frame");
@@ -1001,6 +1015,21 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
       terrain.material.setFloat("levelLines", on ? 1 : 0);
       stats.levelLines = on;
     },
+    hippos: {
+      put(place) {
+        hippos.put(place);
+        props?.keepClear(hippos.tiles);
+      },
+      under(clientX, clientY) {
+        if (!hippos.shown) return false;
+        startProjecting();
+        return hippos.under(clientX, clientY, project);
+      },
+      cheer: () => hippos.cheer(),
+      get doing() {
+        return hippos.doing;
+      },
+    },
     setLineUp(tile): void {
       people.lineUp = tile;
     },
@@ -1068,10 +1097,11 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
       calm = on;
       camera.eased = !on;
       placeMark.still = on;
+      hippos.calm = on;
       troubles.setForm(troubles.light, on);
     },
     get moving() {
-      return camera.moving || panRight !== 0 || panUp !== 0 || placeMark.shown;
+      return camera.moving || panRight !== 0 || panUp !== 0 || placeMark.shown || hippos.doing === "dancing" || hippos.doing === "resting";
     },
     get contextLost() {
       return contextLost;

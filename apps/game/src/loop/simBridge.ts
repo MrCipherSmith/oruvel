@@ -11,7 +11,7 @@
 // the dock category of a building (from its role) and the text key of a card's purpose line
 // (`<name key without ".name">.purpose`).
 
-import { MOST_CORDS, loadTownSheet, type BuildingKindDef, type BuildingRole, type ContentDb, type MissionSpec, type TextKey } from "@rc/content";
+import { HIPPO_PEN, MOST_CORDS, loadTownSheet, type BuildingKindDef, type BuildingRole, type ContentDb, type MissionSpec, type TextKey } from "@rc/content";
 import { RUIN_RUBBLE, WALKER_TASKS, type Command, type NeedLine as SimNeedLine, type SimView } from "@rc/sim-core";
 import {
   BUILD_CATEGORIES,
@@ -432,6 +432,8 @@ export function createSimBridge(options: SimBridgeOptions): SimBridge {
         : awaited.has(kind.service) ? { ...plain, unmet: [{ key: "reject.keepers.notHere" }, ...plain.unmet] } : plain;
       put(categoryOf(kind, content), grainWaits && grainStore(kind) ? { ...entry, purposeKey: COUNCIL_GRAIN_PURPOSE } : { ...entry, ...noteOf(kind) });
     });
+    // For the picture only, in every mission (D_hippo_pen): where nothing else stands in most towns, so that a house stays one press away.
+    put("works", { choice: { kind: "fun", id: HIPPO_PEN }, nameKey: `fun.${HIPPO_PEN}.name`, purposeKey: `fun.${HIPPO_PEN}.purpose`, cost: 0, costPer: "each", unmet: [] });
     buildFunds = funds;
     buildGrain = grainWaits;
     buildHall = hallWaits;

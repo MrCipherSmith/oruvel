@@ -24,7 +24,7 @@ export function ToolStrip() {
   const turn = store.pointerKind.value === "touch" ? undefined : store.tool.value?.turn;
   const entry = entryInHand(choice);
   const from = store.dockSelection.value;
-  const rings = entry === undefined ? null : tp("ui.status.rings", entry.cost);
+  const rings = entry === undefined ? null : choice.kind === "fun" ? t("ui.tray.cost.free") : tp("ui.status.rings", entry.cost);
   const facts = entry === undefined || rings === null ? [] : [
     entry.costPer === "tile" ? t("ui.tray.cost.perTile", { cost: rings }) : rings,
     ...(entry.maxSide === undefined ? [] : [t("ui.tray.size.most", { max: entry.maxSide })]),
