@@ -1651,6 +1651,7 @@
   - **Placed** with the button "Works" of the menu, on 3x3 tiles of dry, level, free ground. There is one: placed again it moves. The tool is put down after it, so that the next click is on the animals. The demolish tool takes it away. It gives way without a word as soon as a road or a building is laid on its ground.
   - **Why "Works".** That category is empty in the first missions, so one press takes the pen in hand, and a house stays one press away; from mission 3 on the pen is one more card there.
   - **The dance.** They get up on their hind legs, face the player, step, wave and turn round once, each a little later than the one before; also in a paused town. Six clicks without a pause tire them: they sit and take no notice for six seconds. With "less movement" they stay on all fours and nod.
+  - **Square ground.** The curved edges of the ground (`D_ground_without_stairs`) give way to the pen as to a building and come back when it goes.
   - **A click** on them opens no panel. A person or a building before them is picked first, and with a tool in hand a click is the tool's.
   - **Cost.** Four instanced meshes and the pen, made by code when a pen is first placed; a town without one pays one question a frame. The animals do not count as drawn figures.
   - **Originality**, `docs/originality-checklist.md` applied: shapes, movements, words and numbers are this project's own.

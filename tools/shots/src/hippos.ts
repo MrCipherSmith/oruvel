@@ -5,7 +5,7 @@
 //      tool is put down; the purse and the town's hash are as before
 //   2. a click on them makes them dance, in a paused town too, and opens no panel; many clicks tire them
 //   3. the page is opened again: the pen stands where it stood
-//   4. the demolish tool takes it away
+//   4. placed again it moves, here right against an edge of the ground; the demolish tool takes it away
 //   5. an upright phone: by finger, with the draft's bar
 //
 // Pictures in `shots-out/`: hippos-*.png. It returns the list of problems.
@@ -107,14 +107,40 @@ export async function runHippoWalk(): Promise<string[]> {
       const again = await facts();
       if (again.at?.x !== placed.at.x || again.at.y !== placed.at.y) fail(`after a reload the pen stands at ${JSON.stringify(again.at)} and not at ${JSON.stringify(placed.at)}`);
       if (!touch) {
+        // Placed again it moves: right against an edge of the ground, where the curve gives way to the fence.
+        const from = await middle(placed.at);
+        await button("dock-category-works");
+        let edge: Tile | null = null;
+        for (const [dx, dy] of [[-16, -8], [16, -8], [-16, 8], [16, 8]] as const) {
+          let last = from;
+          for (let i = 1; i < 28; i++) {
+            const next = { x: from.x + dx * i, y: from.y + dy * i };
+            if (next.x < 60 || next.x > width - 60 || next.y < 120 || next.y > height - 160) break;
+            await page.mouse.move(next.x, next.y);
+            await sleep(80);
+            if ((await page.locator(`${id("pointer-hint")}[data-verdict="allowed"]`).count()) === 0) {
+              if (i > 3) edge = last;
+              break;
+            }
+            last = next;
+          }
+          if (edge !== null) break;
+        }
+        if (edge === null) return fail("no edge of the ground near the pen");
+        await press(edge.x, edge.y);
+        await sleep(600);
+        const moved = await facts();
+        if (moved.at === null || (moved.at.x === placed.at.x && moved.at.y === placed.at.y)) return fail("placed again, the pen does not move");
+        await shoot("edge");
         await button("dock-demolish");
-        const there = await middle(placed.at);
+        const there = await middle(moved.at);
         await page.mouse.move(there.x, there.y);
         await sleep(300);
         await shoot("clearing");
         await press(there.x, there.y);
         await sleep(300);
         if ((await facts()).at !== null) fail("the demolish tool does not take it away");
+        await shoot("cleared");
       }
       const { error } = await facts();
       if (error !== null) fail(error);

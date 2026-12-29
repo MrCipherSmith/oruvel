@@ -484,7 +484,15 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
   const signsTuning = options.viewSigns ?? loadViewSigns();
   const water = createWater(scene, field, groundState, look, curve);
   // What is built stands on square tiles: the ground's edges give way to it, and come back.
-  const isBuilt = (tile: number): boolean => (sim.grid.layers.road[tile] ?? 0) !== 0 || (sim.grid.layers.occupant[tile] ?? -1) >= 0;
+  // The hippo pen is no building of the town, but its fence stands on square tiles as well.
+  let penTiles: HippoPen["tiles"] = null;
+  const underPen = (tile: number): boolean => {
+    if (penTiles === null) return false;
+    const x = tile % grid.width;
+    const y = Math.floor(tile / grid.width);
+    return x >= penTiles.x0 && x <= penTiles.x1 && y >= penTiles.y0 && y <= penTiles.y1;
+  };
+  const isBuilt = (tile: number): boolean => (sim.grid.layers.road[tile] ?? 0) !== 0 || (sim.grid.layers.occupant[tile] ?? -1) >= 0 || underPen(tile);
   const settleGround = (x0: number, y0: number, x1: number, y1: number): void => {
     if (!curve.pin(isBuilt, x0, y0, x1, y1)) return;
     terrain.reshape(x0, y0, x1, y1);
@@ -1017,8 +1025,11 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     },
     hippos: {
       put(place) {
+        const before = penTiles;
         hippos.put(place);
-        props?.keepClear(hippos.tiles);
+        penTiles = hippos.tiles;
+        for (const ground of [before, penTiles]) if (ground !== null) settleGround(ground.x0, ground.y0, ground.x1, ground.y1);
+        props?.keepClear(penTiles);
       },
       under(clientX, clientY) {
         if (!hippos.shown) return false;
