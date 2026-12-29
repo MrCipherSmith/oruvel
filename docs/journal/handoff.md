@@ -1,4 +1,4 @@
-# Handoff, 2026-12-28
+# Handoff, 2026-12-29
 
 The work goes on in several lines at once, and one line of its own joins them (section 3). This page is enough to go on from a fresh
 clone. It says what is where, what is finished, what is half done and in which order to go on.
@@ -25,7 +25,8 @@ The diary of the work for the owner is kept in a repository of its own. The game
 mission 2, families and ages deliveries A and B (`D_families_and_ages`, `D_families_street`), fairer caravan prices, a level as a folder,
 the Keepers, deliveries A to D (`D_keepers`, `D_keepers_day`, `D_keepers_page`, `D_keepers_feast`), seen in mission 3, a second caravan in mission 2 (`D_imrel_in_mission_2`),
 the play by finger on a phone and a tablet (`D_home_screen_and_copies`, `D_two_rows_to_build`, `D_tablet_by_finger`), checked in emulation only,
-and the three repairs before the test on outside players (`D_first_view_on_the_river`, `D_food_seen_ahead`, `D_no_traps_in_building`).
+the three repairs before the test on outside players (`D_first_view_on_the_river`, `D_food_seen_ahead`, `D_no_traps_in_building`),
+the ground drawn in curves (`D_ground_without_stairs`) and the hippo pen (`D_hippo_pen`).
 
 ## 3. Branches that matter
 
