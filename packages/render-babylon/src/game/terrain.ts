@@ -5,13 +5,17 @@
 // moves: only texels of the ground-state texture change (REN-M10).
 
 import { ShaderStore } from "@babylonjs/core/Engines/shaderStore.js";
+import { Constants } from "@babylonjs/core/Engines/constants.js";
 import { ShaderMaterial } from "@babylonjs/core/Materials/shaderMaterial.js";
+import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Vector2, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 
+import { noiseSheet, patchAt, type GroundCurve } from "./groundCurve.js";
 import type { GroundField, LayerLike } from "./groundMath.js";
 import { HIGHLIGHT_SCALE, MARK_ROAD_FIRST, WASH_CODE, type GroundState } from "./groundState.js";
 import type { GameLook } from "./look.js";
@@ -19,6 +23,8 @@ import { buildTerrainChunk, type TerrainLook } from "./terrainGeometry.js";
 
 const SHADER_NAME = "rcTerrain";
 export const TERRAIN_CHUNK_TILES = 32;
+const NOISE_SIZE = 256;
+const NOISE_CELLS = 16;
 
 ShaderStore.ShadersStore[`${SHADER_NAME}VertexShader`] = `
 precision highp float;
@@ -26,15 +32,18 @@ attribute vec3 position;
 attribute vec3 normal;
 attribute vec4 color;
 attribute vec2 uv;
+attribute vec2 cell;
 uniform mat4 world;
 uniform mat4 viewProjection;
-varying vec3 vColor;
+varying vec4 vColor;
 varying vec3 vNormal;
 varying vec2 vTileUv;
+varying vec2 vCell;
 varying vec3 vWorld;
 void main(void) {
   vec4 worldPosition = world * vec4(position, 1.0);
-  vColor = color.rgb;
+  vColor = color;
+  vCell = cell;
   vNormal = normal;
   vTileUv = uv;
   vWorld = worldPosition.xyz;
@@ -44,11 +53,14 @@ void main(void) {
 
 ShaderStore.ShadersStore[`${SHADER_NAME}FragmentShader`] = `
 precision highp float;
-varying vec3 vColor;
+varying vec4 vColor;
 varying vec3 vNormal;
 varying vec2 vTileUv;
+varying vec2 vCell;
 varying vec3 vWorld;
 uniform sampler2D groundState;
+uniform sampler2D groundCover;
+uniform sampler2D noiseSheet;
 uniform vec2 mapSize;
 uniform vec3 sunToward;
 uniform vec3 sunColor;
@@ -65,57 +77,62 @@ uniform float levelLines;
 float groundSteps(vec2 offset) {
   return texture2D(groundState, vTileUv + offset / mapSize).a * 255.0;
 }
+// The square tile under this point, for the signs of a tool in hand: they show the true grid.
+vec2 squareUv() {
+  return (floor(vec2(vWorld.x, mapSize.y - vWorld.z)) + 0.5) / mapSize;
+}
 // 1.0 when the tile at this offset carries the reach wash.
 float washAt(vec2 offset) {
-  return step(${(WASH_CODE - 0.5).toFixed(1)}, floor(texture2D(groundState, vTileUv + offset / mapSize).b * 255.0 / ${HIGHLIGHT_SCALE.toFixed(1)} + 0.5));
+  return step(${(WASH_CODE - 0.5).toFixed(1)}, floor(texture2D(groundState, squareUv() + offset / mapSize).b * 255.0 / ${HIGHLIGHT_SCALE.toFixed(1)} + 0.5));
 }
 // The placement mark of the tile at this offset: 0 none, else a grade (1..3), plus
 // ${MARK_ROAD_FIRST.toFixed(1)} when a road must come first. It is what is left of the byte below the highlight's scale.
 float markAt(vec2 offset) {
-  float byte = floor(texture2D(groundState, vTileUv + offset / mapSize).b * 255.0 + 0.5);
+  float byte = floor(texture2D(groundState, squareUv() + offset / mapSize).b * 255.0 + 0.5);
   return byte - ${HIGHLIGHT_SCALE.toFixed(1)} * floor(byte / ${HIGHLIGHT_SCALE.toFixed(1)});
 }
 void main(void) {
   vec4 state = texture2D(groundState, vTileUv);
+  state.b = texture2D(groundState, squareUv()).b;
   float top = step(0.5, vNormal.y);
-  vec3 base = vColor;
+  vec2 ground = vec2(vWorld.x, mapSize.y - vWorld.z);
+  // Kinds of ground and the silt run into each other over about half a tile, along a ragged
+  // line: the reader mixes the four nearest tiles, with weights sharpened here and moved by a little noise.
+  vec3 uneven = texture2D(noiseSheet, ground * 0.107).rgb * 2.0 - 1.0;
+  vec2 ragged = uneven.rg * 0.32;
+  vec2 q = clamp(vCell + ragged, vec2(0.5), mapSize - 0.5) - 0.5;
+  vec2 q0 = floor(q);
+  vec4 cover = texture2D(groundCover, (q0 + 0.5 + smoothstep(0.22, 0.78, q - q0)) / mapSize);
+  vec3 kind = cover.rgb;
+  float silt = cover.a;
+  // A fine grain; the large, quiet patches are in the colours of the cover, see patchAt.
+  vec3 base = mix(vColor.rgb, kind * vColor.a, top) * (1.0 + 0.02 * uneven.b);
   // Silt left by the flood darkens and enriches the ground; ground under water is wet.
-  base = mix(base, siltColor, state.g * 0.45);
+  base = mix(base, siltColor, silt * 0.45);
   base = mix(base, wetColor, step(0.002, state.r) * 0.3);
   // Terraces must read from every heading, also where their risers face away: a soft shadow
-  // at the foot of a higher neighbour and a thin light lip above a lower one. Tile space has
-  // y to the south.
-  vec2 f = fract(vec2(vWorld.x, mapSize.y - vWorld.z));
+  // at the foot of a higher neighbour and a thin light lip above a lower one. The distances
+  // are taken in the grid the ground is curved from, so the pair follows the curved edge.
+  vec2 f = clamp(vCell - floor(vTileUv * mapSize), 0.0, 1.0);
   float here = state.a * 255.0;
-  float east = groundSteps(vec2(1.0, 0.0));
-  float west = groundSteps(vec2(-1.0, 0.0));
-  float south = groundSteps(vec2(0.0, 1.0));
-  float north = groundSteps(vec2(0.0, -1.0));
-  float foot = 0.0;
-  foot = max(foot, step(here + 0.5, east) * (1.0 - smoothstep(0.0, 0.3, 1.0 - f.x)));
-  foot = max(foot, step(here + 0.5, west) * (1.0 - smoothstep(0.0, 0.3, f.x)));
-  foot = max(foot, step(here + 0.5, south) * (1.0 - smoothstep(0.0, 0.3, 1.0 - f.y)));
-  foot = max(foot, step(here + 0.5, north) * (1.0 - smoothstep(0.0, 0.3, f.y)));
-  float lip = 0.0;
-  lip = max(lip, step(east + 0.5, here) * (1.0 - step(0.07, 1.0 - f.x)));
-  lip = max(lip, step(west + 0.5, here) * (1.0 - step(0.07, f.x)));
-  lip = max(lip, step(south + 0.5, here) * (1.0 - step(0.07, 1.0 - f.y)));
-  lip = max(lip, step(north + 0.5, here) * (1.0 - step(0.07, f.y)));
-  base *= 1.0 - top * 0.26 * foot;
-  base += top * 0.07 * lip * (1.0 - foot);
+  // Only the three neighbours on this point's side of the middle can be within reach of a mark.
+  vec2 side = vec2(f.x < 0.5 ? -1.0 : 1.0, f.y < 0.5 ? -1.0 : 1.0);
+  vec2 rest = 0.5 - abs(f - 0.5);
+  vec3 there = vec3(groundSteps(vec2(side.x, 0.0)), groundSteps(vec2(0.0, side.y)), groundSteps(side)) - here;
+  vec3 away = vec3(rest.x, rest.y, length(rest));
+  vec3 higher = mix(vec3(2.0), away, step(0.5, there));
+  vec3 lower = mix(vec3(2.0), away, step(0.5, -there));
+  float toHigher = min(higher.x, min(higher.y, higher.z));
+  float toLower = min(lower.x, min(lower.y, lower.z));
+  float foot = 1.0 - smoothstep(0.0, 0.42, toHigher);
+  float lip = 1.0 - smoothstep(0.04, 0.1, toLower);
+  base *= 1.0 - top * 0.2 * foot;
+  base += top * 0.05 * lip * (1.0 - foot);
   // While something that needs level ground is in hand: a pale line along the edge of every
   // terrace and a dark band at the foot of it, wide enough for the farthest view. The strength
   // of the pair tells up from down.
-  float edgeUp = 0.0;
-  edgeUp = max(edgeUp, step(east + 0.5, here) * (1.0 - step(0.13, 1.0 - f.x)));
-  edgeUp = max(edgeUp, step(west + 0.5, here) * (1.0 - step(0.13, f.x)));
-  edgeUp = max(edgeUp, step(south + 0.5, here) * (1.0 - step(0.13, 1.0 - f.y)));
-  edgeUp = max(edgeUp, step(north + 0.5, here) * (1.0 - step(0.13, f.y)));
-  float edgeDown = 0.0;
-  edgeDown = max(edgeDown, step(here + 0.5, east) * (1.0 - step(0.2, 1.0 - f.x)));
-  edgeDown = max(edgeDown, step(here + 0.5, west) * (1.0 - step(0.2, f.x)));
-  edgeDown = max(edgeDown, step(here + 0.5, south) * (1.0 - step(0.2, 1.0 - f.y)));
-  edgeDown = max(edgeDown, step(here + 0.5, north) * (1.0 - step(0.2, f.y)));
+  float edgeUp = 1.0 - step(0.13, toLower);
+  float edgeDown = 1.0 - step(0.2, toHigher);
   vec3 light = sunColor * max(dot(vNormal, sunToward), 0.0) + mix(groundColor, skyColor, vNormal.y * 0.5 + 0.5);
   vec3 lit = base * light;
   float stateByte = floor(state.b * 255.0 + 0.5);
@@ -123,6 +140,8 @@ void main(void) {
   float raw = floor(stateByte / ${HIGHLIGHT_SCALE.toFixed(1)});
   float wash = step(${(WASH_CODE - 0.5).toFixed(1)}, raw);
   float code = raw - ${WASH_CODE.toFixed(1)} * wash;
+  // From here on the square tile counts, not the curved one.
+  f = fract(ground);
   if (wash > 0.5 && top > 0.5) {
     // The ground a water source serves: an even wash in the water accent, a fine dot in the
     // middle of every tile (so that it is not told by colour alone) and a line along the
@@ -226,20 +245,32 @@ export interface Terrain {
   readonly chunks: readonly Mesh[];
   readonly material: ShaderMaterial;
   readonly triangles: number;
+  /** Shapes the chunks again that hold corners of these tiles (inclusive rectangle). */
+  reshape(x0: number, y0: number, x1: number, y1: number): void;
 }
 
-export function createTerrain(scene: Scene, field: GroundField, terrainLayer: LayerLike, groundState: GroundState, look: GameLook, terrainLook: TerrainLook): Terrain {
+export function createTerrain(scene: Scene, field: GroundField, terrainLayer: LayerLike, groundState: GroundState, look: GameLook, terrainLook: TerrainLook, curve: GroundCurve): Terrain {
   const material = new ShaderMaterial(
     "terrain",
     scene,
     { vertex: SHADER_NAME, fragment: SHADER_NAME },
     {
-      attributes: ["position", "normal", "color", "uv"],
+      attributes: ["position", "normal", "color", "uv", "cell"],
       uniforms: ["world", "viewProjection", "mapSize", "sunToward", "sunColor", "skyColor", "groundColor", "siltColor", "wetColor", "okColor", "blockedColor", "warnColor", "reachColor", "lineDark", "levelLines"],
-      samplers: ["groundState"],
+      samplers: ["groundState", "groundCover", "noiseSheet"],
     },
   );
   material.setTexture("groundState", groundState.texture);
+  groundState.setCover((t) => {
+    const [r, g, b] = terrainLook.kindColors[terrainLayer[t] ?? 0] ?? [1, 0, 1];
+    const patch = 1 + patchAt(t % field.width, Math.floor(t / field.width)) * 0.05;
+    return [Math.min(1, r * patch), Math.min(1, g * patch), Math.min(1, b * patch)];
+  });
+  material.setTexture("groundCover", groundState.cover);
+  const noise = RawTexture.CreateRGBATexture(noiseSheet(NOISE_SIZE, NOISE_CELLS), NOISE_SIZE, NOISE_SIZE, scene, true, false, Constants.TEXTURE_LINEAR_LINEAR_MIPNEAREST);
+  noise.wrapU = Constants.TEXTURE_WRAP_ADDRESSMODE;
+  noise.wrapV = Constants.TEXTURE_WRAP_ADDRESSMODE;
+  material.setTexture("noiseSheet", noise);
   material.setVector2("mapSize", new Vector2(field.width, field.height));
   material.setVector3("sunToward", new Vector3(...look.sunToward).normalize());
   material.setColor3("sunColor", new Color3(...look.sunColor));
@@ -259,7 +290,7 @@ export function createTerrain(scene: Scene, field: GroundField, terrainLayer: La
   let triangles = 0;
   for (let cy = 0; cy < field.height; cy += TERRAIN_CHUNK_TILES) {
     for (let cx = 0; cx < field.width; cx += TERRAIN_CHUNK_TILES) {
-      const geometry = buildTerrainChunk(field, terrainLayer, terrainLook, cx, cy, TERRAIN_CHUNK_TILES);
+      const geometry = buildTerrainChunk(field, terrainLayer, terrainLook, cx, cy, TERRAIN_CHUNK_TILES, curve);
       const mesh = new Mesh(`terrain-${cx / TERRAIN_CHUNK_TILES}-${cy / TERRAIN_CHUNK_TILES}`, scene);
       const data = new VertexData();
       data.positions = geometry.positions;
@@ -267,7 +298,8 @@ export function createTerrain(scene: Scene, field: GroundField, terrainLayer: La
       data.colors = geometry.colors;
       data.uvs = geometry.uvs;
       data.indices = geometry.indices;
-      data.applyToMesh(mesh);
+      data.applyToMesh(mesh, true);
+      mesh.setVerticesData("cell", geometry.cells, false, 2);
       mesh.hasVertexAlpha = false;
       mesh.material = material;
       mesh.isPickable = false;
@@ -276,5 +308,18 @@ export function createTerrain(scene: Scene, field: GroundField, terrainLayer: La
       triangles += geometry.triangles;
     }
   }
-  return { chunks, material, triangles };
+  const reshape = (x0: number, y0: number, x1: number, y1: number): void => {
+    let index = 0;
+    for (let cy = 0; cy < field.height; cy += TERRAIN_CHUNK_TILES) {
+      for (let cx = 0; cx < field.width; cx += TERRAIN_CHUNK_TILES) {
+        const mesh = chunks[index++];
+        if (!mesh || x1 + 1 < cx || y1 + 1 < cy || x0 > cx + TERRAIN_CHUNK_TILES || y0 > cy + TERRAIN_CHUNK_TILES) continue;
+        const geometry = buildTerrainChunk(field, terrainLayer, terrainLook, cx, cy, TERRAIN_CHUNK_TILES, curve);
+        mesh.updateVerticesData(VertexBuffer.PositionKind, geometry.positions);
+        mesh.updateVerticesData(VertexBuffer.NormalKind, geometry.normals);
+        mesh.updateIndices(geometry.indices);
+      }
+    }
+  };
+  return { chunks, material, triangles, reshape };
 }

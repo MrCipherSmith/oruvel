@@ -52,6 +52,13 @@ export class GroundState {
   readonly height: number;
   /** RGBA per tile, row-major. The view's own copy; the simulation never sees it. */
   readonly mirror: Uint8Array;
+  /**
+   * What the ground is covered with, one texel per tile, read with linear filtering so that
+   * neighbours run into each other in one read: the colour of the kind of ground, and in the
+   * alpha channel the fertility again. `setCover` gives the colours, once.
+   */
+  readonly cover: RawTexture;
+  private readonly coverMirror: Uint8Array;
   /** Number of sub-rectangle uploads and of texels sent since creation (for the dev overlay). */
   uploads = 0;
   texelsUploaded = 0;
@@ -70,25 +77,40 @@ export class GroundState {
     for (let t = 0; t < width * height; t++) {
       this.mirror[t * 4 + CHANNEL_HEIGHT] = Math.min(255, Math.max(0, heightSteps[t] ?? 0));
     }
-    this.texture = RawTexture.CreateRGBATexture(
-      this.mirror,
-      width,
-      height,
-      scene,
-      false,
-      false,
-      Constants.TEXTURE_NEAREST_SAMPLINGMODE,
-      Constants.TEXTURETYPE_UNSIGNED_BYTE,
-    );
-    this.texture.name = "ground-state";
-    this.texture.wrapU = Constants.TEXTURE_CLAMP_ADDRESSMODE;
-    this.texture.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE;
+    this.coverMirror = new Uint8Array(width * height * 4);
+    const make = (name: string, data: Uint8Array, sampling: number): RawTexture => {
+      const texture = RawTexture.CreateRGBATexture(data, width, height, scene, false, false, sampling, Constants.TEXTURETYPE_UNSIGNED_BYTE);
+      texture.name = name;
+      texture.wrapU = Constants.TEXTURE_CLAMP_ADDRESSMODE;
+      texture.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE;
+      return texture;
+    };
+    this.texture = make("ground-state", this.mirror, Constants.TEXTURE_NEAREST_SAMPLINGMODE);
+    this.cover = make("ground-cover", this.coverMirror, Constants.TEXTURE_BILINEAR_SAMPLINGMODE);
+  }
+
+  /** The colour of every tile's kind of ground, sRGB 0..1. */
+  setCover(colorOf: (tile: number) => readonly [number, number, number]): void {
+    for (let t = 0; t < this.width * this.height; t++) {
+      const color = colorOf(t);
+      for (let i = 0; i < 3; i++) this.coverMirror[t * 4 + i] = Math.round((color[i] ?? 0) * 255);
+    }
+    this.send(this.cover, this.coverMirror, { x0: 0, y0: 0, x1: this.width - 1, y1: this.height - 1 });
   }
 
   /** Brings one channel in line with a simulation layer and uploads what changed. */
   syncLayer(channel: number, layer: LayerLike, maxValue: number): void {
     copyLayerToChannel(layer, this.width, this.height, this.mirror, channel, maxValue, this.dirty);
     this.upload(this.dirty);
+    if (channel === CHANNEL_FERTILITY && !rectIsEmpty(this.dirty)) {
+      for (let y = this.dirty.y0; y <= this.dirty.y1; y++) {
+        for (let x = this.dirty.x0; x <= this.dirty.x1; x++) {
+          const at = (y * this.width + x) * 4;
+          this.coverMirror[at + 3] = this.mirror[at + CHANNEL_FERTILITY] ?? 0;
+        }
+      }
+      this.send(this.cover, this.coverMirror, this.dirty);
+    }
   }
 
   /** Writes a highlight code into a tile rectangle (clipped to the map) and uploads it. */
@@ -211,26 +233,30 @@ export class GroundState {
 
   /** Sends the whole mirror again: after the graphics memory was lost. */
   uploadAll(): void {
-    this.upload({ x0: 0, y0: 0, x1: this.width - 1, y1: this.height - 1 });
+    const all = { x0: 0, y0: 0, x1: this.width - 1, y1: this.height - 1 };
+    this.upload(all);
+    this.send(this.cover, this.coverMirror, all);
   }
 
   private upload(rect: TileRect): void {
-    if (rectIsEmpty(rect)) {
-      return;
-    }
-    const internal = this.texture.getInternalTexture();
-    if (!internal) {
-      return;
+    if (!this.send(this.texture, this.mirror, rect)) return;
+    this.uploads++;
+    this.texelsUploaded += (rect.x1 - rect.x0 + 1) * (rect.y1 - rect.y0 + 1);
+  }
+
+  private send(texture: RawTexture, mirror: Uint8Array, rect: TileRect): boolean {
+    const internal = texture.getInternalTexture();
+    if (rectIsEmpty(rect) || !internal) {
+      return false;
     }
     const w = rect.x1 - rect.x0 + 1;
     const h = rect.y1 - rect.y0 + 1;
     const rowBytes = w * 4;
     for (let row = 0; row < h; row++) {
       const from = ((rect.y0 + row) * this.width + rect.x0) * 4;
-      this.scratch.set(this.mirror.subarray(from, from + rowBytes), row * rowBytes);
+      this.scratch.set(mirror.subarray(from, from + rowBytes), row * rowBytes);
     }
     this.engine.updateTextureData(internal, this.scratch, rect.x0, rect.y0, w, h);
-    this.uploads++;
-    this.texelsUploaded += w * h;
+    return true;
   }
 }

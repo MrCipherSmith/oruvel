@@ -60,6 +60,7 @@ import { PeopleLayer, type FigureStage, type PersonHit, type Projector } from ".
 import { PropLayer, type DecorLayer } from "./propLayer.js";
 import { RoadLayer, rampGeometry } from "./roadLayer.js";
 import { plannedRamps } from "./roadShape.js";
+import { createGroundCurve } from "./groundCurve.js";
 import { createTerrain } from "./terrain.js";
 import { TroubleLayer } from "./troubleLayer.js";
 import { createWater } from "./water.js";
@@ -461,15 +462,24 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
 
   const decks = createDecks(field, content);
   const groundState = new GroundState(scene, engine, grid.width, grid.height, steps);
+  const curve = createGroundCurve(field, terrainKinds);
   const terrain = createTerrain(scene, field, terrainKinds, groundState, look, {
     kindColors: content.terrain.map((kind) => look.terrain[kind.id] ?? look.fallbackTerrain),
     oddStepShade: 0.95,
     riserShade: 0.8,
     skirtDepth: 1.5,
     maxSteps,
-  });
+  }, curve);
   const signsTuning = options.viewSigns ?? loadViewSigns();
-  const water = createWater(scene, field, groundState, look);
+  const water = createWater(scene, field, groundState, look, curve);
+  // What is built stands on square tiles: the ground's edges give way to it, and come back.
+  const isBuilt = (tile: number): boolean => (sim.grid.layers.road[tile] ?? 0) !== 0 || (sim.grid.layers.occupant[tile] ?? -1) >= 0;
+  const settleGround = (x0: number, y0: number, x1: number, y1: number): void => {
+    if (!curve.pin(isBuilt, x0, y0, x1, y1)) return;
+    terrain.reshape(x0, y0, x1, y1);
+    water.reshape();
+  };
+  settleGround(0, 0, grid.width - 1, grid.height - 1);
   const buildings = new BuildingLayer(scene, paletteMaterial, kit, content, field, sim, look.fallbackBox, signsTuning.storeLevels, signsTuning.sheafUnits);
   const workSigns = new WorkSigns(scene, paletteMaterial, kit, content, field, sim, signsTuning);
   const buildingSigns = new BuildingSigns(scene, content, field, sim, signsTuning, buildings);
@@ -678,6 +688,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
     currentLevelFp = previousLevelFp;
     syncGroundLayers(true, true);
     decks.refresh(sim.grid.layers.road);
+    settleGround(0, 0, grid.width - 1, grid.height - 1);
     roads.resync();
     buildings.resync();
     props?.resync();
@@ -700,6 +711,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
       case "roadsChanged": {
         // A neighbour's piece changes with the tile, hence one tile more on every side.
         decks.refresh(sim.grid.layers.road);
+        settleGround(int("x0"), int("y0"), int("x1"), int("y1"));
         roads.refreshRect(int("x0") - 1, int("y0") - 1, int("x1") + 1, int("y1") + 1);
         buildings.refreshRect(int("x0"), int("y0"), int("x1"), int("y1"));
         props?.refreshRect(int("x0"), int("y0"), int("x1"), int("y1"));
@@ -712,6 +724,7 @@ export function createGameView(canvas: HTMLCanvasElement, options: GameViewOptio
         if (event.kind === "buildingAdded") buildings.add(id);
         const size = buildings.sizeOf(id);
         if (event.kind === "buildingRemoved") buildings.remove(id);
+        if (size) settleGround(int("x"), int("y"), int("x") + size.w - 1, int("y") + size.h - 1);
         if (size) props?.refreshRect(int("x"), int("y"), int("x") + size.w - 1, int("y") + size.h - 1);
         break;
       }

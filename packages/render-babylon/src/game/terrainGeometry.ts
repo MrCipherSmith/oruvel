@@ -4,15 +4,18 @@
 // of its tile's centre in the ground-state texture, so a whole tile (top and risers) reads
 // exactly one texel.
 
+import type { GroundCurve } from "./groundCurve.js";
 import { tileTop, type GroundField, type LayerLike } from "./groundMath.js";
 
 export interface TerrainChunkGeometry {
   readonly positions: Float32Array;
   readonly normals: Float32Array;
-  /** RGBA per vertex, sRGB 0..1. */
+  /** Per vertex: the tile's own colour, sRGB 0..1, and the brightness of its level. */
   readonly colors: Float32Array;
   /** Tile-centre coordinate in the ground-state texture. */
   readonly uvs: Float32Array;
+  /** The grid corner a vertex belongs to, in tiles (x east, y south): where it would stand uncurved. */
+  readonly cells: Float32Array;
   readonly indices: Uint32Array;
   readonly triangles: number;
 }
@@ -30,13 +33,6 @@ export interface TerrainLook {
   readonly maxSteps: number;
 }
 
-function tileShade(x: number, y: number): number {
-  // A fixed, tiny per-tile brightness change so that large flats do not look like one sheet.
-  let h = Math.imul(x, 73856093) ^ Math.imul(y, 19349663);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return 0.985 + (((h ^ (h >>> 16)) >>> 0) / 4294967296) * 0.03;
-}
-
 export function buildTerrainChunk(
   field: GroundField,
   terrain: LayerLike,
@@ -44,44 +40,73 @@ export function buildTerrainChunk(
   chunkX: number,
   chunkY: number,
   chunkSize: number,
+  curve: GroundCurve | null = null,
 ): TerrainChunkGeometry {
   const positions: number[] = [];
   const normals: number[] = [];
   const colors: number[] = [];
   const uvs: number[] = [];
+  const cells: number[] = [];
   const indices: number[] = [];
   const { width, height } = field;
+  const curvedX = (x: number, z: number): number => x + (curve?.dx(x, height - z) ?? 0);
+  const curvedZ = (x: number, z: number): number => z - (curve?.dy(x, height - z) ?? 0);
 
   // Four corners in order around the quad; the index order is chosen so that the engine sees
   // the side the normal points to (front faces have their plain cross product against it).
   const quad = (
-    ax: number, ay: number, az: number,
-    bx: number, by: number, bz: number,
-    cx: number, cy: number, cz: number,
-    dx: number, dy: number, dz: number,
-    nx: number, ny: number, nz: number,
-    r: number, g: number, b: number,
+    gax: number, ay: number, gaz: number,
+    gbx: number, by: number, gbz: number,
+    gcx: number, cy: number, gcz: number,
+    gdx: number, dy: number, gdz: number,
+    gnx: number, ny: number, gnz: number,
+    r: number, g: number, b: number, level: number,
     u: number, v: number,
   ): void => {
     const first = positions.length / 3;
+    const ax = curvedX(gax, gaz);
+    const az = curvedZ(gax, gaz);
+    const bx = curvedX(gbx, gbz);
+    const bz = curvedZ(gbx, gbz);
+    const cx = curvedX(gcx, gcz);
+    const cz = curvedZ(gcx, gcz);
+    const dx = curvedX(gdx, gdz);
+    const dz = curvedZ(gdx, gdz);
+    let nx = gnx;
+    let nz = gnz;
+    if (ny === 0) {
+      // A riser turns with its edge (a and b are its two feet).
+      const long = Math.hypot(bx - ax, bz - az);
+      const turned = ((bz - az) * gnx - (bx - ax) * gnz) / long;
+      nx = ((bz - az) / long) * Math.sign(turned);
+      nz = (-(bx - ax) / long) * Math.sign(turned);
+    }
+    cells.push(gax, height - gaz, gbx, height - gbz, gcx, height - gcz, gdx, height - gdz);
     positions.push(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz);
     for (let i = 0; i < 4; i++) {
       normals.push(nx, ny, nz);
-      colors.push(r, g, b, 1);
+      colors.push(r, g, b, level);
       uvs.push(u, v);
     }
-    const ux = bx - ax;
-    const uy = by - ay;
-    const uz = bz - az;
-    const vx = cx - ax;
-    const vy = cy - ay;
-    const vz = cz - az;
-    const along = (uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz;
-    if (along < 0) {
-      indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
-    } else {
-      indices.push(first, first + 2, first + 1, first, first + 3, first + 2);
-    }
+    // How far the triangle p, q, r turns with its normal; the sign says which way it winds.
+    const along = (px: number, py: number, pz: number, qx: number, qy: number, qz: number, rx: number, ry: number, rz: number): number => {
+      const ux = qx - px;
+      const uy = qy - py;
+      const uz = qz - pz;
+      const vx = rx - px;
+      const vy = ry - py;
+      const vz = rz - pz;
+      return (uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz;
+    };
+    // A curved tile may have a corner that points inwards: it is cut along the diagonal that
+    // leaves both halves on their right side.
+    const abc = along(ax, ay, az, bx, by, bz, cx, cy, cz);
+    const acd = along(ax, ay, az, cx, cy, cz, dx, dy, dz);
+    const start = abc * acd > 0 ? 0 : 1;
+    const turn = start === 0 ? abc : along(bx, by, bz, cx, cy, cz, dx, dy, dz);
+    const corner = (k: number): number => first + ((start + k) % 4);
+    if (turn < 0) indices.push(corner(0), corner(1), corner(2), corner(0), corner(2), corner(3));
+    else indices.push(corner(0), corner(2), corner(1), corner(0), corner(3), corner(2));
   };
 
   const x1 = Math.min(width, chunkX + chunkSize);
@@ -94,7 +119,7 @@ export function buildTerrainChunk(
       // Higher ground is a little lighter, and every second height step a little darker, so
       // that the height bands of a wide, gentle plain can be told apart from straight above.
       const band = (steps & 1) === 1 ? look.oddStepShade : 1;
-      const shade = tileShade(x, y) * band * (0.9 + 0.12 * (look.maxSteps > 0 ? steps / look.maxSteps : 0));
+      const shade = band * (0.9 + 0.12 * (look.maxSteps > 0 ? steps / look.maxSteps : 0));
       const r = base[0] * shade;
       const g = base[1] * shade;
       const b = base[2] * shade;
@@ -104,19 +129,19 @@ export function buildTerrainChunk(
       // World rectangle of the tile: x in [x, x + 1], z in [zs, zn] (south edge, north edge).
       const zs = height - y - 1;
       const zn = height - y;
-      quad(x, top, zs, x + 1, top, zs, x + 1, top, zn, x, top, zn, 0, 1, 0, r, g, b, u, v);
+      quad(x, top, zs, x + 1, top, zs, x + 1, top, zn, x, top, zn, 0, 1, 0, r, g, b, shade, u, v);
       const rr = r * look.riserShade;
       const rg = g * look.riserShade;
       const rb = b * look.riserShade;
       const edge = (tx: number, ty: number): number => (tx < 0 || ty < 0 || tx >= width || ty >= height ? -look.skirtDepth : tileTop(field, tx, ty));
       const south = edge(x, y + 1);
-      if (south < top) quad(x, south, zs, x + 1, south, zs, x + 1, top, zs, x, top, zs, 0, 0, -1, rr, rg, rb, u, v);
+      if (south < top) quad(x, south, zs, x + 1, south, zs, x + 1, top, zs, x, top, zs, 0, 0, -1, rr, rg, rb, shade, u, v);
       const north = edge(x, y - 1);
-      if (north < top) quad(x, north, zn, x + 1, north, zn, x + 1, top, zn, x, top, zn, 0, 0, 1, rr, rg, rb, u, v);
+      if (north < top) quad(x, north, zn, x + 1, north, zn, x + 1, top, zn, x, top, zn, 0, 0, 1, rr, rg, rb, shade, u, v);
       const east = edge(x + 1, y);
-      if (east < top) quad(x + 1, east, zs, x + 1, east, zn, x + 1, top, zn, x + 1, top, zs, 1, 0, 0, rr, rg, rb, u, v);
+      if (east < top) quad(x + 1, east, zs, x + 1, east, zn, x + 1, top, zn, x + 1, top, zs, 1, 0, 0, rr, rg, rb, shade, u, v);
       const west = edge(x - 1, y);
-      if (west < top) quad(x, west, zs, x, west, zn, x, top, zn, x, top, zs, -1, 0, 0, rr, rg, rb, u, v);
+      if (west < top) quad(x, west, zs, x, west, zn, x, top, zn, x, top, zs, -1, 0, 0, rr, rg, rb, shade, u, v);
     }
   }
   return {
@@ -124,6 +149,7 @@ export function buildTerrainChunk(
     normals: new Float32Array(normals),
     colors: new Float32Array(colors),
     uvs: new Float32Array(uvs),
+    cells: new Float32Array(cells),
     indices: new Uint32Array(indices),
     triangles: indices.length / 3,
   };
