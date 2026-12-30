@@ -1656,3 +1656,6 @@
   - **Cost.** Four instanced meshes and the pen, made by code when a pen is first placed; a town without one pays one question a frame. The animals do not count as drawn figures.
   - **Originality**, `docs/originality-checklist.md` applied: shapes, movements, words and numbers are this project's own.
   - **What is weak.** No sound: the game has no short effects yet. Families on their way across open ground may walk through the pen. Phones are emulated.
+- **D_storage_question_does_not_hold** (2026-12-30): the title does not wait for the browser's answer about protecting the saves.
+  - **Why.** Firefox puts that question to the player in a small window of its own and answers only when they do. The title waited for it in the same queue as its buttons, so "New game" did nothing until the question was answered. Chrome and WebKitGTK did not show this fault.
+  - **How.** The question is asked at the first start as before. The answer is kept and the notice about the saves is shown when it comes; until then there is no notice, and the question is put again at the next start.

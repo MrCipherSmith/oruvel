@@ -168,9 +168,17 @@ export function createFrontBridge<S>(options: FrontBridgeOptions<S>): StoreFront
       protection = { granted: null, dismissed: true };
       return;
     }
-    // The first start: ask once and keep the answer (FR-SAVE-11).
-    protection = { granted: await options.protect().catch(() => null), dismissed: false };
-    await storage.writeMeta(PROTECTION_META, { ...protection });
+    // The first start: ask once and keep the answer (FR-SAVE-11). It is not waited for: a browser
+    // may put the question to the player and answer only when they do, and until then everything
+    // after this step would stand still, "New game" too. No answer yet means no notice yet.
+    protection = { granted: null, dismissed: true };
+    void options.protect().catch(() => null).then((granted) => {
+      run(async () => {
+        protection = { granted, dismissed: false };
+        await storage.writeMeta(PROTECTION_META, { ...protection });
+        await refresh();
+      });
+    });
   };
 
   const refresh = async (): Promise<void> => {

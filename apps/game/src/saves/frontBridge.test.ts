@@ -402,6 +402,25 @@ describe("the notice about where the saves are kept (FR-SAVE-11)", () => {
     expect((await store.storage.readMeta(PROTECTION_META))).toMatchObject({ ok: true, value: { granted: false, dismissed: true } });
   });
 
+  it("does not wait for the browser's answer: it may be a question the player has not seen", async () => {
+    let answer: (granted: boolean) => void = () => undefined;
+    const asked = new Promise<boolean>((done) => (answer = done));
+    const store = testStore();
+    const f = setup(store, () => asked);
+    f.bridge.newGame();
+    await f.bridge.idle();
+    expect(f.opened).toEqual([{ kind: "new", folder: "city-1" }]);
+    expect(f.bridge.state().storageNotice).toBe(false);
+    expect((await store.storage.readMeta(PROTECTION_META))).toMatchObject({ ok: true, value: null });
+
+    answer(false);
+    // A few turns of the queue, until the answer has asked for its own step.
+    for (let turn = 0; turn < 5; turn++) await asked;
+    await f.bridge.idle();
+    expect(f.bridge.state().storageNotice).toBe(true);
+    expect((await store.storage.readMeta(PROTECTION_META))).toMatchObject({ ok: true, value: { granted: false, dismissed: false } });
+  });
+
   it("shows no notice when the browser protects the saves, and none when nobody can ask", async () => {
     const granted = setup(testStore(), () => Promise.resolve(true));
     await granted.bridge.idle();
