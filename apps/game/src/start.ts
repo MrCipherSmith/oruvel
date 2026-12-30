@@ -32,6 +32,7 @@ import { clearableStorage } from "./settings/clearing";
 import { createPageSettings, type PageSettings } from "./settings/pageSettings";
 import { createTitleVoice } from "./settings/titleVoice";
 import { SETTINGS_WAIT_MS } from "./settings/tunables";
+import { startFailureNotice } from "./startFailure";
 
 /** The city `game.ts` is to run. */
 export interface OpenedCity {
@@ -183,7 +184,7 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
   let stopNotice = 0;
   const failed = (error: unknown): void => {
     console.error(error);
-    showNotice(noticeCard, { text: t("ui.page.failed") });
+    showNotice(noticeCard, startFailureNotice());
     // For the harness, which waits for "ready" or a reason.
     (window as { __game?: { ready: boolean; error: string } }).__game ??= { ready: false, error: error instanceof Error ? error.message : String(error) };
   };

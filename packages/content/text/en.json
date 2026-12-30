@@ -754,6 +754,8 @@
   "ui.page.title": "Silt and Sun",
   "ui.page.loading": "The valley is waking…",
   "ui.page.failed": "The game did not start. Reload the page to try again.",
+  "ui.page.no3d": "The town did not open: the browser gives the game no 3D graphics (WebGL).",
+  "ui.page.no3d.next": "Turn on hardware acceleration in the browser settings and restart the browser. If that does not help, open the game in another browser.",
   "ui.update.ready": "A new version of the game is ready.",
   "ui.update.apply": "Save and update",
   "ui.update.applying": "Saving, then updating…",

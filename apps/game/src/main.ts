@@ -125,9 +125,9 @@ startMode().catch(async (error: unknown) => {
   const message = error instanceof Error ? error.message : String(error);
   console.error(error);
   if (mode === "game") {
-    const [{ t }, { showNotice }] = await Promise.all([import("@rc/ui"), import("./notice.js")]);
+    const [{ startFailureNotice }, { showNotice }] = await Promise.all([import("./startFailure.js"), import("./notice.js")]);
     const card = document.getElementById("notice");
-    if (card) showNotice(card, { text: t("ui.page.failed") });
+    if (card) showNotice(card, startFailureNotice());
     // For the harness, which waits for "ready" or a reason.
     (window as { __game?: { ready: boolean; error: string } }).__game ??= { ready: false, error: message };
     return;

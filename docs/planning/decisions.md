@@ -1659,3 +1659,6 @@
 - **D_storage_question_does_not_hold** (2026-12-30): the title does not wait for the browser's answer about protecting the saves.
   - **Why.** Firefox puts that question to the player in a small window of its own and answers only when they do. The title waited for it in the same queue as its buttons, so "New game" did nothing until the question was answered. Chrome and WebKitGTK did not show this fault.
   - **How.** The question is asked at the first start as before. The answer is kept and the notice about the saves is shown when it comes; until then there is no notice, and the question is put again at the next start.
+- **D_no_3d_said_plainly** (2026-12-30), asked for by the owner: when a town cannot be opened because the browser gives no WebGL2, the card says so and names the way out: hardware acceleration in the browser settings, or another browser.
+  - **Why.** The card asked for a reload, which cannot help there. Every other failure of the start keeps the old words.
+  - **How.** The browser is asked for WebGL2 only after the start has failed (`startFailure.ts`), so a start that works does nothing new. The title is still shown without WebGL, with its painted picture.
