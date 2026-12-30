@@ -610,3 +610,11 @@ This repository starts from one commit, so the earlier steps are listed here onc
 
 - A pen with three hippos that dance when they are clicked (`D_hippo_pen`), asked for by the owner as something that amuses and changes nothing. Picture only: no rule, no command, no save version; its place is kept in the interface section of a save. Walked through in a browser (`pnpm shot --hippos`) at 1280x800 and 402x874.
 - The ground without stairs (pull request 96) and the hippo pen (97) are merged by fast-forward, one after the other, each after a green full check. The second was brought onto the first: the ground keeps square tiles under the pen, as under a building. The owner allowed the pen to be opened to players. `main` stays at save version 21, the next free one is 22.
+
+## 2026-12-30
+
+- Merged: "New game" on the title no longer waits for the browser's question about keeping the
+  saves (pull request 99, `D_storage_question_does_not_hold`). In Firefox the button did nothing
+  until that question was answered. The answer is stored when it comes. No rule, text or save
+  version changed. Looked at before the merge in Chromium with the question left open, answered
+  late and answered at once: the town opens each time. The full browser check was not run.
