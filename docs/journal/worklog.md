@@ -618,3 +618,8 @@ This repository starts from one commit, so the earlier steps are listed here onc
   until that question was answered. The answer is stored when it comes. No rule, text or save
   version changed. Looked at before the merge in Chromium with the question left open, answered
   late and answered at once: the town opens each time. The full browser check was not run.
+- Merged: when a town cannot be opened because the browser gives no 3D graphics, the card names
+  the cause and what to do (pull request 101, `D_no_3d_said_plainly`), asked for by the owner.
+  Every other failure of the start keeps its words. No rule or save version changed. Looked at
+  before the merge without WebGL2 at 1280x800 and 402x874, and with it. The full browser check
+  was not run. The title fix for Firefox (99) works on the live site.
