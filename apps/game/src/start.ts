@@ -10,13 +10,15 @@
 
 import { loadBaseContent, loadMusic, loadMusicFiles, loadVoice, loadVoiceFiles } from "@rc/content";
 import { browserVoiceOptions } from "@rc/audio";
-import { MissionFilesError, createIndexedDbStorage, createSaveService, detectCompression, explainFailure, isPersisted, type LoadedSave, type SaveFailure, type SaveService, type SaveStorage } from "@rc/save";
+import { MissionFilesError, createIndexedDbStorage, createFileStorage, createSaveService, detectCompression, explainFailure, isPersisted, type LoadedSave, type SaveFailure, type SaveService, type SaveStorage } from "@rc/save";
 import type { Sim } from "@rc/sim-core";
 import { addTexts, connectControls, connectMapScroll, connectMusic, connectSettings, connectVoice, mountFront, mountTitlePicture, setLanguage, t, type FrontHandle, type FrontScreenName, type PictureScene, type TitlePicture } from "@rc/ui";
 
 import { CAMPAIGN, FIRST_MISSION, missionNames, offeredMissions, readWon } from "./campaign";
 import { loadMission, type LoadedMission } from "./mission";
 import { browserMusic, sharedContext, type PageMusic } from "./music/music";
+import { connectDesktopTexts } from "./desktop/texts";
+import { desktopShell } from "./desktop/shell";
 import { showNotice } from "./notice";
 import { readGameParams } from "./pageMode";
 import type { AppUpdate } from "./pwa";
@@ -93,7 +95,8 @@ function sessionStore(): IntentStore | null {
 export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
   const params = readGameParams(window.location.search);
   // ---- The settings come before anything that is read or seen ----
-  const storage = clearableStorage(createIndexedDbStorage());
+  const desktop = desktopShell();
+  const storage = clearableStorage(desktop === null ? createIndexedDbStorage() : createFileStorage(desktop.saves));
   const voicePercent = loadVoice().play.defaultVolumePercent;
   const settings = createPageSettings({
     store: storage, device: browserDevice(), asked: { language: params.language, scroll: params.scroll },
@@ -110,6 +113,7 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
   await Promise.race([settings.read, new Promise((done) => window.setTimeout(done, SETTINGS_WAIT_MS))]);
   markPage();
   settings.onChange(markPage);
+  if (desktop !== null) await connectDesktopTexts(desktop, settings);
   const noticeCard = element("notice");
   const root = element("ui-root");
   showNotice(noticeCard, { text: t("ui.page.loading") });
@@ -169,8 +173,10 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
 
   settings.connectData({
     async count() {
-      const [index, kept] = [await saves.list(), await isPersisted()];
-      return index.ok ? { towns: listCities(index.value, calendar, missions).length, saves: index.value.slots.length, protected: kept.ok ? kept.value : null } : null;
+      const [index, kept] = [await saves.list(), desktop === null ? await isPersisted() : null];
+      // Files on the player's disk: nobody clears them but the player.
+      const isProtected = kept === null ? true : kept.ok ? kept.value : null;
+      return index.ok ? { towns: listCities(index.value, calendar, missions).length, saves: index.value.slots.length, protected: isProtected } : null;
     },
     async clear() {
       const mayWrite = gate.mayWrite;
@@ -242,7 +248,7 @@ export async function startGamePage(update: Promise<AppUpdate>): Promise<void> {
     const bridge = createFrontBridge<Sim>({
       saves, storage, calendar, version: __BUILD_ID__, missions, revive,
       files: browserFiles(),
-      protect: browserProtection,
+      protect: desktop === null ? browserProtection : () => Promise.resolve(true),
       offered: async () => offeredMissions(params.allMissions ? CAMPAIGN.map((mission) => mission.id) : await readWon(storage)),
       won: () => readWon(storage),
       prepare: loadMission,

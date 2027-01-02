@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "lib": ["ES2023", "DOM"], "types": ["node"], "outDir": "dist/types", "rootDir": "." },
+  "include": ["src", "scripts"],
+  "references": [{ "path": "../game" }, { "path": "../game/tsconfig.node.json" }, { "path": "../../packages/save" }]
+}

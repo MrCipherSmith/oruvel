@@ -6,7 +6,7 @@
 import { isSafeJson, packContainer, unpackContainer } from "./container";
 import type { ContainerLimits, JsonObject, JsonValue } from "./container";
 import { DEFAULT_SAVE_LIMITS, headerOf, readEnvelopeHeader } from "./envelope";
-import type { SaveEnvelope, SaveLimits } from "./envelope";
+import type { SaveEnvelope, SaveLimits, SlotKind } from "./envelope";
 import { fail, ok } from "./result";
 import type { SaveResult } from "./result";
 
@@ -19,9 +19,16 @@ function fileLimits(limits: SaveLimits): ContainerLimits {
   return { maxBytes: limits.maxFileBytes, maxHeaderBytes: limits.maxHeaderBytes, maxSections: 1 };
 }
 
+export interface SaveFileOptions {
+  readonly limits?: SaveLimits;
+  /** What the file says it is: an export, unless it is the kept save itself (storage-files.ts). */
+  readonly slotKind?: SlotKind;
+}
+
 /** The bytes of a save file for an envelope. The file is marked as an export. */
-export function envelopeToFile(envelope: SaveEnvelope, limits: SaveLimits = DEFAULT_SAVE_LIMITS): SaveResult<Uint8Array> {
-  const meta: JsonObject = { ...(headerOf(envelope) as unknown as JsonObject), slotKind: "export" };
+export function envelopeToFile(envelope: SaveEnvelope, options: SaveFileOptions = {}): SaveResult<Uint8Array> {
+  const { limits = DEFAULT_SAVE_LIMITS, slotKind = "export" } = options;
+  const meta: JsonObject = { ...(headerOf(envelope) as unknown as JsonObject), slotKind };
   if (envelope.ui !== undefined) meta["ui"] = envelope.ui;
   if (envelope.profile !== undefined) meta["profile"] = envelope.profile;
   return packContainer(meta, [{ name: PAYLOAD_SECTION, data: new Uint8Array(envelope.payload) }], fileLimits(limits));

@@ -15,6 +15,7 @@ export type {
   EnvelopeHeader, EnvelopeOptions, OpenedSave, SaveCalendar, SaveEnvelope, SaveLimits, SaveStamp, SlotKind,
 } from "./envelope";
 export { SAVE_FILE_EXTENSION, SAVE_FILE_MIME, envelopeToFile, fileToEnvelope, saveFileBlob } from "./file";
+export type { SaveFileOptions } from "./file";
 export { createDevMark, openForTools, refuseDevSave } from "./dev-mark";
 export type { DevMark } from "./dev-mark";
 export { SAVE_NEXT_STEPS, explainFailure } from "./explain";
@@ -37,6 +38,8 @@ export { createMemoryStorage } from "./storage-memory";
 export type { MemorySaveStorage, MemoryStorageOptions } from "./storage-memory";
 export { SAVE_DATABASE_NAME, createIndexedDbStorage, failureOfStorageError } from "./storage-indexeddb";
 export type { IndexedDbStorageOptions } from "./storage-indexeddb";
+export { INDEX_FILE, SETTINGS_FILE, createFileStorage, fileNameOfSlot, slotOfFileName } from "./storage-files";
+export type { FolderAnswer, FolderProblem, SaveFolder } from "./storage-files";
 export { AUTOSAVE_RING_SIZE, chooseRingSlot, ringSlots } from "./rotation";
 export type { RingSpec, RotationChoice } from "./rotation";
 export { MissionFilesError, createSaveService } from "./service";

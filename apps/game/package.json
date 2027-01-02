@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./desktop": "./src/desktop/shell.ts",
+    "./pages-headers": "./build/pagesHeaders.ts"
   },
   "dependencies": {
     "@rc/audio": "workspace:*",

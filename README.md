@@ -30,6 +30,7 @@ pnpm dev      # http://localhost:5173
 | `pnpm assets:lint` | checks the built models, icons and portraits against their budgets |
 | `pnpm origin-check` | checks that every shipped asset has an origin record |
 | `pnpm build` | production build in `apps/game/dist/web` |
+| `pnpm desktop` | packs that build as a program for Windows, macOS and Linux (`apps/desktop`, a trial) |
 
 ## Find your way
 

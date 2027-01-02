@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts", "./mission-2": "./src/mission2.ts", "./mission-3": "./src/mission3.ts", "./mission-4": "./src/mission4.ts", "./mission-5": "./src/mission5.ts", "./mission-set": "./src/missionSet.ts", "./keepers": "./src/keepersSet.ts", "./works": "./src/worksSet.ts", "./routes": "./src/routesSet.ts", "./dovar": "./src/dovarSet.ts", "./nehiru": "./src/nehiruSet.ts", "./footbridge": "./src/bridgeSet.ts" },
+  "exports": { ".": "./src/index.ts", "./mission-2": "./src/mission2.ts", "./mission-3": "./src/mission3.ts", "./mission-4": "./src/mission4.ts", "./mission-5": "./src/mission5.ts", "./mission-set": "./src/missionSet.ts", "./keepers": "./src/keepersSet.ts", "./works": "./src/worksSet.ts", "./routes": "./src/routesSet.ts", "./dovar": "./src/dovarSet.ts", "./nehiru": "./src/nehiruSet.ts", "./footbridge": "./src/bridgeSet.ts", "./desktop": "./src/desktopTexts.ts" },
   "scripts": {
     "closure": "vitest run --root ../.. packages/content/src/closure.test.ts packages/content/src/closure-2.test.ts --silent=false"
   },

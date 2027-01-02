@@ -1,7 +1,7 @@
 // The storage port (ports and adapters): what the save service needs from a place that
 // keeps saves, and the slot index kept beside them. Adapters: IndexedDB in the browser
-// (storage-indexeddb.ts) and memory for tests and tools (storage-memory.ts). A Godot shell
-// would add a file adapter behind the same port.
+// (storage-indexeddb.ts), files in the desktop build (storage-files.ts) and memory for tests
+// and tools (storage-memory.ts).
 //
 // The functions in this file are pure: both adapters call them inside their own
 // all-or-nothing write, so the slot record and the index always change together (SAV-M6).

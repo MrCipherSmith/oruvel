@@ -22,6 +22,12 @@ licence does not ask for it. Masters in `assets/src/music/`, shipped files in
   <https://opengameart.org/content/egyptian-meditation-music>.
 - "Desert Loop" by iamoneabe: <https://opengameart.org/content/desert-loop>.
 
+## Electron (MIT) in the desktop build
+
+The desktop build (`apps/desktop`) is shipped with Electron and Chromium, which are not kept in
+this repository. Their licences lie in every packed copy: `LICENSE-Electron.txt` and
+`LICENSES.chromium.html`.
+
 ## Keryx (MIT)
 
 The development tooling files in `.metaproject/` and `.keryx/` come from Keryx. They are not part

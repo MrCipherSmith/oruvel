@@ -30,6 +30,8 @@ export interface AppUpdate {
   readonly state: AppUpdateState;
   onChange(listener: (state: AppUpdateState) => void): void;
   setSaveBeforeUpdate(save: SaveBeforeUpdate): void;
+  /** Saves the running game as before an update, and does nothing else. Rejects when that failed. */
+  saveNow(): Promise<void>;
   /**
    * "Save, then reload". Resolves false when there is no waiting build or the save failed;
    * otherwise the page reloads into the new build and the promise may never resolve.
@@ -227,6 +229,7 @@ export function startAppUpdate(enabled: boolean): AppUpdate {
     setSaveBeforeUpdate(save) {
       saveBeforeUpdate = save;
     },
+    saveNow: () => saveBeforeUpdate(),
     apply,
     outdated: async () => (await newerOnSite()) !== null,
     async renew() {

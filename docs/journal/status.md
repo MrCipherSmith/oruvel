@@ -3,7 +3,7 @@
 This page is rewritten whenever the state changes. The history is in `worklog.md`, the reasons
 are in `docs/planning/decisions.md`, the full plan is in `docs/planning/roadmap.md`.
 
-Last updated: 2026-12-30. The live site follows `main`; `version.txt` on the site names the
+Last updated: 2027-01-02. The live site follows `main`; `version.txt` on the site names the
 commit it serves.
 
 **The work goes on by the list in `handoff.md`**, which says where each branch stands and what comes next.
@@ -24,6 +24,7 @@ commit it serves.
 
 | Line | Branch | State | What is left |
 |---|---|---|---|
+| A trial build for the computer | `fix-/project-thread-ivo7mm` | Pull request open (`D_desktop_trial`). The game in a window of its own for Windows, macOS and Linux, saves as files. Nothing is published. | The owner tries it on a real computer. Then the answers of the outside players decide about a store. |
 | The title in Firefox | none (merged) | "New game" does not wait for the browser's question about keeping the saves (pull request 99, `D_storage_question_does_not_hold`). On the live site; tried in Firefox with the question left open. | Nothing known. |
 | No 3D graphics, said plainly | none (merged) | A browser without WebGL2 gets a card with the cause and the way out (pull request 101, `D_no_3d_said_plainly`). | Nothing known. |
 | The ground without stairs | none (merged) | On the live site (pull request 96), after a green full check on GitHub. Approved by the owner after a trial with pictures (`D_ground_without_stairs`): the edges of terraces, banks and kinds of ground are drawn as curves, colours run into each other. Picture only: no rule, map or save changes. On a laptop with an M1 Pro a frame takes 2.0 to 2.7 ms, about as before. | Not measured: a phone, a slow computer, a large town. Open: the pointer reads square tiles, so at a curved edge it can name the neighbour of the tile that is seen. |

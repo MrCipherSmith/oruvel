@@ -357,14 +357,14 @@ export function createSaveService(options: SaveServiceOptions): SaveService {
         payload,
         ...(typeof ui === "object" && ui !== null && !Array.isArray(ui) ? { ui: ui as JsonObject } : {}),
         ...(profile === undefined ? {} : { profile }),
-      }, limits);
+      }, { limits });
       if (!file.ok) return file;
       return ok({ fileBytes: file.value, header: header.value, status });
     },
 
     async exportCity(doc, stamp) {
       const sealed = await sealEnvelope(doc, stamp, envelopeOptions);
-      return sealed.ok ? envelopeToFile(sealed.value, limits) : sealed;
+      return sealed.ok ? envelopeToFile(sealed.value, { limits }) : sealed;
     },
 
     async importSave<T>(fileBytes: Uint8Array, importOptions: ImportOptions<T> = {}) {

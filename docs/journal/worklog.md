@@ -623,3 +623,7 @@ This repository starts from one commit, so the earlier steps are listed here onc
   Every other failure of the start keeps its words. No rule or save version changed. Looked at
   before the merge without WebGL2 at 1280x800 and 402x874, and with it. The full browser check
   was not run. The title fix for Firefox (99) works on the live site.
+
+## 2027-01-02
+
+- A trial build for the computer (`D_desktop_trial`), chosen by the owner: `apps/desktop` puts the built game into a window of its own on Windows, macOS and Linux and keeps the saves as files. `pnpm desktop` packs it. No rule, no save version; in a browser nothing changes. Nothing is published: the zips are handed to the owner.

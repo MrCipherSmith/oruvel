@@ -1,0 +1,97 @@
+name: desktop
+# The desktop build (D_desktop_trial) packed and walked through on Windows and macOS: what cannot
+# be seen on Linux. Runs only when the shell or the file saves change, or by hand. The packed
+# programs are not kept: nothing is published from here. The pictures of the walk are.
+on:
+  pull_request:
+    paths:
+      - "apps/desktop/**"
+      - "apps/game/src/desktop/**"
+      - "packages/save/src/storage-files.ts"
+      - ".github/workflows/desktop.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  web:
+    name: the game's files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm assets
+      - run: pnpm build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web
+          path: apps/game/dist/web
+          if-no-files-found: error
+          retention-days: 1
+
+  walk:
+    name: pack and walk (${{ matrix.target }})
+    needs: web
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, target: win-x64 }
+          - { os: macos-latest, target: mac-arm64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    env:
+      PLAYWRIGHT_VERSION: 1.63.0
+      RCODESIGN_VERSION: 0.29.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Fetch the game's files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "${{ github.run_id }}" --repo "${{ github.repository }}" --name web --dir apps/game/dist/web
+      # The same signing program that packs the zips on Linux, so that what is checked here is what players get.
+      - name: Install the signing program
+        if: runner.os == 'macOS'
+        run: |
+          cargo install apple-codesign --version "$RCODESIGN_VERSION" --locked --root "$RUNNER_TEMP/rcodesign"
+          echo "RCODESIGN=$RUNNER_TEMP/rcodesign/bin/rcodesign" >> "$GITHUB_ENV"
+      - name: Pack
+        run: pnpm desktop --target ${{ matrix.target }} --no-zip true
+      - name: The signature holds
+        if: runner.os == 'macOS'
+        run: codesign --verify --deep --strict --verbose=2 apps/desktop/dist/out/SiltAndSun-*/"Silt and Sun.app"
+      - name: Install Playwright
+        run: |
+          npm install --global "playwright@$PLAYWRIGHT_VERSION"
+          node -e 'console.log("NODE_PATH=" + require("child_process").execSync("npm root --global").toString().trim())' >> "$GITHUB_ENV"
+      - name: Walk through the program
+        run: pnpm --filter @rc/desktop run walk
+      - name: Keep the pictures
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-walk-${{ matrix.target }}
+          path: shots-out/desktop-*
+          if-no-files-found: warn
+          retention-days: 14

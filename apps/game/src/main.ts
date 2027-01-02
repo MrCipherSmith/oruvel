@@ -6,6 +6,7 @@
 // registration and the update card, `pwa.ts`; state on `window.__app`) and, on a dev entry with
 // `save=1` or `save=only`, the dev save panel of the S3 spike (`savePanel.ts`).
 
+import { desktopShell } from "./desktop/shell.js";
 import { devText } from "./devText.js";
 import { pageMode } from "./pageMode.js";
 import { readParams, type SpikeParams } from "./params.js";
@@ -60,7 +61,10 @@ function showUpdateCard(update: AppUpdate): void {
 
 /** Installed-page plumbing and, on request, the dev save panel. Independent of the 3D view. */
 async function startShell(params: SpikeParams): Promise<AppUpdate> {
-  const update = startAppUpdate(params.serviceWorker);
+  // The desktop build carries its files with it: nothing to keep for a start without a network, and no site to ask for a newer version.
+  const desktop = desktopShell();
+  const update = startAppUpdate(params.serviceWorker && desktop === null);
+  desktop?.onLeave(() => update.saveNow());
   window.__app = {
     buildId: __BUILD_ID__,
     update: update.state,
