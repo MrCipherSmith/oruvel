@@ -627,3 +627,4 @@ This repository starts from one commit, so the earlier steps are listed here onc
 ## 2027-01-02
 
 - A trial build for the computer (`D_desktop_trial`), chosen by the owner: `apps/desktop` puts the built game into a window of its own on Windows, macOS and Linux and keeps the saves as files. `pnpm desktop` packs it. No rule, no save version; in a browser nothing changes. Nothing is published: the zips are handed to the owner.
+- The trial build is merged (pull request 103). Its own walk is green on Windows and macOS. Before the merge the build for the browser was opened in missions 1 and 2 at three window sizes: nothing differs. The full browser check was not run. `main` stays at save version 21, the next free one is 22.
