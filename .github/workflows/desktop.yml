@@ -57,7 +57,7 @@ jobs:
         shell: bash
     env:
       PLAYWRIGHT_VERSION: 1.63.0
-      RCODESIGN_VERSION: 0.29.0
+      SIGNER_VERSION: 0.29.0 # not RCODESIGN_*: the program takes such names for its settings
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -74,7 +74,7 @@ jobs:
       - name: Install the signing program
         if: runner.os == 'macOS'
         run: |
-          cargo install apple-codesign --version "$RCODESIGN_VERSION" --locked --root "$RUNNER_TEMP/rcodesign"
+          cargo install apple-codesign --version "$SIGNER_VERSION" --locked --root "$RUNNER_TEMP/rcodesign"
           echo "RCODESIGN=$RUNNER_TEMP/rcodesign/bin/rcodesign" >> "$GITHUB_ENV"
       - name: Pack
         run: pnpm desktop --target ${{ matrix.target }} --no-zip true
