@@ -144,6 +144,10 @@ try {
   check((await first.page.evaluate("document.querySelector('#notice')?.innerText ?? ''")) === "", "no notice about a browser that may clear the saves");
   await shoot(first.page, "title");
 
+  const canvas = "const gl = document.createElement('canvas').getContext('webgl2'); const info = gl?.getExtension('WEBGL_debug_renderer_info');";
+  const card = await first.page.evaluate(`(() => { ${canvas} return gl ? String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : "none"; })()`);
+  check(card !== "none", `the window draws in 3D (${String(card)})`);
+
   // ---- A second start gives way to the first ----
   const second = launch(9399);
   const gaveWay = await Promise.race([second.ended.then(() => true), sleep(20_000).then(() => false)]);

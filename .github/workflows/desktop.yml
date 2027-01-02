@@ -48,8 +48,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows-latest, target: win-x64 }
-          - { os: macos-latest, target: mac-arm64 }
+          - { os: windows-latest, target: win-x64, walk: "" }
+          # The machine has Apple's own graphics interface, as a player's Mac does; Chromium's drawing in software does not start there.
+          - { os: macos-latest, target: mac-arm64, walk: "--gpu true" }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     defaults:
@@ -86,7 +87,7 @@ jobs:
           npm install --global "playwright@$PLAYWRIGHT_VERSION"
           node -e 'console.log("NODE_PATH=" + require("child_process").execSync("npm root --global").toString().trim())' >> "$GITHUB_ENV"
       - name: Walk through the program
-        run: pnpm --filter @rc/desktop run walk
+        run: pnpm --filter @rc/desktop run walk ${{ matrix.walk }}
       - name: Keep the pictures
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
